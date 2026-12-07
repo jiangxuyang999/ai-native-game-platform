@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { artifactBudget, artifactFormat, canvasRuntime } from '@starport/contracts';
+import { artifactBudget, artifactFormat, canvasRuntime, stageRuntime } from '@starport/contracts';
 import type { ArtifactFile, ArtifactManifest, PlayDescriptor, SignedFile } from '@starport/contracts';
 import { putObject, readObjectDigest, requirePrivateRead, signRead } from './objects.ts';
-import { validateGameSpec } from '../../../packages/runtime/src/index.ts';
+import { isStage, validatePlaySpec } from '../../../packages/runtime/src/stage/spec.ts';
 
 const digest = (contents: Uint8Array) => createHash('sha256').update(contents).digest('hex');
 const idPattern = /^[A-Za-z0-9_-]{1,80}$/u;
@@ -28,7 +28,7 @@ export async function stageArtifact(input: {
 }): Promise<{ prefix: string; index: ObjectIndex }> {
   const { gameId, versionId, cover, player } = input;
   if (!gameIdLooksValid(gameId) || !gameIdLooksValid(versionId)) throw new Error('Invalid artifact identity');
-  const spec = validateGameSpec(input.spec);
+  const spec = validatePlaySpec(input.spec);
   if ((spec.player.imageRef === 'player') !== Boolean(player)) throw new Error('Invalid player image reference');
   const prefix = `games/${gameId}/${versionId}/${randomUUID()}/`;
   const encodedSpec = encoder.encode(JSON.stringify(spec));
@@ -43,7 +43,7 @@ export async function stageArtifact(input: {
     id, path: paths[id], kind: id === 'spec' ? 'rules' : 'image', mime: meta.mime, sha256: meta.sha256, bytes: meta.bytes,
   });
   const manifest: ArtifactManifest = {
-    format: artifactFormat, versionId, runtime: canvasRuntime, entry: 'spec',
+    format: artifactFormat, versionId, runtime: isStage(spec) ? stageRuntime : canvasRuntime, entry: 'spec',
     files: [makeFile('spec', specMeta), makeFile('cover', coverMeta), ...(playerMeta ? [makeFile('player', playerMeta)] : [])],
   };
   const encodedManifest = encoder.encode(JSON.stringify(manifest));

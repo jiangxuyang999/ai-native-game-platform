@@ -1,0 +1,33 @@
+import type { GameGenre, GamePreferences } from '@starport/contracts';
+
+export type GenreDecision = { genre:GameGenre; source:'selected'|'stated'|'inferred'|'default'; error?:'conflict'|'unsupported' };
+// Keep the intent vocabulary wider than the families that can actually be built and played.
+export const creatableGenres: readonly GameGenre[] = ['arcade','adventure'];
+export const genreLabels:Record<GameGenre,string> = {arcade:'街机挑战',adventure:'俯视探索 RPG',defense:'布塔守线',mystery:'找线索破案',puzzle:'推箱解谜'};
+export function splitIdea(text:string) {
+  const normalized=text.normalize('NFKC').trim();
+  const match=normalized.match(/^[「『“"]([^」』”"\n]{1,42})[」』”"]\s*[：:]?/u);
+  return {title:match?.[1]?.trim(),text:normalized.slice(match?.[0].length??0).trim()||match?.[1]||''};
+}
+export function proposeGenre(prompt:string,prefs:GamePreferences={}):GenreDecision {
+  const {text}=splitIdea(prompt);
+  const terms=text.replace(/(?:不要|不做|不是|无需|不用)(?:真\s*)?(?:3d|三维|多人|联机|战斗|塔防|布塔|RPG|街机)/giu,'');
+  const unsupported=/\b3d\b|三维|联机|多人|开放世界|赛车|大逃杀|(?:\d+|[一二两三四五六七八九十]+)\s*(?:个?小时|h\b)|(?:长篇|完整战役)|平台跳跃|射击|(?:[5-9]|[1-9]\d+)\s*分钟/u.test(terms.toLowerCase());
+  const stated=(['arcade','adventure','defense','mystery','puzzle'] as const).filter(g=>({arcade:/街机/u,
+    adventure:/\bRPG\b|角色扮演|俯视探索|动作冒险/iu, defense:/塔防/u,mystery:/推理游戏|互动调查/u,puzzle:/推箱|仓库谜题/u})[g].test(terms));
+  const arcade=/[0-9零〇一二两三四五六七八九十]+\s*秒/u.test(terms)&&/(?:收集|集齐|拾取|捡|取|拿).{0,12}星|(?:躲|闪避|避开).{0,16}(?:碎片|陨石|障碍)|(?:坚持|生存|存活|撑过).{0,14}秒/u.test(terms);
+  const mechanical:GameGenre[]=[];
+  if(/布塔|防御塔|布防|怪物波次|守住两路/u.test(terms))mechanical.push('defense');
+  if(/查案|查证物|证据|物证|推理|时刻表|口供/u.test(terms))mechanical.push('mystery');
+  if(/把.{0,8}推(?:到|进|上).{0,7}(?:标记|槽|方格|位置)/u.test(terms))mechanical.push('puzzle');
+  if(arcade)mechanical.push('arcade');
+  if(!mechanical.length&&/护送|运送|送货|送到|打怪|击败|恢复供电|点亮|探索|探险|俯视|桥塌/u.test(terms))mechanical.push('adventure');
+  const candidates=stated.length?stated:mechanical;
+  const inferred=candidates[0];
+  const genre=prefs.genre??inferred??'adventure';
+  const source=prefs.genre?'selected':stated.length?'stated':inferred?'inferred':'default';
+  const mismatch=!!prefs.genre&&!!inferred&&!candidates.includes(prefs.genre);
+  return {genre,source,...(unsupported ? {error:'unsupported' as const}
+    : mismatch || !prefs.genre && candidates.length > 1 ? {error:'conflict' as const}
+    : !creatableGenres.includes(genre) ? {error:'unsupported' as const} : {})};
+}

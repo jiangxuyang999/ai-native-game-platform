@@ -1,0 +1,183 @@
+{
+  "mode": "demo",
+  "scope": "actual isolated local services, automated browser; not human evaluation",
+  "runs": [
+    {
+      "jobId": "56816b8e-a459-4011-9152-782d712882af",
+      "versionId": "0556f74b-5a21-44cd-8008-939eb60c822d",
+      "gameId": "28897858-0889-4f05-bdb7-dbafdc664e93",
+      "scene": "snow",
+      "goals": [
+        "escort",
+        "escort"
+      ],
+      "rooms": 2,
+      "stageEvents": [
+        [
+          "plan",
+          "queued"
+        ],
+        [
+          "plan",
+          "started"
+        ],
+        [
+          "plan",
+          "ok"
+        ],
+        [
+          "build",
+          "started"
+        ],
+        [
+          "build",
+          "ok"
+        ],
+        [
+          "validate",
+          "started"
+        ],
+        [
+          "validate",
+          "ok"
+        ],
+        [
+          "store",
+          "started"
+        ],
+        [
+          "store",
+          "ok"
+        ],
+        [
+          "done",
+          "ok"
+        ]
+      ],
+      "withoutCompanion": "locked",
+      "remoteFiles": [
+        "cover.png",
+        "game.json",
+        "manifest.json"
+      ]
+    },
+    {
+      "jobId": "3c4a90dc-1f0e-43fd-9bfa-a4036161f6f3",
+      "versionId": "3c111188-866a-47dc-be7a-07d22ef2562b",
+      "gameId": "6e13f95e-86d3-475b-8eac-931fff6d3852",
+      "scene": "snow",
+      "goals": [
+        "deliver",
+        "deliver"
+      ],
+      "rooms": 2,
+      "stageEvents": [
+        [
+          "plan",
+          "queued"
+        ],
+        [
+          "plan",
+          "started"
+        ],
+        [
+          "plan",
+          "ok"
+        ],
+        [
+          "build",
+          "started"
+        ],
+        [
+          "build",
+          "ok"
+        ],
+        [
+          "validate",
+          "started"
+        ],
+        [
+          "validate",
+          "ok"
+        ],
+        [
+          "store",
+          "started"
+        ],
+        [
+          "store",
+          "ok"
+        ],
+        [
+          "done",
+          "ok"
+        ]
+      ],
+      "withoutCompanion": "advanced",
+      "fullChapter": "won",
+      "remoteFiles": [
+        "cover.png",
+        "game.json",
+        "manifest.json"
+      ]
+    },
+    {
+      "jobId": "e9f3fce6-6b44-4a97-b789-adf817a311f3",
+      "versionId": "7d0ed017-e244-4b1d-8926-b82ee56b0d39",
+      "gameId": "3660bfde-bb75-4c7e-a4f9-e46b36990871",
+      "scene": "forest",
+      "goals": [
+        "restore",
+        "restore"
+      ],
+      "rooms": 2,
+      "stageEvents": [
+        [
+          "plan",
+          "queued"
+        ],
+        [
+          "plan",
+          "started"
+        ],
+        [
+          "plan",
+          "ok"
+        ],
+        [
+          "build",
+          "started"
+        ],
+        [
+          "build",
+          "ok"
+        ],
+        [
+          "validate",
+          "started"
+        ],
+        [
+          "validate",
+          "ok"
+        ],
+        [
+          "store",
+          "started"
+        ],
+        [
+          "store",
+          "ok"
+        ],
+        [
+          "done",
+          "ok"
+        ]
+      ],
+      "remoteFiles": [
+        "cover.png",
+        "game.json",
+        "manifest.json"
+      ]
+    }
+  ]
+}

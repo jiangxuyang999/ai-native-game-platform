@@ -37,3 +37,5 @@
 .m1-play__outcome[data-result="won"] { color: #a6ebd2; }
 .m1-play .m1-play__action { padding: .58rem .9rem; background: #9ceafa; color: #10233c; border-radius: .54rem; font-size: .9rem; }
 @media (max-width: 42rem) { .m1-play__deck { grid-template-columns: minmax(0, 1fr); } }
+
+.m1-play__viewport--stage { aspect-ratio: 8 / 5; }

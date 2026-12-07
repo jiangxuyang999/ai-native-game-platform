@@ -120,9 +120,9 @@ export function useCreateJobs(userId: string, onSessionExpired: () => void) {
     }
   }
 
-  function start(prompt: string, assetId?: string) {
+  function start(prompt: string, assetId?: string, preferences?: import('@starport/contracts').GamePreferences) {
     if (writeRequest.current || unresolved.current || journalRef.current.selected !== null) return;
-    try { void send(newSubmission(prompt, assetId)); }
+    try { void send(newSubmission(prompt, assetId, preferences)); }
     catch (cause) { setWrite({ kind: 'submit-error', error: createError(cause) }); }
   }
   function retryUnconfirmed() {

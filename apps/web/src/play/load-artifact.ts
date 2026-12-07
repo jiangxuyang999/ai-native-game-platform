@@ -1,7 +1,7 @@
-import { artifactBudget, artifactFormat, canvasRuntime } from '@starport/contracts';
+import { artifactBudget, artifactFormat, canvasRuntime, stageRuntime } from '@starport/contracts';
 import type { ArtifactFile, ArtifactManifest, PlayDescriptor, SignedFile } from '@starport/contracts';
-import { validateGameSpec } from '../../../../packages/runtime/src/index.ts';
-import type { GameSpec } from '../../../../packages/runtime/src/index.ts';
+import { isStage, validatePlaySpec } from '../../../../packages/runtime/src/stage/spec.ts';
+import type { PlaySpec } from '../../../../packages/runtime/src/stage/spec.ts';
 import { decodePng } from './png.ts';
 import { exact, publicId } from './runner-protocol.ts';
 
@@ -37,7 +37,7 @@ export class PlayFailure extends Error {
 function fail(code: PlayErrorCode): never { throw new PlayFailure(code); }
 
 export type PlaySelection = { gameId: string; versionId?: never } | { versionId: string; gameId?: never };
-export type PlayArtifact = { gameId: string; versionId: string; spec: GameSpec; cover: Blob; playerPng: ArrayBuffer | null };
+export type PlayArtifact = { gameId: string; versionId: string; spec: PlaySpec; cover: Blob; playerPng: ArrayBuffer | null };
 type Ticket = PlayDescriptor & { expiresMs: number };
 
 function json(data: ArrayBuffer, error: PlayErrorCode): unknown {
@@ -139,7 +139,7 @@ function descriptor(data: unknown, selected: PlaySelection, origin: string): Tic
 
 function manifestFor(data: unknown, ticket: Ticket): ArtifactManifest {
   if (!exact(data, ['format', 'versionId', 'runtime', 'entry', 'files']) || data.format !== artifactFormat ||
-      data.versionId !== ticket.versionId || data.runtime !== canvasRuntime || data.entry !== 'spec' ||
+      data.versionId !== ticket.versionId || (data.runtime !== canvasRuntime && data.runtime !== stageRuntime) || data.entry !== 'spec' ||
       !Array.isArray(data.files) || data.files.length !== Object.keys(ticket.downloads).length) fail('MANIFEST');
   const manifestPath = new URL(ticket.manifest.url).pathname;
   const parentPath = manifestPath.slice(0, manifestPath.lastIndexOf('/') + 1);
@@ -159,7 +159,7 @@ function manifestFor(data: unknown, ticket: Ticket): ArtifactManifest {
     seenId.add(entry.id);
     return { id: entry.id, path: entry.path, kind, mime, bytes: entry.bytes, sha256: entry.sha256 };
   });
-  return { format: artifactFormat, runtime: canvasRuntime, versionId: ticket.versionId, entry: 'spec', files };
+  return { format: artifactFormat, runtime: data.runtime, versionId: ticket.versionId, entry: 'spec', files };
 }
 
 async function download(file: SignedFile, mime: ArtifactFile['mime'], signal: AbortSignal): Promise<ArrayBuffer> {
@@ -194,8 +194,9 @@ async function materialize(ticket: Ticket, signal: AbortSignal): Promise<PlayArt
   const rules = ticket.downloads.spec;
   if (!rules) fail('MANIFEST');
   const data = json(await download(rules, 'application/json', signal), 'SPEC');
-  let spec: GameSpec;
-  try { spec = validateGameSpec(data); } catch { return fail('SPEC'); }
+  let spec: PlaySpec;
+  try { spec = validatePlaySpec(data); } catch { return fail('SPEC'); }
+  if (isStage(spec) !== (manifest.runtime === stageRuntime)) fail('SPEC');
   if (spec.player.imageRef && !Object.hasOwn(ticket.downloads, spec.player.imageRef)) fail('SPEC');
   let cover: Blob | undefined;
   let playerPng: ArrayBuffer | null = null;

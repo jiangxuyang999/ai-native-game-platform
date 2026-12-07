@@ -1,9 +1,10 @@
 import { runnerScript, runnerScriptHash, runnerStyle, runnerStyleHash } from 'virtual:starport-runner';
 import { arena, gameStats, initialGameState } from '../../../../packages/runtime/src/index.ts';
-import type { GameStats } from '../../../../packages/runtime/src/index.ts';
+import { adventureStats, initialAdventure } from '../../../../packages/runtime/src/stage/adventure.ts';
+import { isStage } from '../../../../packages/runtime/src/stage/spec.ts';
 import type { PlayArtifact } from './load-artifact.ts';
 import { exact, runnerProtocol, validStats } from './runner-protocol.ts';
-import type { Init } from './runner-protocol.ts';
+import type { Init, PlayStats } from './runner-protocol.ts';
 
 const csp = [
   "default-src 'none'", `script-src 'sha256-${runnerScriptHash}'`, "script-src-attr 'none'",
@@ -23,7 +24,7 @@ function frameDocument(parentOrigin: string): string {
 
 type Phase = 'frame' | 'binding' | 'init' | 'ready' | 'ended' | 'closed';
 export function mountRunner(container: HTMLElement, artifact: PlayArtifact, callbacks: {
-  onReport: (kind: 'READY' | 'STATE' | 'END', stats: GameStats) => void;
+  onReport: (kind: 'READY' | 'STATE' | 'END', stats: PlayStats) => void;
   onFailure: () => void;
 }): () => void {
   const frame = document.createElement('iframe');
@@ -93,9 +94,9 @@ export function mountRunner(container: HTMLElement, artifact: PlayArtifact, call
         !validStats(data.stats, artifact.spec) || data.stats.elapsedMs < elapsed) return fail();
     const stats = data.stats;
     if (phase === 'init') {
-      const initial = gameStats(initialGameState(artifact.spec));
+      const initial = isStage(artifact.spec) ? adventureStats(initialAdventure(artifact.spec)) : gameStats(initialGameState(artifact.spec));
       if (data.kind !== 'READY' || stats.result !== 'playing' || stats.elapsedMs !== 0 || stats.score !== 0 ||
-          stats.hp !== initial.hp || stats.x !== initial.x || stats.y !== initial.y) return fail();
+          ('chapter' in stats && stats.chapter !== 1) || stats.hp !== initial.hp || stats.x !== initial.x || stats.y !== initial.y) return fail();
       phase = 'ready';
       clearTimeout(timer);
     } else {

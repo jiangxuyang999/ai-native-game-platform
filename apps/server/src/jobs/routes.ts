@@ -43,10 +43,10 @@ export function registerJobRoutes(api: FastifyInstance): void {
         }
       }
       const { rows: [inserted] } = await client.query<QueueRow>(`INSERT INTO jobs
-        (id, owner_id, prompt, input_asset_ids, mode, idempotency_key, input_hash)
-        VALUES ($1, $2, $3, $4, $5, $6, $7)
+        (id, owner_id, prompt, input_asset_ids, mode, idempotency_key, input_hash, preferences)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)
         ON CONFLICT (owner_id, idempotency_key) DO NOTHING RETURNING id, status, input_hash`,
-      [randomUUID(), user.id, body.prompt, assetIds, mode, key, digest]);
+      [randomUUID(), user.id, body.prompt, assetIds, mode, key, digest, JSON.stringify(body.preferences ?? {})]);
       // A separate statement sees a competing insert after ON CONFLICT waited for it.
       const job = inserted ?? (await client.query<QueueRow>(`SELECT id, status, input_hash FROM jobs
         WHERE owner_id = $1 AND idempotency_key = $2`, [user.id, key])).rows[0];
@@ -59,7 +59,7 @@ export function registerJobRoutes(api: FastifyInstance): void {
         await client.query(`INSERT INTO job_events (job_id, seq, stage, role, outcome, summary, input_summary)
           VALUES ($1, 1, 'plan', 'system', 'queued', $2, $3::jsonb)`,
         [job.id, '创意已入队，等待玩法策划。', JSON.stringify({ promptChars: [...body.prompt].length,
-          assetSlots: assetIds.length ? ['player'] : [] })]);
+          assetSlots: assetIds.length ? ['player'] : [], ...(body.preferences ?? {}) })]);
       }
       await client.query('COMMIT');
       if (inserted) log('api', 'job_enqueued', { requestId: request.id, jobId: job.id, mode });

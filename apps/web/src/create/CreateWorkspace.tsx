@@ -1,3 +1,6 @@
+import { styles,difficulties } from '@starport/contracts';
+import type { GamePreferences } from '@starport/contracts';
+import { creatableGenres, genreLabels, proposeGenre } from '../../../../packages/runtime/src/stage/intent.ts';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { PlayView } from '../play/PlayView.tsx';
@@ -18,6 +21,8 @@ export function CreateWorkspace({ userId, onSessionExpired }: CreateWorkspacePro
   const jobs = useCreateJobs(userId, onSessionExpired);
   const asset = usePlayerAsset(onSessionExpired);
   const [prompt, setPrompt] = useState('');
+  const [prefs,setPrefs]=useState<GamePreferences>({});
+  const recommendation=proposeGenre(prompt,prefs);
   const [preview, setPreview] = useState<string>();
   const previewTitle = useRef<HTMLHeadingElement>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
@@ -49,12 +54,13 @@ export function CreateWorkspace({ userId, onSessionExpired }: CreateWorkspacePro
     if (!jobs.selectJob(null)) return;
     setPreview(undefined);
     setPrompt('');
+    setPrefs({});
     asset.remove();
   }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const assetId = asset.assetForSubmission();
-    if (assetId !== undefined && count > 0 && count <= maxPromptLength) jobs.start(prompt, assetId ?? undefined);
+    if (assetId !== undefined && count > 0 && count <= maxPromptLength) jobs.start(prompt, assetId ?? undefined, prefs);
   }
 
   return <section className="m2-create" data-testid="create-workspace" aria-labelledby={titleId}>
@@ -83,9 +89,27 @@ export function CreateWorkspace({ userId, onSessionExpired }: CreateWorkspacePro
               placeholder="例如：用方向键驾驶飞船，30 秒内收集 5 颗星；撞到碎片会损失生命。"
               aria-invalid={count > maxPromptLength} aria-describedby={`${titleId}-hint`} disabled={busy || unresolved} onChange={event => setPrompt(event.target.value)} />
             <p className="m2-create__help" id={`${titleId}-hint`}>{count > maxPromptLength ? '请把创意缩短到 1200 字以内。' : '说清怎么移动、怎样获胜。请勿输入密码、密钥或其他隐私信息。'}</p>
+            <fieldset className="m2-create__preferences" disabled={busy || unresolved}>
+              <legend>玩法 <small>可不选</small></legend>
+              <div className="m2-create__genre">
+                {[undefined,...creatableGenres].map(g=><button key={g??'auto'} type="button" aria-pressed={prefs.genre===g} data-testid={`genre-${g??'auto'}`}
+                  onClick={()=>setPrefs(current=>{ const next={...current}; if(g)next.genre=g;else delete next.genre;return next; })}>{g?genreLabels[g]:'帮我选'}</button>)}
+              </div>
+              {count>0 && <p className="m2-create__help" data-testid="create-recommendation" data-genre={recommendation.genre} data-source={recommendation.source}>
+                {recommendation.error==='conflict'?'所选玩法和文字中的玩法冲突，请改其中一处。':recommendation.error==='unsupported'?'当前只开放已验证的二维制作范围。不会自动转换成另一种玩法。':
+                 `${recommendation.source==='selected'||recommendation.source==='stated'?'已指定':'建议'}：${genreLabels[recommendation.genre]} · ${recommendation.genre==='arcade'?'短局':'可试玩首章'}`}
+              </p>}
+              <details><summary>画风与挑战（可选）</summary><div className="m2-create__settings">
+                <label>画风<select aria-label="画风" value={prefs.style??''} onChange={e=>{ const value=styles.find(s=>s===e.target.value);setPrefs(old=>{const next={...old};if(value)next.style=value;else delete next.style;return next;}); }}>
+                  <option value="">随题材</option>{styles.map((s,i)=><option key={s} value={s}>{['极光青','苔径绿','余烬橙','靛蓝夜'][i]}</option>)}
+                </select></label>
+                <label>挑战<select aria-label="挑战" value={prefs.difficulty??''} onChange={e=>{const value=difficulties.find(s=>s===e.target.value);setPrefs(old=>{const next={...old};if(value)next.difficulty=value;else delete next.difficulty;return next;});}}>
+                  <option value="">默认</option>{difficulties.map((s,i)=><option key={s} value={s}>{['轻松','标准','挑战'][i]}</option>)}
+                </select></label></div><p className="m2-create__help">画风与挑战适用于首章玩法。长篇未开放。</p></details>
+            </fieldset>
             <AssetInput state={asset.state} disabled={busy || unresolved} choose={asset.choose} remove={asset.remove} retry={asset.retry} />
             <div className="m2-create__actions">
-              <button className="button" type="submit" data-testid="create-submit" disabled={!assetReady || !count || count > maxPromptLength || busy || unresolved}>
+              <button className="button" type="submit" data-testid="create-submit" disabled={!assetReady || !count || count > maxPromptLength || busy || unresolved || Boolean(recommendation.error)}>
                 {jobs.write.kind === 'submitting' ? '正在提交…' : '生成游戏草稿'}
               </button>
               <span>生成后不会自动发布</span>

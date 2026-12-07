@@ -88,13 +88,14 @@ async function jsonRequest(path: string, signal: AbortSignal, success: readonly 
   }
 }
 
-export function newSubmission(prompt: string, assetId?: string): Submission {
+export function newSubmission(prompt: string, assetId?: string, preferences?: import('@starport/contracts').GamePreferences): Submission {
   const text = prompt.trim();
   if (!text || [...text].length > maxPromptLength || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\uD800-\uDFFF]/u.test(text) ||
       (assetId !== undefined && !isId(assetId))) {
     throw new CreateError('INVALID_INPUT', '请填写有效的创意，并确认图片已上传。');
   }
-  const body: SubmitJobInput = { prompt: text, assets: assetId === undefined ? [] : [{ id: assetId, slot: 'player' }] };
+  const body: SubmitJobInput = { prompt: text, assets: assetId === undefined ? [] : [{ id: assetId, slot: 'player' }],
+    ...(preferences && Object.keys(preferences).length ? { preferences } : {}) };
   return retryFailedSubmission({ body: JSON.stringify(body) });
 }
 

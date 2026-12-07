@@ -1,0 +1,98 @@
+// Local, disposable real PostgreSQL + SeaweedFS + production Web/Edge check.
+// No downloads, .env read, third-party service or persistent DB touched.
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { closeSync, existsSync, openSync } from 'node:fs';
+import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
+import { createServer } from 'node:net';
+import { join, relative } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+import { preview } from 'vite';
+
+if (process.platform !== 'win32') throw new Error('Use verify:stage against a local Compose stack on Linux.');
+const root=await realpath(fileURLToPath(new URL('../',import.meta.url)));
+assert.equal(await realpath(process.cwd()),root,'Run from the project root');
+const local=join(root,'.local'); await mkdir(local,{recursive:true}); assert.equal(await realpath(local),local);
+const folder=await mkdtemp(join(local,'stage-native-'));
+const ports=[];
+async function free() {
+  const socket=createServer();
+  await new Promise((ok,fail)=>{ socket.once('error',fail);socket.listen(0,'127.0.0.1',ok); });
+  const p=socket.address().port;
+  await new Promise(ok=>socket.close(ok));
+  if(ports.includes(p)) return free();ports.push(p);return p;
+}
+const chosen=[];for(let i=0;i<8;i++) chosen.push(await free());
+const [dbPort,s3Port,webPort,apiPort,workerPort,masterPort,volumePort,filerPort]=chosen;
+const web=`http://127.0.0.1:${webPort}`,object=`http://127.0.0.1:${s3Port}`;
+const safeEnv=Object.fromEntries(Object.entries(process.env).filter(([k])=>/^(?:SYSTEMROOT|WINDIR|COMSPEC|PATH|OS|USERPROFILE|LOCALAPPDATA|PROGRAMFILES(?:\(X86\))?)$/iu.test(k)));
+const postgresBin=process.env.STAGE_PG_BIN || '.local/native-tools/pgsql/bin';
+const weedPath=process.env.STAGE_WEED_EXE || '.local/native-tools/weed-4.56/weed.exe';
+let alias,pgData,pgWork,pgBin,server, pgStarted=false;
+const children=[];
+function command(bin,args,options={}) {
+  const result=spawnSync(bin,args,{cwd:root,env:safeEnv,windowsHide:true,encoding:'utf8',timeout:45000,...options});
+  if(result.error || result.status!==0) throw new Error(`${bin.split(/[\\/]/u).at(-1)} exited ${result.status ?? result.error?.code}\n${(result.stderr??'').slice(0,1000)}`);
+}
+function processAt(label,bin,args,env,cwd=folder) {
+  const log=openSync(join(folder,`${label}.log`),'wx');
+  const child=spawn(bin,args,{cwd,env,windowsHide:true,stdio:['ignore',log,log]}); closeSync(log);
+  const done=new Promise((ok,fail)=>{child.once('error',fail);child.once('exit',code=>ok(code));});
+  void done.catch(()=>{}); children.push({child,done});return done;
+}
+async function waitHttp(url,allow) {
+  for(let i=0;i<150;i++) {
+    try {const r=await fetch(url,{signal:AbortSignal.timeout(1000)}); await r.body?.cancel(); if(allow.includes(r.status))return;}
+    catch{} await sleep(200);
+  }
+  throw new Error(`Timed out waiting for loopback service ${new URL(url).port}`);
+}
+try {
+  alias=['Z:','Y:','X:','W:','V:','U:','T:','S:','R:','Q:','P:'].find(s=>!existsSync(s+'\\'));
+  if(!alias)throw new Error('No unused drive letter for the temporary PostgreSQL ASCII alias');
+  const drive=alias; alias=undefined;command('subst.exe',[drive,root]);alias=drive;
+  assert.equal(await realpath(alias+'\\'),root);
+  pgWork=join(alias+'\\',relative(root,folder));pgData=join(pgWork,'db');pgBin=join(alias+'\\',postgresBin);
+  const env={...safeEnv,TEMP:folder,TMP:folder,TMPDIR:folder,NODE_COMPILE_CACHE:join(folder,'node-cache'),
+    PGHOST:'127.0.0.1',PGPORT:String(dbPort),PGUSER:'stage_test',PGDATABASE:'postgres',PGPASSWORD:'local-fixture',
+    OBJECT_ACCESS_KEY:randomBytes(16).toString('hex'),OBJECT_SECRET_KEY:randomBytes(27).toString('hex'),OBJECT_BUCKET:'starport-private',
+    OBJECT_ENDPOINT:object,OBJECT_PUBLIC_ENDPOINT:object,WEB_ORIGIN:web,API_BIND:'127.0.0.1',API_PORT:String(apiPort),
+    WORKER_PORT:String(workerPort),GENERATION_MODE:'demo'};
+  const pgOpts={cwd:pgWork,env:{...safeEnv,TMP:pgWork,TEMP:pgWork,TMPDIR:pgWork}};
+  command(join(pgBin,'initdb.exe'),['-D',pgData,'-U','stage_test','--auth=trust','--no-locale','--encoding=UTF8'],pgOpts);
+  const pgControl=openSync(join(folder,'postgres-control.log'),'wx');
+  try {
+    command(join(pgBin,'pg_ctl.exe'),['-D',pgData,'-l',join(pgWork,'postgres.log'),'-w','-t','15','-o',
+      `-p ${dbPort} -h 127.0.0.1 -c unix_socket_directories= -c cluster_name=starport-stage-native`,'start'],{...pgOpts,stdio:['ignore',pgControl,pgControl]});
+  } finally {closeSync(pgControl);}
+  pgStarted=true;
+  const objDir=join(folder,'objects');await mkdir(objDir);
+  processAt('objects',join(root,weedPath),['mini',`-dir=${objDir}`,'-ip=127.0.0.1','-ip.bind=127.0.0.1',`-master.port=${masterPort}`,
+    `-volume.port=${volumePort}`,`-filer.port=${filerPort}`,`-s3.port=${s3Port}`,'-s3.port.iceberg=0','-s3.port.lance=0','-webdav=false',
+    '-admin.ui=false','-s3.iam=false','-master.telemetry=false',`-s3.allowedOrigins=${web}`],{...env,AWS_ACCESS_KEY_ID:env.OBJECT_ACCESS_KEY,AWS_SECRET_ACCESS_KEY:env.OBJECT_SECRET_KEY},objDir);
+  await waitHttp(object+'/',[200,403]);
+  assert.equal(await processAt('init',process.execPath,[join(root,'apps/server/src/bootstrap.ts')],env),0);
+  processAt('api',process.execPath,[join(root,'apps/server/src/api.ts')],env);
+  processAt('worker',process.execPath,[join(root,'apps/server/src/worker.ts')],env);
+  server=await preview({root:join(root,'apps/web'),configFile:false,preview:{host:'127.0.0.1',port:webPort,strictPort:true,proxy:{'/api':{target:`http://127.0.0.1:${apiPort}`}}}});
+  await waitHttp(`${web}/api/health`,[200]);
+  await waitHttp(`http://127.0.0.1:${workerPort}/health`,[200]);
+  const runs=process.env.STAGE_VERIFY_LEGACY==='1'?['verify-stage.mjs','verify-m2-create.mjs']:['verify-stage.mjs'];
+  for(const script of runs) {
+    const result=await processAt(script,process.execPath,[join(root,'scripts',script)],{...env,TEST_WEB_ORIGIN:web,TEST_OBJECT_ORIGIN:object,
+      STAGE_EVIDENCE_DIR:folder,BROWSER_CHANNEL:process.env.BROWSER_CHANNEL??'msedge', BROWSER_EXECUTABLE:process.env.BROWSER_EXECUTABLE??''},root);
+    assert.equal(result,0,`${script} failed; see the isolated run folder`);
+  }
+  console.log(`Verified with disposable native services. Evidence: ${folder}`);
+} catch (error) {
+  console.error(`Verification failed; isolated logs: ${folder}`);
+  throw error;
+} finally {
+  if(server) await new Promise(ok=>server.httpServer.close(ok));
+  for(const {child} of children) if(child.exitCode===null&&child.signalCode===null)child.kill();
+  await Promise.allSettled(children.map(({done})=>done));
+  if(pgStarted||pgData&&existsSync(join(pgData,'postmaster.pid'))) command(join(pgBin,'pg_ctl.exe'),['-D',pgData,'-m','fast','-w','-t','15','stop'],{cwd:pgWork});
+  if(alias&&await realpath(alias+'\\')===root) command('subst.exe',[alias,'/D']);
+}

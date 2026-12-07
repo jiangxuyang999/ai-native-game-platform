@@ -5,11 +5,14 @@ import type { ObjectIndex } from '../game-artifact.ts';
 import { GenerationError } from './model.ts';
 import type { GenerationErrorCode } from './model.ts';
 
+import type { GamePreferences } from '@starport/contracts';
+
 export interface ClaimedJob {
   id: string;
   owner_id: string;
   system_owner: boolean;
   prompt: string;
+  preferences: GamePreferences;
   input_asset_ids: string[];
   mode: GenerationMode;
   run_token: string;
@@ -103,7 +106,7 @@ export async function claimNextJob(pool: Pool, leaseMs = defaultLeaseMs, signal?
       run_token = $2, lease_until = clock_timestamp() + $3::integer * interval '1 millisecond',
       attempts = j.attempts + 1, updated_at = clock_timestamp()
       FROM users AS u WHERE j.id = $1 AND u.id = j.owner_id
-      RETURNING j.id, j.owner_id, j.prompt, j.input_asset_ids, j.mode, j.run_token, j.attempts,
+      RETURNING j.id, j.owner_id, j.prompt, j.preferences, j.input_asset_ids, j.mode, j.run_token, j.attempts,
         (u.email_normalized LIKE '%@system.invalid') AS system_owner`, [row.id, randomUUID(), leaseMs]);
     if (!job) throw new Error('Job claim missing after lock');
     return { kind: 'claimed', job };

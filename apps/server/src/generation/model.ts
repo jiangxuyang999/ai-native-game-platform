@@ -3,6 +3,9 @@ import type { EntitySpec, GameSpec, TouchRule } from '../../../../packages/runti
 
 const failureMessages = {
   UNSUPPORTED_PROMPT: '演示模式支持限时收集星星或躲避障碍生存，请注明 10–90 秒及收集目标。',
+  PREFERENCE_CONFLICT: '所选类型与文字中明确的玩法冲突。请调整类型或修改创意，再开始生成。',
+  UNSUPPORTED_STAGE: '当前仅可制作已开放的二维首章；暂不支持该类型、时长或未验证的玩法组合。',
+  STAGE_LIVE_UNVERIFIED: '新玩法目前只在本地演示模式验证；未调用真实模型。',
   INVALID_GAME_PLAN: '玩法策划超出当前规则范围，请简化创意后重试。',
   INVALID_GAME_SPEC: '游戏规则未通过校验，未生成可预览的版本。',
   PLAYER_ASSET_UNAVAILABLE: '无法读取或验证玩家角色图，请重新上传。',

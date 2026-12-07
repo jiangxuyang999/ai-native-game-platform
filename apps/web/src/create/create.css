@@ -48,3 +48,11 @@
 .m2-create__history select { width: 100%; border: 1px solid #655578; border-radius: 7px; padding: .45rem; color: var(--ink); background: #181122; font: inherit; font-size: .85rem; }
 .m2-create__sr { clip-path: inset(50%); position: absolute; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
 @media (max-width: 760px) { .m2-create__grid { grid-template-columns: minmax(0, 1fr); } .m2-create__hero { align-items: start; flex-direction: column; } }
+.m2-create__preferences { padding: 13px 14px; border: 1px solid #35466e; border-radius: 13px; margin: 14px 0; min-width: 0; }
+.m2-create__preferences legend { padding: 0 5px; font-weight: 700; }
+.m2-create__preferences small { color: #b4c2da; font-weight: 500; }
+.m2-create__genre,.m2-create__settings { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:4px 0 9px; }
+.m2-create__genre button,.m2-create__settings select { border:1px solid #546488; background:#14203b; color:#e4ebfa; border-radius:8px; padding:7px 10px; font:inherit; }
+.m2-create__genre button[aria-pressed=true] { color:#102333; border-color:#a3eee3; background:#a3eee3; font-weight:700; }
+.m2-create__preferences summary { cursor:pointer; color:#baCce6; }
+.m2-create__settings label { display:flex; gap:8px; align-items:center; }

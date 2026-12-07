@@ -1,5 +1,7 @@
 import { crc32, deflateSync } from 'node:zlib';
-import type { GameSpec } from '../../../../packages/runtime/src/index.ts';
+import { isStage } from '../../../../packages/runtime/src/stage/spec.ts';
+import type { AdventureSpec, PlaySpec } from '../../../../packages/runtime/src/stage/spec.ts';
+import { styleColors } from './stage.ts';
 
 function chunk(tag: string, body: Buffer): Buffer {
   const bytes = Buffer.alloc(body.length + 12);
@@ -12,7 +14,8 @@ function chunk(tag: string, body: Buffer): Buffer {
 
 // Trusted, deterministic illustration of the validated rules, not model pixels
 // or a reused curated cover. Neither this renderer nor the port reads asset URLs.
-export function renderGenerationCover(spec: GameSpec): Uint8Array {
+export function renderGenerationCover(spec: PlaySpec): Uint8Array {
+  if (isStage(spec)) return stageCover(spec);
   const w = 320, h = 180, stride = w * 3 + 1;
   const pixels = Buffer.alloc(stride * h);
   const { win } = spec;
@@ -63,4 +66,27 @@ export function renderGenerationCover(spec: GameSpec): Uint8Array {
   header.writeUInt32BE(w); header.writeUInt32BE(h, 4); header[8] = 8; header[9] = 2;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', header),
     chunk('IDAT', deflateSync(pixels)), chunk('IEND', Buffer.alloc(0))]);
+}
+
+function stageCover(spec:AdventureSpec):Uint8Array {
+  const w=400,h=224,stride=1+3*w,pixels=Buffer.alloc(stride*h);
+  const colors=styleColors[spec.style].map(c=>[1,3,5].map(i=>Number.parseInt(c.slice(i,i+2),16)));
+  const board=spec.rooms[0]!, cell=22, ox=24, oy=4;
+  for (let y=0;y<h;y++) for (let x=0;x<w;x++) {
+    const dx=x-ox,dy=y-oy+(x-200)*.075,mx=Math.floor(dx/cell),my=Math.floor(dy/cell);
+    const t=board.terrain[my]?.[mx], tx=(dx+cell*64)%cell, ty=(dy+cell*64)%cell;
+    const point=(p:{x:number;y:number},r:number)=>Math.hypot(dx-(p.x+.5)*cell,dy-(p.y+.44)*cell)<r;
+    const gate=point(board.exit,11), hero=point(board.start,6), guide=point(board.guide,5);
+    const tile=(x*19+y*61+spec.seed) >>> 0;
+    const v=t ? (t==='#'?(ty>15?.18:.46) : t==='~'?.16+Math.sin(x*.12+y*.23)*.1 : (t==='='?.78:.36)+((mx+my)%2)*.09) : -.06;
+    const edge=v>0 && (tx<1||ty<1) ? .12 : 0;
+    const focus= Math.max(0,1-Math.hypot((x-w/2)/w*2,(y-h/2)/h*2));
+    for(let k=0;k<3;k++) {
+      const [base,surface,bright,amber]=colors.map(c=>c[k]!) as [number,number,number,number];
+      const pc = gate ? amber : hero ? bright : guide ? 130+(k===0?65:0) : base+(surface-base)*(v+.23)+focus*22-edge*18+((tile>>>1)%13-6)*.6;
+      pixels[y*stride+1+x*3+k]=Math.max(0,Math.min(255,pc));
+    }
+  }
+  const header=Buffer.alloc(13);header.writeUInt32BE(w);header.writeUInt32BE(h,4);header[8]=8;header[9]=2;
+  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',header),chunk('IDAT',deflateSync(pixels)),chunk('IEND',Buffer.alloc(0))]);
 }

@@ -1,4 +1,6 @@
-import { arena, arrowKeys, createEngine, gameStats, stepMs, validateGameSpec } from '../../../../packages/runtime/src/index.ts';
+import { startStage } from './stage-runner.ts';
+import { isStage, validatePlaySpec } from '../../../../packages/runtime/src/stage/spec.ts';
+import { arena, arrowKeys, createEngine, gameStats, stepMs } from '../../../../packages/runtime/src/index.ts';
 import type { ActiveEntity, ArrowKey, GameState } from '../../../../packages/runtime/src/index.ts';
 import { decodePng } from './png.ts';
 import { exact, maxImageBytes, noncePattern, publicId, runnerProtocol } from './runner-protocol.ts';
@@ -79,11 +81,13 @@ function bind(event: MessageEvent<unknown>) {
   const nonce = data.nonce;
   let bitmap: ImageBitmap | undefined;
   let stopped = false;
+  let stopStage: (()=>void)|undefined;
   let frame = 0;
   function stop() {
     if (stopped) return;
     stopped = true;
     cancelAnimationFrame(frame);
+    stopStage?.();
     bitmap?.close();
     port.close();
   }
@@ -107,7 +111,7 @@ function bind(event: MessageEvent<unknown>) {
           input.kind !== 'INIT' || input.protocol !== runnerProtocol || input.nonce !== nonce ||
           typeof input.versionId !== 'string' || !publicId.test(input.versionId)) return fail();
       const versionId = input.versionId;
-      const spec = validateGameSpec(input.spec);
+      const spec = validatePlaySpec(input.spec);
       if (spec.player.imageRef) {
         if (!(input.playerPng instanceof ArrayBuffer) || !input.playerPng.byteLength || input.playerPng.byteLength > maxImageBytes) return fail();
         const decoded = await decodePng(input.playerPng);
@@ -117,6 +121,14 @@ function bind(event: MessageEvent<unknown>) {
       const ctx = canvas.getContext('2d', { alpha: false });
       if (!ctx) return fail();
 
+      if (isStage(spec)) {
+        let next=0;
+        stopStage=startStage(canvas,ctx,spec,bitmap,(kind,stats)=>{
+          const report:Report={kind, protocol:runnerProtocol, nonce, versionId, seq:next++, stats};
+          port.postMessage(report);
+        },fail);
+        return;
+      }
       const engine = createEngine(spec);
       let state = engine.initial();
       let seq = 0;
