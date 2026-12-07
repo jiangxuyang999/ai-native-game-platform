@@ -1,4 +1,4 @@
-FROM node:24.21.0-bookworm-slim AS workspace
+FROM public.ecr.aws/docker/library/node:24.21.0-bookworm-slim AS workspace
 WORKDIR /app
 COPY package*.json ./
 COPY apps/server/package.json apps/server/package.json
@@ -21,7 +21,7 @@ COPY apps/web apps/web
 COPY packages/contracts packages/contracts
 RUN npm run build
 
-FROM nginx:1.30.2-alpine AS web
+FROM public.ecr.aws/docker/library/nginx:1.30.2-alpine AS web
 COPY infra/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=web-build /app/apps/web/dist/ /usr/share/nginx/html/
 EXPOSE 8080

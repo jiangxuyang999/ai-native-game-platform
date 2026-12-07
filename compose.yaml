@@ -23,7 +23,7 @@ x-server: &server
 
 services:
   db:
-    image: postgres:17.9-alpine
+    image: public.ecr.aws/docker/library/postgres:17.9-alpine
     environment:
       POSTGRES_USER: arcade
       POSTGRES_DB: arcade
@@ -37,7 +37,7 @@ services:
       retries: 25
 
   objects:
-    image: chrislusf/seaweedfs:4.56
+    image: ghcr.io/chrislusf/seaweedfs:4.56
     command:
       - mini
       - -dir=/data

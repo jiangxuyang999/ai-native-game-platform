@@ -1,6 +1,6 @@
 # 星港游戏工坊 · AI Native 互动游戏平台
 
-**当前：M0 基础服务与存储探针已实现。** 真实浏览器已通过原生环境的私有对象签名读取；Docker Compose 启动仍待验证。下一步是通过 Compose 重跑同一探针，再进入 M1（邮箱登录和第一款可玩游戏）。见[本轮验证记录](docs/evidence/m0.md)。
+**当前：M0 工程验收通过，进入 M1。** Linux Compose 内五个长期服务健康；Chromium 实测跨源签名读取 `200`，同对象匿名读取 `403`。本机 Windows 到 QEMU 客机的直连接入未通过；M3 隔离冷启动也尚未做。见[实测记录](docs/evidence/m0.md)。
 
 ## 启动和复验（M0）
 
@@ -22,7 +22,7 @@ npm run build
 npm run verify:m0
 ```
 
-浏览器测试默认用已安装的 Edge；可设 `BROWSER_CHANNEL=chrome` 或 `BROWSER_EXECUTABLE`。端口冲突时在 `.env` 中改 `WEB_PORT` / `OBJECT_PORT`，同时给脚本设置 `TEST_WEB_ORIGIN` / `TEST_OBJECT_ORIGIN`。初始化不会覆盖 `.env`；数据与 npm 缓存分别放 `.local/data/`、`.local/npm-cache/`，两个公开端口仅监听回环地址。`docker compose down` 停服务，不删除项目数据。当前只有诊断探针，不包含登录、游戏或模型调用。
+浏览器测试默认用已安装的 Edge；可设 `BROWSER_CHANNEL=chrome` 或 `BROWSER_EXECUTABLE`。端口冲突时在 `.env` 中改 `WEB_PORT` / `OBJECT_PORT`，同时给脚本设置 `TEST_WEB_ORIGIN` / `TEST_OBJECT_ORIGIN`。初始化不会覆盖 `.env`，若目标 PostgreSQL 已初始化但 `.env` 丢失，脚本会拒绝生成一套不匹配的凭据；数据与 npm 缓存分别放 `.local/data/`、`.local/npm-cache/`，两个公开端口仅监听回环地址。`docker compose down` 停服务，不删除项目数据。当前只有诊断探针，不包含登录、游戏或模型调用。
 
 ## 项目导航
 
@@ -34,7 +34,7 @@ npm run verify:m0
 | 看每层技术栈、选型理由和架构图 | [技术选型与架构决策](docs/architecture.md) |
 | 实现 API、任务状态和游戏产物 | [V1 接口与产物契约](docs/contracts.md) |
 | 把工作交给 Sol，有序推进两天 | [工作单、里程碑、可复制的首条指令](docs/sol-handoff.md) |
-| 验收、录视频、提交 | [验收矩阵与提交清单](docs/acceptance.md) |
+| 对照必做、加分和扣分；验收、录视频、提交 | [评分对照、验收矩阵与提交清单](docs/acceptance.md) |
 | 记录 AI 与候选人各自实际做了什么 | [AI 协作记录](docs/ai-log.md) |
 
 提交前用实际结果替换本阶段说明。原始面试题、浏览器采样、临时模型凭据、带鉴权参数的网络日志不是发布材料。
