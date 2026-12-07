@@ -1,0 +1,284 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="626" viewBox="0 0 1200 626" role="img" aria-labelledby="heading desc" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+<title id="heading">星港拾光：最后一盏灯 · 玩法设计分镜</title>
+<desc id="desc">非游戏实机画面。三幅状态分别是首次拾取并找到港口、考虑返港或冒险捞双芯、真实交付后点亮灯塔并迎回渡船。</desc>
+<defs>
+  <linearGradient id="paper" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#111f2c"/><stop offset="0.55" stop-color="#0b1724"/><stop offset="1" stop-color="#132537"/></linearGradient>
+  <linearGradient id="sky" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#172942"/><stop offset="0.45" stop-color="#102238"/><stop offset="1" stop-color="#122e3c"/></linearGradient>
+  <linearGradient id="skyLit" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#1d3742"/><stop offset="0.60" stop-color="#203249"/><stop offset="1" stop-color="#3b3d47"/></linearGradient>
+  <linearGradient id="beam"><stop stop-color="#ffd789" stop-opacity="0.63"/><stop offset="1" stop-color="#ffd789" stop-opacity="0.04"/></linearGradient>
+  <radialGradient id="glow"><stop stop-color="#ffd988" stop-opacity="0.36"/><stop offset="1" stop-color="#ffd988" stop-opacity="0"/></radialGradient>
+  <radialGradient id="ion"><stop stop-color="#a4f7de" stop-opacity="0.46"/><stop offset="1" stop-color="#80e6d8" stop-opacity="0"/></radialGradient>
+  <pattern id="hazard" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M-3 3L3-3 M0 18L18 0 M15 21L21 15" stroke="#ef9c86" stroke-width="2" opacity="0.32"/></pattern>
+  <g id="crystal"><circle r="24" fill="url(#glow)"/><path d="M0 -13 9 0 0 13 -9 0Z" fill="#f7cc77" stroke="#ffe4aa" stroke-width="1.2"/><path d="M0 -10 0 9 -6 0Z" fill="#fff2c2"/><path d="M0 10 6 0 0 3Z" fill="#d68e50"/></g>
+  <g id="double"><use href="#crystal" x="-7" y="4"/><use href="#crystal" x="7" y="-5"/></g>
+  <g id="ship"><ellipse cy="15" rx="17" ry="24" fill="url(#ion)"/><path d="M-7 12 -3 28 0 15 3 28 7 12" fill="#81efdb"/><path d="M0 -23 10 -7 25 11 19 15 7 10 4 16 -5 16 -8 9 -21 15 -25 11 -10 -7Z" fill="#dbe3d5" stroke="#12253b" stroke-width="2" stroke-linejoin="round"/><path d="M0 -20 0 11 -7 9 -19 12 -8 0Z" fill="#779ca7"/><path d="M0 -16 5 -1 0 5 -5 -1Z" fill="#70e5de" stroke="#254d63" stroke-width="1.7"/><path d="M-20 10 -12 5 M20 10 12 5" fill="none" stroke="#f7ce85" stroke-width="2"/></g>
+  <g id="dock"><ellipse cy="12" rx="61" ry="18" fill="#0b1b28" opacity="0.65"/><path d="M-58 14 -44 -1 -28 -1 -16 11 16 11 28 -1 44 -1 58 14 45 22 25 23 10 30 -10 30 -25 23 -45 22Z" fill="#395665" stroke="#71909a" stroke-width="1.6"/><path d="M-50 15 -40 6 -27 6 M50 15 40 6 27 6" fill="none" stroke="#83c7bf" stroke-width="3"/><circle cy="-1" r="32" fill="#80e4d2" fill-opacity="0.05" stroke="#a0e3cf" stroke-width="1.8" stroke-dasharray="12 6"/><path d="m-8 -13 8 6 8 -6 m-16 8 8 6 8 -6" fill="none" stroke="#abead8" stroke-width="2.3"/></g>
+  <g id="ferry"><path d="M-32 4 -14 1 -6 -7 11 -6 18 -1 30 0 40 4 30 8 -25 8Z" fill="#91a9a9" stroke="#2b3c4f" stroke-width="1.5"/><path d="M-4 -4 3 -4 3 -1 -5 -1Z M6 -4 12 -3 14 -1 6 -1Z" fill="#ffdaa0"/><path d="M-27 5 27 5" stroke="#47677b" stroke-width="1.4"/></g>
+  <clipPath id="inside"><rect width="480" height="320" rx="13"/></clipPath>
+</defs>
+<rect width="1200" height="626" fill="url(#paper)"/><path d="M42 143H1158 M42 553H1158" fill="none" stroke="#3b535d" opacity="0.74"/>
+<text x="42" y="36" fill="#9dd6c7" font-size="13" font-weight="700" text-anchor="start" letter-spacing="0">S T A R P O R T   /   N I G H T   S H I F T</text>
+<text x="1158" y="36" fill="#b7c6c6" font-size="14" font-weight="500" text-anchor="end" letter-spacing="0">玩法设计分镜   /   非实机画面</text>
+<text x="40" y="92" fill="#f2f2de" font-size="45" font-weight="700" text-anchor="start" letter-spacing="0">星港拾光：最后一盏灯</text>
+<text x="44" y="124" fill="#b8c8c9" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">停电后的末班渡船正在港外等待。拾到的是货舱里的光，送回港的才是航标。</text>
+<text x="1158" y="91" fill="#ddbb82" font-size="13" font-weight="700" text-anchor="end" letter-spacing="1.1">FLIGHT STUDY   /   01</text>
+<text x="1158" y="119" fill="#b6c5c5" font-size="15" font-weight="400" text-anchor="end" letter-spacing="0">45 秒   ·   单人方向键</text>
+<rect x="42" y="160" width="352" height="376" rx="16" fill="#152534" stroke="#3b525e"/>
+<text x="58" y="183" fill="#a9d0c4" font-size="11" font-weight="700" text-anchor="start" letter-spacing="1.2">01   /   FIRST FLIGHT</text>
+<text x="58" y="214" fill="#ecf0e6" font-size="23" font-weight="650" text-anchor="start" letter-spacing="0">学会把光送回港</text>
+<svg x="52" y="229" width="332" height="221.33" viewBox="0 0 480 320">
+<g clip-path="url(#inside)">
+<rect width="480" height="320" fill="url(#sky)"/>
+<path d="M8 17h6 M11 14v6" fill="none" stroke="#d8d5bd" stroke-width="0.9" opacity="0.18"/>
+<circle cx="148" cy="76" r="1.02" fill="#c0d4df" opacity="0.51"/>
+<circle cx="285" cy="135" r="1.24" fill="#c0d4df" opacity="0.37"/>
+<circle cx="422" cy="194" r="0.80" fill="#c0d4df" opacity="0.23"/>
+<circle cx="79" cy="253" r="1.02" fill="#c0d4df" opacity="0.56"/>
+<circle cx="216" cy="45" r="1.24" fill="#c0d4df" opacity="0.41"/>
+<circle cx="353" cy="104" r="0.80" fill="#c0d4df" opacity="0.27"/>
+<circle cx="10" cy="163" r="1.02" fill="#c0d4df" opacity="0.60"/>
+<circle cx="147" cy="222" r="1.24" fill="#c0d4df" opacity="0.46"/>
+<circle cx="284" cy="14" r="0.80" fill="#c0d4df" opacity="0.32"/>
+<circle cx="421" cy="73" r="1.02" fill="#c0d4df" opacity="0.18"/>
+<circle cx="78" cy="132" r="1.24" fill="#c0d4df" opacity="0.51"/>
+<path d="M212 191h6 M215 188v6" fill="none" stroke="#d8d5bd" stroke-width="0.9" opacity="0.37"/>
+<circle cx="352" cy="250" r="1.02" fill="#c0d4df" opacity="0.23"/>
+<circle cx="9" cy="42" r="1.24" fill="#c0d4df" opacity="0.56"/>
+<circle cx="146" cy="101" r="0.80" fill="#c0d4df" opacity="0.41"/>
+<circle cx="283" cy="160" r="1.02" fill="#c0d4df" opacity="0.27"/>
+<circle cx="420" cy="219" r="1.24" fill="#c0d4df" opacity="0.60"/>
+<circle cx="77" cy="11" r="0.80" fill="#c0d4df" opacity="0.46"/>
+<circle cx="214" cy="70" r="1.02" fill="#c0d4df" opacity="0.32"/>
+<circle cx="351" cy="129" r="1.24" fill="#c0d4df" opacity="0.18"/>
+<circle cx="8" cy="188" r="0.80" fill="#c0d4df" opacity="0.51"/>
+<circle cx="145" cy="247" r="1.02" fill="#c0d4df" opacity="0.37"/>
+<circle cx="282" cy="39" r="1.24" fill="#c0d4df" opacity="0.23"/>
+<path d="M416 98h6 M419 95v6" fill="none" stroke="#d8d5bd" stroke-width="0.9" opacity="0.56"/>
+<circle cx="76" cy="157" r="1.02" fill="#c0d4df" opacity="0.41"/>
+<circle cx="213" cy="216" r="1.24" fill="#c0d4df" opacity="0.27"/>
+<circle cx="350" cy="8" r="0.80" fill="#c0d4df" opacity="0.60"/>
+<circle cx="7" cy="67" r="1.02" fill="#c0d4df" opacity="0.46"/>
+<circle cx="144" cy="126" r="1.24" fill="#c0d4df" opacity="0.32"/>
+<circle cx="281" cy="185" r="0.80" fill="#c0d4df" opacity="0.18"/>
+<circle cx="418" cy="244" r="1.02" fill="#c0d4df" opacity="0.51"/>
+<circle cx="75" cy="36" r="1.24" fill="#c0d4df" opacity="0.37"/>
+<circle cx="212" cy="95" r="0.80" fill="#c0d4df" opacity="0.23"/>
+<circle cx="349" cy="154" r="1.02" fill="#c0d4df" opacity="0.56"/>
+<circle cx="6" cy="213" r="1.24" fill="#c0d4df" opacity="0.41"/>
+<path d="M140 5h6 M143 2v6" fill="none" stroke="#d8d5bd" stroke-width="0.9" opacity="0.27"/>
+<circle cx="280" cy="64" r="1.02" fill="#c0d4df" opacity="0.60"/>
+<circle cx="417" cy="123" r="1.24" fill="#c0d4df" opacity="0.46"/>
+<circle cx="74" cy="182" r="0.80" fill="#c0d4df" opacity="0.32"/>
+<circle cx="211" cy="241" r="1.02" fill="#c0d4df" opacity="0.18"/>
+<circle cx="348" cy="33" r="1.24" fill="#c0d4df" opacity="0.51"/>
+<circle cx="5" cy="92" r="0.80" fill="#c0d4df" opacity="0.37"/>
+<circle cx="142" cy="151" r="1.02" fill="#c0d4df" opacity="0.23"/>
+<circle cx="279" cy="210" r="1.24" fill="#c0d4df" opacity="0.56"/>
+<circle cx="416" cy="2" r="0.80" fill="#c0d4df" opacity="0.41"/>
+<circle cx="73" cy="61" r="1.02" fill="#c0d4df" opacity="0.27"/>
+<circle cx="210" cy="120" r="1.24" fill="#c0d4df" opacity="0.60"/>
+<path d="M344 179h6 M347 176v6" fill="none" stroke="#d8d5bd" stroke-width="0.9" opacity="0.46"/>
+<circle cx="4" cy="238" r="1.02" fill="#c0d4df" opacity="0.32"/>
+<circle cx="141" cy="30" r="1.24" fill="#c0d4df" opacity="0.18"/>
+<circle cx="278" cy="89" r="0.80" fill="#c0d4df" opacity="0.51"/>
+<circle cx="415" cy="148" r="1.02" fill="#c0d4df" opacity="0.37"/>
+<circle cx="72" cy="207" r="1.24" fill="#c0d4df" opacity="0.23"/>
+<path d="M-50 260Q156 48 526 64 M-54 269Q150 57 515 68" fill="none" stroke="#719397" opacity="0.24" stroke-width="1"/><path d="M160 42V244 M320 42V244" fill="none" stroke="#8ca7b4" opacity="0.24" stroke-width="1" stroke-dasharray="3 9"/>
+<path d="M0 318V256l22 -9 19 4 24 -12 15 2 14 13 20 3 12 17 22 3 19 21 26 5 17 17z M480 320v-72l-18 -9 -18 8 -20 -6 -22 15 -14 1 -20 23 -19 3 -17 18 -19 8 -11 14z" fill="#112230" stroke="#314653" stroke-width="2"/>
+<rect x="16" y="262" width="6" height="3" rx="1" fill="#4c6975"/>
+<rect x="31" y="253" width="6" height="3" rx="1" fill="#4c6975"/>
+<rect x="75" y="250" width="6" height="3" rx="1" fill="#4c6975"/>
+<rect x="112" y="275" width="6" height="3" rx="1" fill="#4c6975"/>
+<rect x="378" y="273" width="6" height="3" rx="1" fill="#4c6975"/>
+<rect x="413" y="249" width="6" height="3" rx="1" fill="#4c6975"/>
+<rect x="453" y="249" width="6" height="3" rx="1" fill="#4c6975"/>
+<rect x="464" y="255" width="6" height="3" rx="1" fill="#4c6975"/>
+<use href="#ferry" transform="translate(365 57) scale(.70)" opacity="0.54"/>
+<use href="#dock" transform="translate(240 278)"/>
+<rect x="220" y="299" width="10" height="4" rx="1.4" fill="#334955"/>
+<rect x="234" y="299" width="10" height="4" rx="1.4" fill="#334955"/>
+<rect x="248" y="299" width="10" height="4" rx="1.4" fill="#334955"/>
+<circle cx="240" cy="190" r="22" fill="none" stroke="#f4ce8b" opacity="0.53" stroke-dasharray="4 8"/>
+<path d="M239 222Q225 239 235 254" fill="none" stroke="#9ad9c9" stroke-width="2.6" stroke-dasharray="4 6"/><path d="m229 250 6 7 3 -10" fill="none" stroke="#bce9d7" stroke-width="2.2"/><use href="#ship" transform="translate(241 202) rotate(170) scale(.81)"/>
+<text x="251" y="250" fill="#b9e6d5" font-size="15" font-weight="600" text-anchor="start" letter-spacing="0">回港</text>
+<rect x="1" y="1" width="478" height="318" rx="12" fill="none" stroke="#526873" opacity="0.68" stroke-width="1.5"/></g>
+</svg>
+<text x="58" y="475" fill="#a9e1d0" font-size="16" font-weight="650" text-anchor="start" letter-spacing="0">港灯 0/6     ·     舱内 1/3</text>
+<text x="58" y="502" fill="#d5e0df" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">第一次拾取只亮货舱。</text>
+<text x="58" y="523" fill="#acbfc2" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">港圈亮起双箭头，告诉你下一步去哪。</text>
+<rect x="424" y="160" width="352" height="376" rx="16" fill="#152534" stroke="#3b525e"/>
+<text x="440" y="183" fill="#a9d0c4" font-size="11" font-weight="700" text-anchor="start" letter-spacing="1.2">02   /   RISK WINDOW</text>
+<text x="440" y="214" fill="#ecf0e6" font-size="23" font-weight="650" text-anchor="start" letter-spacing="0">返港，还是再抢一颗？</text>
+<svg x="434" y="229" width="332" height="221.33" viewBox="0 0 480 320">
+<g clip-path="url(#inside)">
+<rect width="480" height="320" fill="url(#sky)"/>
+<path d="M8 17h6 M11 14v6" fill="none" stroke="#d8d5bd" stroke-width="0.9" opacity="0.18"/>
+<circle cx="148" cy="76" r="1.02" fill="#c0d4df" opacity="0.51"/>
+<circle cx="285" cy="135" r="1.24" fill="#c0d4df" opacity="0.37"/>
+<circle cx="422" cy="194" r="0.80" fill="#c0d4df" opacity="0.23"/>
+<circle cx="79" cy="253" r="1.02" fill="#c0d4df" opacity="0.56"/>
+<circle cx="216" cy="45" r="1.24" fill="#c0d4df" opacity="0.41"/>
+<circle cx="353" cy="104" r="0.80" fill="#c0d4df" opacity="0.27"/>
+<circle cx="10" cy="163" r="1.02" fill="#c0d4df" opacity="0.60"/>
+<circle cx="147" cy="222" r="1.24" fill="#c0d4df" opacity="0.46"/>
+<circle cx="284" cy="14" r="0.80" fill="#c0d4df" opacity="0.32"/>
+<circle cx="421" cy="73" r="1.02" fill="#c0d4df" opacity="0.18"/>
+<circle cx="78" cy="132" r="1.24" fill="#c0d4df" opacity="0.51"/>
+<path d="M212 191h6 M215 188v6" fill="none" stroke="#d8d5bd" stroke-width="0.9" opacity="0.37"/>
+<circle cx="352" cy="250" r="1.02" fill="#c0d4df" opacity="0.23"/>
+<circle cx="9" cy="42" r="1.24" fill="#c0d4df" opacity="0.56"/>
+<circle cx="146" cy="101" r="0.80" fill="#c0d4df" opacity="0.41"/>
+<circle cx="283" cy="160" r="1.02" fill="#c0d4df" opacity="0.27"/>
+<circle cx="420" cy="219" r="1.24" fill="#c0d4df" opacity="0.60"/>
+<circle cx="77" cy="11" r="0.80" fill="#c0d4df" opacity="0.46"/>
+<circle cx="214" cy="70" r="1.02" fill="#c0d4df" opacity="0.32"/>
+<circle cx="351" cy="129" r="1.24" fill="#c0d4df" opacity="0.18"/>
+<circle cx="8" cy="188" r="0.80" fill="#c0d4df" opacity="0.51"/>
+<circle cx="145" cy="247" r="1.02" fill="#c0d4df" opacity="0.37"/>
+<circle cx="282" cy="39" r="1.24" fill="#c0d4df" opacity="0.23"/>
+<path d="M416 98h6 M419 95v6" fill="none" stroke="#d8d5bd" stroke-width="0.9" opacity="0.56"/>
+<circle cx="76" cy="157" r="1.02" fill="#c0d4df" opacity="0.41"/>
+<circle cx="213" cy="216" r="1.24" fill="#c0d4df" opacity="0.27"/>
+<circle cx="350" cy="8" r="0.80" fill="#c0d4df" opacity="0.60"/>
+<circle cx="7" cy="67" r="1.02" fill="#c0d4df" opacity="0.46"/>
+<circle cx="144" cy="126" r="1.24" fill="#c0d4df" opacity="0.32"/>
+<circle cx="281" cy="185" r="0.80" fill="#c0d4df" opacity="0.18"/>
+<circle cx="418" cy="244" r="1.02" fill="#c0d4df" opacity="0.51"/>
+<circle cx="75" cy="36" r="1.24" fill="#c0d4df" opacity="0.37"/>
+<circle cx="212" cy="95" r="0.80" fill="#c0d4df" opacity="0.23"/>
+<circle cx="349" cy="154" r="1.02" fill="#c0d4df" opacity="0.56"/>
+<circle cx="6" cy="213" r="1.24" fill="#c0d4df" opacity="0.41"/>
+<path d="M140 5h6 M143 2v6" fill="none" stroke="#d8d5bd" stroke-width="0.9" opacity="0.27"/>
+<circle cx="280" cy="64" r="1.02" fill="#c0d4df" opacity="0.60"/>
+<circle cx="417" cy="123" r="1.24" fill="#c0d4df" opacity="0.46"/>
+<circle cx="74" cy="182" r="0.80" fill="#c0d4df" opacity="0.32"/>
+<circle cx="211" cy="241" r="1.02" fill="#c0d4df" opacity="0.18"/>
+<circle cx="348" cy="33" r="1.24" fill="#c0d4df" opacity="0.51"/>
+<circle cx="5" cy="92" r="0.80" fill="#c0d4df" opacity="0.37"/>
+<circle cx="142" cy="151" r="1.02" fill="#c0d4df" opacity="0.23"/>
+<circle cx="279" cy="210" r="1.24" fill="#c0d4df" opacity="0.56"/>
+<circle cx="416" cy="2" r="0.80" fill="#c0d4df" opacity="0.41"/>
+<circle cx="73" cy="61" r="1.02" fill="#c0d4df" opacity="0.27"/>
+<circle cx="210" cy="120" r="1.24" fill="#c0d4df" opacity="0.60"/>
+<path d="M344 179h6 M347 176v6" fill="none" stroke="#d8d5bd" stroke-width="0.9" opacity="0.46"/>
+<circle cx="4" cy="238" r="1.02" fill="#c0d4df" opacity="0.32"/>
+<circle cx="141" cy="30" r="1.24" fill="#c0d4df" opacity="0.18"/>
+<circle cx="278" cy="89" r="0.80" fill="#c0d4df" opacity="0.51"/>
+<circle cx="415" cy="148" r="1.02" fill="#c0d4df" opacity="0.37"/>
+<circle cx="72" cy="207" r="1.24" fill="#c0d4df" opacity="0.23"/>
+<path d="M-50 260Q156 48 526 64 M-54 269Q150 57 515 68" fill="none" stroke="#719397" opacity="0.24" stroke-width="1"/><path d="M160 42V244 M320 42V244" fill="none" stroke="#8ca7b4" opacity="0.24" stroke-width="1" stroke-dasharray="3 9"/>
+<path d="M0 318V256l22 -9 19 4 24 -12 15 2 14 13 20 3 12 17 22 3 19 21 26 5 17 17z M480 320v-72l-18 -9 -18 8 -20 -6 -22 15 -14 1 -20 23 -19 3 -17 18 -19 8 -11 14z" fill="#112230" stroke="#314653" stroke-width="2"/>
+<rect x="16" y="262" width="6" height="3" rx="1" fill="#4c6975"/>
+<rect x="31" y="253" width="6" height="3" rx="1" fill="#4c6975"/>
+<rect x="75" y="250" width="6" height="3" rx="1" fill="#4c6975"/>
+<rect x="112" y="275" width="6" height="3" rx="1" fill="#4c6975"/>
+<rect x="378" y="273" width="6" height="3" rx="1" fill="#4c6975"/>
+<rect x="413" y="249" width="6" height="3" rx="1" fill="#4c6975"/>
+<rect x="453" y="249" width="6" height="3" rx="1" fill="#4c6975"/>
+<rect x="464" y="255" width="6" height="3" rx="1" fill="#4c6975"/>
+<rect x="320" y="0" width="160" height="320" fill="#c2706b" opacity="0.12"/><rect x="320" y="0" width="160" height="320" fill="url(#hazard)"/><path d="M320 8V312" stroke="#f1a78c" stroke-width="3" stroke-dasharray="11 7"/>
+<use href="#ferry" transform="translate(141 50) scale(.68)" opacity="0.51"/>
+<use href="#dock" transform="translate(240 278)"/>
+<rect x="220" y="299" width="10" height="4" rx="1.4" fill="#fcda93"/>
+<rect x="234" y="299" width="10" height="4" rx="1.4" fill="#334955"/>
+<rect x="248" y="299" width="10" height="4" rx="1.4" fill="#334955"/>
+<use href="#double" transform="translate(400 108)"/><path d="M283 171Q334 131 384 116" fill="none" stroke="#f2ce82" stroke-width="2.3" stroke-dasharray="6 8"/><path d="M276 186Q241 207 238 244" fill="none" stroke="#8fdbc9" stroke-width="2.2" stroke-dasharray="4 7"/><use href="#ship" transform="translate(279 180) rotate(42) scale(.86)"/>
+<text x="402" y="143" fill="#fae2b0" font-size="16" font-weight="700" text-anchor="middle" letter-spacing="0">双芯 +2</text>
+<text x="400" y="37" fill="#ffd6b9" font-size="17" font-weight="600" text-anchor="middle" letter-spacing="0">右轨预警</text>
+<rect x="1" y="1" width="478" height="318" rx="12" fill="none" stroke="#526873" opacity="0.68" stroke-width="1.5"/></g>
+</svg>
+<text x="440" y="475" fill="#ecd09c" font-size="16" font-weight="650" text-anchor="start" letter-spacing="0">港灯 3/6     ·     舱内 1/3</text>
+<text x="440" y="502" fill="#d5e0df" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">返港能保住一格；闯右轨可多装两格。</text>
+<text x="440" y="523" fill="#acbfc2" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">预警变实线前，你还有撤出的时间。</text>
+<rect x="806" y="160" width="352" height="376" rx="16" fill="#152534" stroke="#3b525e"/>
+<text x="822" y="183" fill="#a9d0c4" font-size="11" font-weight="700" text-anchor="start" letter-spacing="1.2">03   /   HARBOR LIGHT</text>
+<text x="822" y="214" fill="#ecf0e6" font-size="23" font-weight="650" text-anchor="start" letter-spacing="0">港口因为你亮了</text>
+<svg x="816" y="229" width="332" height="221.33" viewBox="0 0 480 320">
+<g clip-path="url(#inside)">
+<rect width="480" height="320" fill="url(#skyLit)"/>
+<path d="M8 17h6 M11 14v6" fill="none" stroke="#d8d5bd" stroke-width="0.9" opacity="0.18"/>
+<circle cx="148" cy="76" r="1.02" fill="#c0d4df" opacity="0.51"/>
+<circle cx="285" cy="135" r="1.24" fill="#c0d4df" opacity="0.37"/>
+<circle cx="422" cy="194" r="0.80" fill="#c0d4df" opacity="0.23"/>
+<circle cx="79" cy="253" r="1.02" fill="#c0d4df" opacity="0.56"/>
+<circle cx="216" cy="45" r="1.24" fill="#c0d4df" opacity="0.41"/>
+<circle cx="353" cy="104" r="0.80" fill="#c0d4df" opacity="0.27"/>
+<circle cx="10" cy="163" r="1.02" fill="#c0d4df" opacity="0.60"/>
+<circle cx="147" cy="222" r="1.24" fill="#c0d4df" opacity="0.46"/>
+<circle cx="284" cy="14" r="0.80" fill="#c0d4df" opacity="0.32"/>
+<circle cx="421" cy="73" r="1.02" fill="#c0d4df" opacity="0.18"/>
+<circle cx="78" cy="132" r="1.24" fill="#c0d4df" opacity="0.51"/>
+<path d="M212 191h6 M215 188v6" fill="none" stroke="#d8d5bd" stroke-width="0.9" opacity="0.37"/>
+<circle cx="352" cy="250" r="1.02" fill="#c0d4df" opacity="0.23"/>
+<circle cx="9" cy="42" r="1.24" fill="#c0d4df" opacity="0.56"/>
+<circle cx="146" cy="101" r="0.80" fill="#c0d4df" opacity="0.41"/>
+<circle cx="283" cy="160" r="1.02" fill="#c0d4df" opacity="0.27"/>
+<circle cx="420" cy="219" r="1.24" fill="#c0d4df" opacity="0.60"/>
+<circle cx="77" cy="11" r="0.80" fill="#c0d4df" opacity="0.46"/>
+<circle cx="214" cy="70" r="1.02" fill="#c0d4df" opacity="0.32"/>
+<circle cx="351" cy="129" r="1.24" fill="#c0d4df" opacity="0.18"/>
+<circle cx="8" cy="188" r="0.80" fill="#c0d4df" opacity="0.51"/>
+<circle cx="145" cy="247" r="1.02" fill="#c0d4df" opacity="0.37"/>
+<circle cx="282" cy="39" r="1.24" fill="#c0d4df" opacity="0.23"/>
+<path d="M416 98h6 M419 95v6" fill="none" stroke="#d8d5bd" stroke-width="0.9" opacity="0.56"/>
+<circle cx="76" cy="157" r="1.02" fill="#c0d4df" opacity="0.41"/>
+<circle cx="213" cy="216" r="1.24" fill="#c0d4df" opacity="0.27"/>
+<circle cx="350" cy="8" r="0.80" fill="#c0d4df" opacity="0.60"/>
+<circle cx="7" cy="67" r="1.02" fill="#c0d4df" opacity="0.46"/>
+<circle cx="144" cy="126" r="1.24" fill="#c0d4df" opacity="0.32"/>
+<circle cx="281" cy="185" r="0.80" fill="#c0d4df" opacity="0.18"/>
+<circle cx="418" cy="244" r="1.02" fill="#c0d4df" opacity="0.51"/>
+<circle cx="75" cy="36" r="1.24" fill="#c0d4df" opacity="0.37"/>
+<circle cx="212" cy="95" r="0.80" fill="#c0d4df" opacity="0.23"/>
+<circle cx="349" cy="154" r="1.02" fill="#c0d4df" opacity="0.56"/>
+<circle cx="6" cy="213" r="1.24" fill="#c0d4df" opacity="0.41"/>
+<path d="M140 5h6 M143 2v6" fill="none" stroke="#d8d5bd" stroke-width="0.9" opacity="0.27"/>
+<circle cx="280" cy="64" r="1.02" fill="#c0d4df" opacity="0.60"/>
+<circle cx="417" cy="123" r="1.24" fill="#c0d4df" opacity="0.46"/>
+<circle cx="74" cy="182" r="0.80" fill="#c0d4df" opacity="0.32"/>
+<circle cx="211" cy="241" r="1.02" fill="#c0d4df" opacity="0.18"/>
+<circle cx="348" cy="33" r="1.24" fill="#c0d4df" opacity="0.51"/>
+<circle cx="5" cy="92" r="0.80" fill="#c0d4df" opacity="0.37"/>
+<circle cx="142" cy="151" r="1.02" fill="#c0d4df" opacity="0.23"/>
+<circle cx="279" cy="210" r="1.24" fill="#c0d4df" opacity="0.56"/>
+<circle cx="416" cy="2" r="0.80" fill="#c0d4df" opacity="0.41"/>
+<circle cx="73" cy="61" r="1.02" fill="#c0d4df" opacity="0.27"/>
+<circle cx="210" cy="120" r="1.24" fill="#c0d4df" opacity="0.60"/>
+<path d="M344 179h6 M347 176v6" fill="none" stroke="#d8d5bd" stroke-width="0.9" opacity="0.46"/>
+<circle cx="4" cy="238" r="1.02" fill="#c0d4df" opacity="0.32"/>
+<circle cx="141" cy="30" r="1.24" fill="#c0d4df" opacity="0.18"/>
+<circle cx="278" cy="89" r="0.80" fill="#c0d4df" opacity="0.51"/>
+<circle cx="415" cy="148" r="1.02" fill="#c0d4df" opacity="0.37"/>
+<circle cx="72" cy="207" r="1.24" fill="#c0d4df" opacity="0.23"/>
+<path d="M-50 260Q156 48 526 64 M-54 269Q150 57 515 68" fill="none" stroke="#719397" opacity="0.24" stroke-width="1"/><path d="M160 42V244 M320 42V244" fill="none" stroke="#8ca7b4" opacity="0.24" stroke-width="1" stroke-dasharray="3 9"/>
+<path d="M0 318V256l22 -9 19 4 24 -12 15 2 14 13 20 3 12 17 22 3 19 21 26 5 17 17z M480 320v-72l-18 -9 -18 8 -20 -6 -22 15 -14 1 -20 23 -19 3 -17 18 -19 8 -11 14z" fill="#112230" stroke="#314653" stroke-width="2"/>
+<rect x="16" y="262" width="6" height="3" rx="1" fill="#ffcb7b"/>
+<rect x="31" y="253" width="6" height="3" rx="1" fill="#ffcb7b"/>
+<rect x="75" y="250" width="6" height="3" rx="1" fill="#ffcb7b"/>
+<rect x="112" y="275" width="6" height="3" rx="1" fill="#ffcb7b"/>
+<rect x="378" y="273" width="6" height="3" rx="1" fill="#ffcb7b"/>
+<rect x="413" y="249" width="6" height="3" rx="1" fill="#ffcb7b"/>
+<rect x="453" y="249" width="6" height="3" rx="1" fill="#ffcb7b"/>
+<rect x="464" y="255" width="6" height="3" rx="1" fill="#ffcb7b"/>
+<path d="M244 254 460 46 429 23Z" fill="url(#beam)"/><path d="M231 254 107 82 118 76Z" fill="url(#beam)" opacity="0.54"/><circle cx="240" cy="252" r="98" fill="url(#glow)"/><path d="M451 67Q358 110 286 187" stroke="#e7c890" fill="none" stroke-dasharray="5 7" opacity="0.38"/>
+<use href="#ferry" transform="translate(313 149) rotate(-18) scale(1.05)"/>
+<use href="#dock" transform="translate(240 278)"/>
+<rect x="220" y="299" width="10" height="4" rx="1.4" fill="#fcda93"/>
+<rect x="234" y="299" width="10" height="4" rx="1.4" fill="#fcda93"/>
+<rect x="248" y="299" width="10" height="4" rx="1.4" fill="#fcda93"/>
+<use href="#ship" transform="translate(241 274) rotate(-17) scale(.67)"/><path d="M204 253Q240 217 278 253 M191 245Q240 197 291 245" fill="none" stroke="#fed08c" opacity="0.72" stroke-width="1.9"/>
+<text x="245" y="203" fill="#ffe3a6" font-size="17" font-weight="700" text-anchor="middle" letter-spacing="0">航标重启</text>
+<rect x="1" y="1" width="478" height="318" rx="12" fill="none" stroke="#526873" opacity="0.68" stroke-width="1.5"/></g>
+</svg>
+<text x="822" y="475" fill="#f6d591" font-size="16" font-weight="650" text-anchor="start" letter-spacing="0">港灯 6/6     ·     舱内 0/3</text>
+<text x="822" y="502" fill="#d5e0df" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">最后一趟卸货，航标穿过黑暗。</text>
+<text x="822" y="523" fill="#acbfc2" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">「白鹭号，看到灯了。」</text>
+<text x="42" y="584" fill="#a4b8bd" font-size="14" font-weight="600" text-anchor="start" letter-spacing="0">识别码</text>
+<use href="#crystal" transform="translate(130 579) scale(.57)"/>
+<text x="147" y="584" fill="#e3ded0" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">普通芯 +1</text>
+<use href="#double" transform="translate(272 579) scale(.60)"/>
+<text x="294" y="584" fill="#e3ded0" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">双芯 +2</text>
+<rect x="397" y="570" width="24" height="17" rx="3" fill="#603e42"/><rect x="397" y="570" width="24" height="17" rx="3" fill="url(#hazard)"/>
+<text x="430" y="584" fill="#ddc7bf" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">提前预警</text>
+<text x="1157" y="584" fill="#a4b8bd" font-size="13" font-weight="500" text-anchor="end" letter-spacing="0">星港游戏工坊  /  玩法提案 01</text>
+</svg>
