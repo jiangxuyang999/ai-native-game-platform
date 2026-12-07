@@ -1,19 +1,17 @@
 # 星港游戏工坊 · AI Native 互动游戏平台
 
-**当前：M0–M2 已通过，进入 M3 最终回归和交付。** Linux Compose + Chromium 已从空数据启动三款样例并逐款操作；两种新创意走通生成、私有预览、发布、匿名 Play，且上传的角色图实际绘入画布。本机 Windows 到 QEMU 客机的直连接入未通过。见 [M0](docs/evidence/m0.md)、[M1](docs/evidence/m1.md)、[M2](docs/evidence/m2.md) 的实测证据。
+**当前：M0–M3 自动验收通过，候选人试玩、录屏和提交待做。** Linux Compose + Chromium 从空数据启动三款样例并逐款操作；两种新创意走通生成、私有预览、发布和匿名 Play，上传角色图实际绘入画布。[M3 最终回归](docs/evidence/m3.md)另实测存储不可用、发布事务回滚和响应丢失后的恢复。本机 Windows 到 QEMU 客机的直连接入未通过。
 
 ## 启动和复验
 
-在仓库根目录使用 Node.js 24 和可用的 Linux 容器引擎 / Docker Compose：
+在仓库根目录使用 Node.js 24.x（最低 24.19）及可用的 Linux 容器引擎 / Docker Compose。先确认 `docker version` 有 **Server** 一栏；只有 Docker CLI 不够。首次构建要能拉取固定镜像和 npm 依赖。
 
 ```sh
-node scripts/setup.mjs
-docker version
-docker compose up --build -d
+node scripts/setup.mjs && docker compose up --build -d
 docker compose ps -a
 ```
 
-浏览器入口 `http://127.0.0.1:8080`。在运行 Compose 的同一环境打开；`docker version` 必须有 Server 输出。五个长期服务应为 `healthy`，一次性 `init`（迁移、私有桶、策划样例）和 `seed`（经过真实工作流生成并发布的样例）应退出 `0`。无需手工建库或上传样例。
+浏览器入口 `http://127.0.0.1:8080`。在运行 Compose 的同一环境打开；`docker version` 必须有 Server 输出。五个长期服务应为 `healthy`，一次性 `init`（迁移、私有桶、策划样例）和 `seed`（经过真实工作流生成并发布的样例）应退出 `0`。无需手工建库或上传样例。对象端口 `127.0.0.1:8333` 也是浏览器的实际下载来源，不要只打开 Web 端口或改写已签名地址。
 
 **用一条自己的创意试跑：**「创作台」注册并登录 → 写下「30 秒内收集 5 颗星，撞到碎片扣 1 点生命」，可选上传 PNG/JPEG 角色图（至多 2 MiB）→ 生成游戏草稿 → 展开时间线的角色摘要 → 私有试玩 → 返回并发布。再用未登录窗口从广场打开这个版本。换成「躲开碎片，坚持 30 秒即胜」可比较两种规则。点击画布并按方向键开始。
 
@@ -23,7 +21,7 @@ docker compose ps -a
 | 磁暴回廊 | 避开斜漂残骸和直落陨石，坚持 30 秒 | 策划样例 `curated-magnetic-corridor-v1` |
 | 星环快递 | 25 秒内集 7 颗星，撞击扣 1 点生命 | Compose 的 `seed` 经正常 Create API/Worker 生成并发布，DB 中有来源任务；本机复验的 ID 每套新数据独立生成 |
 
-**默认 `demo`，启动不需要模型 Key。** 只有 Planner/Builder 的模型响应由受限解析器模拟，其他链路用实际数据库、私有对象存储和浏览器。支持两类 2D 玩法、时间、收集目标、碰撞、生命和角色图引用；范围外给错误提示，不声称能生成任意玩法或理解图片。真实接入由 Worker 的专用配置控制，具体字段见 [环境变量示例](.env.example)；真实模型未测，不用开发密钥兜底。
+**默认 `demo`，启动不需要模型 Key。** 只有 Planner/Builder 的模型响应由受限解析器模拟，其他链路用实际数据库、私有对象存储和浏览器。支持两类 2D 玩法、时间、收集目标、碰撞、生命和角色图引用；范围外给错误提示，不声称能生成任意玩法或理解图片。真实接入由 Worker 的专用配置控制，具体字段见 [环境变量示例](.env.example)；真实模型未测，不用开发密钥兜底。创作台是单轮自然语言输入与阶段回复，不提供多轮聊天改稿；规则外玩法及复杂美术风格不是本版承诺。
 
 M0 存储诊断在 `/diagnostics`；点击探针后，浏览器直接从 `127.0.0.1:8333` 读取标记 JSON（带签名 `200`，无签名同路径 `403`）。做网络截图时，只保留对象路径，遮盖查询参数。
 
@@ -39,9 +37,10 @@ npm run verify:play-fixtures
 npm run verify:create         # 会新建两款测试游戏并在本地发布；仅对测试数据运行
 npm run verify:create-fixture # 独立浏览器夹具，不代替真实 Compose
 npm run verify:cold           # 自建隔离测试栈和数据，验证后停栈，保留本地证据
+npm run verify:cold -- --release # 仅在新隔离栈增加停存储、发布事务失败和丢回执演练
 ```
 
-Windows 浏览器复验默认用已安装的 Edge；可设 `BROWSER_CHANNEL=chrome` 或 `BROWSER_EXECUTABLE`。在 Linux 上可将 `BROWSER_EXECUTABLE` 设为实际安装的 Chromium 可执行文件路径；低速虚拟机复验可设 `TEST_BROWSER_TIMEOUT_MS=90000`，只影响测试等待，不增加签名有效期。端口冲突时在 `.env` 中改 `WEB_PORT` / `OBJECT_PORT`，同时给脚本设置 `TEST_WEB_ORIGIN` / `TEST_OBJECT_ORIGIN`。初始化不会覆盖 `.env`，若目标 PostgreSQL 已初始化但 `.env` 丢失，脚本会拒绝生成一套不匹配的凭据；数据与 npm 缓存分别放 `.local/data/`、`.local/npm-cache/`，两个公开端口仅监听回环地址。`docker compose down` 停服务，不删除项目数据。`verify:auth` 会在选定的本地测试站点创建随机测试账号；`verify:play` 使用真实 Compose 服务；`verify:play-fixtures` 使用独立回环 HTTP 夹具验证坏产物拒载，不能代替真实对象服务。`verify:cold` 用唯一 Compose 项目和新 `.env`，默认隔离端口 18085 / 18335（可设 `VERIFY_COLD_WEB_PORT` / `VERIFY_COLD_OBJECT_PORT`）；不清已有数据，固定 `demo`，保留 `.local/verify-cold-*/` 内的证据。
+Windows 浏览器复验默认用已安装的 Edge；可设 `BROWSER_CHANNEL=chrome` 或 `BROWSER_EXECUTABLE`。在 Linux 上可将 `BROWSER_EXECUTABLE` 设为实际安装的 Chromium 可执行文件路径；低速虚拟机复验可设 `TEST_BROWSER_TIMEOUT_MS=90000`，只影响测试等待，不增加签名有效期。端口冲突时在 `.env` 中改 `WEB_PORT` / `OBJECT_PORT`，同时给脚本设置 `TEST_WEB_ORIGIN` / `TEST_OBJECT_ORIGIN`。初始化不会覆盖 `.env`，若目标 PostgreSQL 已初始化但 `.env` 丢失，脚本会拒绝生成一套不匹配的凭据；数据与 npm 缓存分别放 `.local/data/`、`.local/npm-cache/`，两个公开端口仅监听回环地址。`docker compose down` 停服务，不删除项目数据。`verify:auth` 会在选定的本地测试站点创建随机测试账号；`verify:play` 使用真实 Compose 服务；`verify:play-fixtures` 使用独立回环 HTTP 夹具验证坏产物拒载，不能代替真实对象服务。`verify:cold` 用唯一 Compose 项目和新 `.env`，默认隔离端口 18085 / 18335（可设 `VERIFY_COLD_WEB_PORT` / `VERIFY_COLD_OBJECT_PORT`）；不清已有数据，固定 `demo`，保留 `.local/verify-cold-*/` 内的证据。`--release` 只影响这次新建的隔离栈，不对已有演示栈注入故障；额外保留恢复场景的截图和脱敏回执。
 
 ## 项目导航
 
@@ -54,6 +53,9 @@ Windows 浏览器复验默认用已安装的 Edge；可设 `BROWSER_CHANNEL=chro
 | 实现 API、任务状态和游戏产物 | [V1 接口与产物契约](docs/contracts.md) |
 | 把工作交给 Sol，有序推进两天 | [工作单、里程碑、可复制的首条指令](docs/sol-handoff.md) |
 | 对照必做、加分和扣分；验收、录视频、提交 | [评分对照、验收矩阵与提交清单](docs/acceptance.md) |
+| 看实际运行证据，而不是设计稿 | [M0 私有存储](docs/evidence/m0.md) · [M1 邮箱与 Play](docs/evidence/m1.md) · [M2 创作发布](docs/evidence/m2.md) · [M3 最终回归](docs/evidence/m3.md) |
 | 记录 AI 与候选人各自实际做了什么 | [AI 协作记录](docs/ai-log.md) |
 
-提交前用实际结果替换本阶段说明。原始面试题、浏览器采样、临时模型凭据、带鉴权参数的网络日志不是发布材料。
+开发机 Windows 当前未检测到 Docker daemon；自动化走本机 Linux 客机，Windows 到该客机的 Web/对象端口未接通。请在有本地 Linux 容器引擎且浏览器能到两个回环端口的环境复验；未修改 Windows 启动设置。
+
+[验收与交付清单](docs/acceptance.md)区分已跑的自动验证与待本人试玩、录屏和提交的步骤。原始面试题、私有浏览器采样、临时模型凭据、带鉴权参数的网络日志不是发布材料。

@@ -1,6 +1,6 @@
 # V1 契约：API、持久化状态、远端游戏产物
 
-**V1 设计约束。** M1 的 Auth、Home 与公开 Play 已有[真实浏览器证据](evidence/m1.md)；Create、任务与私有版本发布以其阶段实现和验收记录为准。 路由、状态、字段语义和安全边界用于交接；内部文件组织、SQL 库、样式和测试工具由 Sol 决定。时间用 UTC，ID 对外作不透明字符串。通用错误 `{error:{code,message,requestId}}`，不回传栈、SQL、凭据或签名串。
+**V1 设计约束。** Auth、Home 与公开 Play 见 [M1 证据](evidence/m1.md)；Create、素材、任务与版本发布见 [M2 证据](evidence/m2.md)。 路由、状态、字段语义和安全边界用于交接；内部文件组织、SQL 库、样式和测试工具由 Sol 决定。时间用 UTC，ID 对外作不透明字符串。通用错误 `{error:{code,message,requestId}}`，不回传栈、SQL、凭据或签名串。
 
 ## 1. API 与权限
 
@@ -11,9 +11,9 @@
 | `POST /api/assets` | multipart `file` → 201 `{assetId,kind,width,height}` | 已登录、单帧 PNG/JPEG、≤2 MiB、宽高各 ≤4096；不信扩展名。解码为像素后重编码至最长边 512 的 PNG；回执宽高为存储尺寸。出错 413/415/422。 |
 | `POST /api/jobs` | `{prompt,assets:[{id,slot:"player"}]}` → 202 `{jobId,status:"pending"}` | 已登录，最多 1 张角色图，没图用可信内置基础图形；不得引用他人素材。必送 `Idempotency-Key`，同用户同键同请求返回已有任务，正文冲突 409。 |
 | `GET /api/jobs/:jobId` | `{jobId,status,stage,mode,events,gameId?,versionId?,error?}` | 仅 owner；事件含 `seq,stage,outcome,summary,elapsedMs`，递增可轮询，既有失败也有成功。 |
-| `GET /api/versions/:versionId/preview` | 200 `PlayDescriptor` | 成功草稿，仅 owner；未可用版本不签发读取地址。 |
-| `POST /api/versions/:versionId/publish` | 200 `{gameId,versionId,publishedAt}` | owner；仅已校验且产物就绪版本；DB 指针原子切换。重复提交同一版本不新增或改时间。 |
-| `GET /api/games` | `{items:[{gameId,publishedVersionId,title,summary,author,tags,coverUrl,publishedAt}]}` | 公开；从数据库查已发布版本，草稿/失败任务永不混入。若封面 URL 过期重取；无图使用合法的产物封面。 |
+| `GET /api/versions/:versionId/preview` | 200 `PlayDescriptor` | 仅 owner 能对成功任务的已登记版本取短链；对象临时不可用时，浏览器拒载并显示错误。 |
+| `POST /api/versions/:versionId/publish` | 200 `{gameId,versionId,publishedAt}` | owner；仅已校验且产物就绪版本；DB 指针原子切换。发布前对象不就绪返回 409 `ARTIFACT_NOT_READY`，不更改指针；重复提交已公开版本不新增或改时间。 |
+| `GET /api/games` | `{items:[{gameId,publishedVersionId,title,summary,author,tags,coverUrl,publishedAt}]}` | 公开；从数据库查最新发布的至多 60 款，草稿/失败任务不混入。若封面 URL 过期则重取；大目录分页不在这版。 |
 | `GET /api/games/:gameId/play` | 200 `PlayDescriptor` | 公开但只签发当前已发布版本的对象；无公开版本 404。禁止传任意存储 key 让 API 代签。 |
 | `GET /api/health` | 简短 liveness/readiness，不含敏感配置 | Compose 用；Worker 独立报告认领循环就绪。 |
 

@@ -9,6 +9,9 @@ import { promisify } from 'node:util';
 // Isolated real Compose, real PostgreSQL/S3, and actual headless browser. Run on
 // a trusted local Docker engine, with Playwright deps and loopback ports free.
 const run = promisify(execFile);
+const args = process.argv.slice(2);
+assert.ok(args.length === 0 || (args.length === 1 && args[0] === '--release'), 'Use no option or --release.');
+const release = args.includes('--release');
 const root = await realpath(fileURLToPath(new URL('../', import.meta.url)));
 const local = join(root, '.local');
 await mkdir(local, { recursive: true });
@@ -177,7 +180,28 @@ try {
       assert.deepEqual(matchedObjects(row.objects), matchedObjects(play.publishedObjectPaths));
     }
   }
-  const paths = after.items.map(row => row.gameId);
+  console.log('Real browser checks passed for 3 samples and 2 new Create-to-Play runs.');
+  // Preserve the successful normal browser/database evidence even if an
+  // intentionally injected fault check or screenshots fail later.
+  if (release) await writeFile(join(isolated, 'core-redacted.json'), `${JSON.stringify({ started, project, stack, seedUnchanged: true,
+    databaseBefore: before, databaseAfter: after, auth: auth.trim(), browser }, null, 2)}\n`);
+  let faults, final;
+  if (release) {
+    phase = 'prepare isolated release faults';
+    const { verifyReleaseFaults } = await import('./verify-m3-faults.mjs');
+    faults = await verifyReleaseFaults({ project, isolated, compose, sql, waitReady, env: browserEnv,
+      mark: step => { phase = `release: ${step}`; } });
+    phase = 'correlate failure checks with unchanged samples and restored stack';
+    final = await snapshot();
+    assert.deepEqual([final.itemCount, final.versionCount, final.jobCount, final.assetCount], [6, 6, 4, 1]);
+    const faultVersion = final.items.find(item => item.gameId === faults.gameId);
+    assert.deepEqual([faultVersion?.jobId, faultVersion?.versionId, new Date(faultVersion?.publishedAt).toISOString()],
+      [faults.jobId, faults.versionId, faults.publishedAt]);
+    assert.deepEqual(final.items.filter(item => item.gameId !== faults.gameId), after.items);
+    assert.deepEqual(await waitReady(), stack);
+    console.log('Release fault checks passed (real storage outage, transaction rollback and a dropped browser reply).');
+  }
+  const paths = (final ?? after).items.map(row => row.gameId);
   const api = lines(await compose('api-logs', 'logs', '--no-color', '--no-log-prefix', 'api'));
   const worker = lines(await compose('worker-logs', 'logs', '--no-color', '--no-log-prefix', 'worker'));
   const web = (await compose('web-logs', 'logs', '--no-color', '--no-log-prefix', 'web')).split(/\r?\n/u);
@@ -191,17 +215,33 @@ try {
     const filterId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,80}$/u.test(value) ? value : undefined;
     return { jobId, versionId, web: `GET /api/games/${gameId}/play 200`, api: { enqueued: filterId(enqueued.requestId), published: filterId(published.requestId) }, workerEvents };
   });
+  if (faults) {
+    phase = 'correlate failure recovery with Web and API logs';
+    const publishPath = `/api/versions/${faults.versionId}/publish`;
+    const publishStatus = web.filter(line => line.startsWith(`POST ${publishPath} `)).map(line => Number(line.split(' ')[2]));
+    const committed = api.filter(row => row.event === 'version_published' && row.versionId === faults.versionId);
+    const unavailable = api.filter(row => row.event === 'publish_artifact_unavailable' && row.versionId === faults.versionId);
+    assert.deepEqual(publishStatus, [409, 500, 200, 200]);
+    assert.equal(committed.length, 1);
+    assert.equal(unavailable.length, 1);
+    faults.serviceLog = { webPublishStatus: publishStatus, apiSingleCommit: true, apiArtifactUnavailable: true };
+  }
   assert.equal(paths.length, new Set(paths).size);
   const { path: _privateAssetPath, ...publicAssetFacts } = asset;
   const proof = { started, project, stack, initReplay: { applied: 0 }, seedUnchanged: true, databaseBefore: before, databaseAfter: after,
-    asset: { ...publicAssetFacts, originalUnsignedStatus: original.status, playerCopyVerified: true }, auth: auth.trim(), browser, trace };
+    asset: { ...publicAssetFacts, originalUnsignedStatus: original.status, playerCopyVerified: true }, auth: auth.trim(), browser, trace,
+    ...(faults ? { databaseFinal: final, faults } : {}) };
   const receipt = join(isolated, 'cold-redacted.json');
   await writeFile(receipt, `${JSON.stringify(proof, null, 2)}\n`);
   console.log(`Real browser Create and Play checks passed; redacted receipt: ${receipt}`);
 } catch (error) {
   // Only safe test phases and subprocess labels in stdout. Detailed stderr is local-only.
   const safe = typeof error?.message === 'string' && /^subprocess failed:/u.test(error.message) ? ` ${error.message}` : '';
-  console.error(`Cold Compose verification failed at ${phase} (${error?.name ?? 'Error'}).${safe} Local diagnostics: ${isolated}`);
+  const errorName = typeof error?.name === 'string' && /^[A-Za-z0-9_]{1,36}$/u.test(error.name) ? error.name : 'Error';
+  const hints = [/waiting for locator/iu, /navigating to/iu, /waiting for event "response"/iu, /network\.getresponsebody/iu];
+  const tags = ['locator-wait', 'navigation-wait', 'response-wait', 'devtools-body-unavailable'];
+  const hint = typeof error?.message === 'string' ? hints.findIndex(pattern => pattern.test(error.message)) : -1;
+  console.error(`Cold Compose verification failed at ${phase} (${errorName}${hint >= 0 ? `; ${tags[hint]}` : ''}).${safe} Local diagnostics: ${isolated}`);
   process.exitCode = 1;
   if (attempted) {
     try {

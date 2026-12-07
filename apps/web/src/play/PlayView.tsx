@@ -3,11 +3,13 @@ import type { GameStats } from '../../../../packages/runtime/src/index.ts';
 import { loadPlayArtifact, PlayFailure, playErrors } from './load-artifact.ts';
 import type { PlayArtifact, PlayErrorCode, PlaySelection } from './load-artifact.ts';
 import { mountRunner } from './runner-bridge.ts';
+import { beginPlayTrace } from './trace.ts';
+import type { PlayTrace } from './trace.ts';
 import './play.css';
 
 export type PlayViewProps = PlaySelection & { onExit: () => void; objectOrigin?: string };
 
-type Bootstrap = { kind: 'loading' } | { kind: 'error'; code: PlayErrorCode } | { kind: 'loaded'; artifact: PlayArtifact };
+type Bootstrap = { kind: 'loading' } | { kind: 'error'; code: PlayErrorCode } | { kind: 'loaded'; artifact: PlayArtifact; trace: PlayTrace };
 type Run = { kind: 'initializing' } | { kind: 'failed' } | { kind: 'ready' | 'playing' | 'ended'; stats: GameStats };
 const statusLabels = {
   loading: '正在校验远端版本…', initializing: '正在启动隔离画面…', ready: '准备就绪', playing: '游戏进行中', ended: '本局结束', error: '未能启动',
@@ -31,11 +33,17 @@ function PlayAttempt({ gameId, versionId, objectOrigin, onExit, onRetry }: PlayV
   useEffect(() => {
     const controller = new AbortController();
     const selected = versionId === undefined ? { gameId: gameId! } : { versionId };
+    const measurement = beginPlayTrace(versionId === undefined ? 'play' : 'preview');
     void loadPlayArtifact(selected, { objectOrigin, signal: controller.signal }).then(
-      artifact => { if (!controller.signal.aborted) setBoot({ kind: 'loaded', artifact }); },
-      error => { if (!controller.signal.aborted) setBoot({ kind: 'error', code: error instanceof PlayFailure ? error.code : 'OBJECT' }); },
+      artifact => { if (!controller.signal.aborted) setBoot({ kind: 'loaded', artifact, trace: measurement }); },
+      error => {
+        if (controller.signal.aborted) return;
+        const code = error instanceof PlayFailure ? error.code : 'OBJECT';
+        measurement.failed(code);
+        setBoot({ kind: 'error', code });
+      },
     );
-    return () => controller.abort();
+    return () => { controller.abort(); measurement.canceled(); };
   }, [gameId, versionId, objectOrigin]);
   return <section className="m1-play" aria-label="游玩">
     <div className="m1-play__topline">
@@ -51,7 +59,7 @@ function PlayAttempt({ gameId, versionId, objectOrigin, onExit, onRetry }: PlayV
       <span className="m1-play__orbit m1-play__orbit--alert" aria-hidden="true">!</span>
       <h1>暂时无法游玩</h1><Status state="error" /><Failure code={boot.code} onRetry={onRetry} />
     </div>}
-    {boot.kind === 'loaded' && <VerifiedPlay artifact={boot.artifact} onRetry={onRetry} />}
+    {boot.kind === 'loaded' && <VerifiedPlay artifact={boot.artifact} onRetry={onRetry} trace={boot.trace} />}
   </section>;
 }
 
@@ -76,7 +84,7 @@ function Cover({ cover }: { cover: Blob }) {
   return url && <img className="m1-play__art" src={url} alt="" aria-hidden="true" draggable={false} />;
 }
 
-function VerifiedPlay({ artifact, onRetry }: { artifact: PlayArtifact; onRetry: () => void }) {
+function VerifiedPlay({ artifact, onRetry, trace }: { artifact: PlayArtifact; onRetry: () => void; trace: PlayTrace }) {
   const [runKey, setRunKey] = useState(0);
   return <>
     <header className="m1-play__hero">
@@ -87,23 +95,27 @@ function VerifiedPlay({ artifact, onRetry }: { artifact: PlayArtifact; onRetry: 
         <p data-testid="play-version" data-version-id={artifact.versionId}>版本 <code>{artifact.versionId}</code><span> · 远端文件已校验</span></p>
       </div>
     </header>
-    <RunnerPanel key={runKey} artifact={artifact} onRetry={onRetry} onRestart={() => setRunKey(key => key + 1)} />
+    <RunnerPanel key={runKey} artifact={artifact} trace={trace} onRetry={onRetry} onRestart={() => setRunKey(key => key + 1)} />
   </>;
 }
 
-function RunnerPanel({ artifact, onRetry, onRestart }: { artifact: PlayArtifact; onRetry: () => void; onRestart: () => void }) {
+function RunnerPanel({ artifact, trace, onRetry, onRestart }: { artifact: PlayArtifact; trace: PlayTrace; onRetry: () => void; onRestart: () => void }) {
   const mountPoint = useRef<HTMLDivElement>(null);
   const [run, setRun] = useState<Run>({ kind: 'initializing' });
   useEffect(() => {
     const node = mountPoint.current;
     if (!node) return;
+    const fail = () => { trace.failed('RUNNER'); setRun({ kind: 'failed' }); };
     try {
       return mountRunner(node, artifact, {
-        onReport: (kind, stats) => setRun({ kind: kind === 'READY' ? 'ready' : kind === 'STATE' ? 'playing' : 'ended', stats }),
-        onFailure: () => setRun({ kind: 'failed' }),
+        onReport: (kind, stats) => {
+          if (kind === 'READY') trace.ready(artifact);
+          setRun({ kind: kind === 'READY' ? 'ready' : kind === 'STATE' ? 'playing' : 'ended', stats });
+        },
+        onFailure: fail,
       });
-    } catch { setRun({ kind: 'failed' }); }
-  }, [artifact]);
+    } catch { fail(); }
+  }, [artifact, trace]);
   const stats = 'stats' in run ? run.stats : undefined;
   const outcome = run.kind === 'ended' ? run.stats.reason : null;
   return <div className="m1-play__deck">
