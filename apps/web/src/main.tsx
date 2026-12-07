@@ -1,46 +1,59 @@
-import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { storageProbe } from '@starport/contracts';
-import type { StorageProbeDescriptor } from '@starport/contracts';
+import { AuthGate, LogoutButton, useAuth } from './auth/index.ts';
+import { Home } from './Home.tsx';
+import { PlayView } from './play/PlayView.tsx';
+import { StorageProbe } from './StorageProbe.tsx';
 import './style.css';
 
-type Result = { path: string; signed: number; unsigned: string };
+const pathname = window.location.pathname.replace(/\/$/u, '') || '/';
+const gameId = /^\/games\/([A-Za-z0-9_-]{1,80})$/u.exec(pathname)?.[1];
+const exitPlay = () => window.location.assign('/#game-catalog');
+
+function Brand() {
+  return <a className="brand" href="/" aria-label="星港游戏工坊首页">
+    <span className="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="23" height="23" fill="none">
+      <circle cx="12" cy="12" r="5" stroke="currentColor" strokeWidth="1.45"/>
+      <ellipse cx="12" cy="12" rx="10" ry="3" stroke="currentColor" strokeWidth="1.35" transform="rotate(-31 12 12)"/>
+      <circle cx="18.5" cy="7.5" r="1.35" fill="#a4f4df"/>
+    </svg></span>
+    <span>星港游戏工坊</span>
+  </a>;
+}
 
 function App() {
-  const [result, setResult] = useState<Result>();
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
-  async function probe() {
-    setLoading(true);
-    setError(false);
-    setResult(undefined);
-    try {
-      const ticket = await fetch('/api/diagnostics/storage', { cache: 'no-store' });
-      if (!ticket.ok) throw new Error('Missing probe descriptor');
-      const desc: StorageProbeDescriptor = await ticket.json();
-      const options = { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', redirect: 'error' } as const;
-      const signed = await fetch(desc.signedUrl, options);
-      if (!signed.ok || (await signed.json()).marker !== storageProbe.marker) throw new Error('Invalid marker');
-      const unsigned = await fetch(desc.unsignedUrl, options).then(r => String(r.status), () => '浏览器拦截，请用 Network 或验收脚本核对 HTTP 状态');
-      setResult({ path: new URL(desc.unsignedUrl).pathname, signed: signed.status, unsigned });
-    } catch {
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
-  }
-  return <main>
-    <p className="eyebrow">STARPORT / 工程验证</p>
-    <h1>星港游戏工坊</h1>
-    <p>在浏览器里检查私有对象的短效读取。探针不是游戏，不调用模型。</p>
-    <button disabled={loading} onClick={() => void probe()}>{loading ? '读取中…' : '运行对象存储探针'}</button>
-    {error && <p role="alert">读取未成功。检查 API、对象存储和浏览器可达地址后重试。</p>}
-    {result && <dl data-testid="probe-result" aria-live="polite">
-      <dt>对象路径</dt><dd><code>{result.path}</code></dd>
-      <dt>短效签名 GET</dt><dd>{result.signed} · 标记已核对</dd>
-      <dt>未签名 GET</dt><dd>{result.unsigned}</dd>
-    </dl>}
-  </main>;
+  const auth = useAuth();
+  const isHome = pathname === '/';
+  const isCreate = pathname === '/create';
+  const isLogin = pathname === '/account';
+  return <>
+    <header className="app-header"><div className="app-header-inner">
+      <Brand />
+      <nav className="app-nav" aria-label="主要导航"><a href="/" aria-current={isHome ? 'page' : undefined}>游戏广场</a>
+        <a href="/create" aria-current={isCreate ? 'page' : undefined}>创作台</a></nav>
+      <div className="account-nav">
+        {auth.state.status === 'authenticated' ? <>
+          <span className="account-name" data-testid="current-user">{auth.state.user.displayName}</span>
+          <LogoutButton onLogout={auth.logout} />
+        </> : <a href="/account" className="button button-secondary">登录 / 注册</a>}
+      </div>
+    </div></header>
+    <main className="app-main" id="main">
+      {isHome ? <Home /> : gameId ? <PlayView gameId={gameId} onExit={exitPlay} /> : pathname === '/diagnostics' ?
+        <StorageProbe /> : isCreate || isLogin ? <section className="route-panel">
+          <p className="eyebrow">{isCreate ? '02 / CREATOR WORKSPACE' : 'MEMBER ACCESS'}</p>
+          <h1>{isCreate ? '创作台' : '我的星港账号'}</h1>
+          <AuthGate auth={auth}>{isCreate ? <div data-testid="create-workspace">
+            <p>登录已验证。创意输入、图片上传和生成工作流将在下一阶段开放。</p>
+            <a className="button button-secondary" href="/#game-catalog">先逛游戏广场</a>
+          </div> : auth.state.status === 'authenticated' && <>
+            <p>已登录为 <strong>{auth.state.user.displayName}</strong>。</p>
+            <a className="button" href="/create">打开创作台</a>
+          </>}</AuthGate>
+        </section> : <section className="route-panel"><h1>没有找到星港页面</h1><p>这个地址可能已变更。</p><a className="button" href="/">回游戏广场</a></section>}
+    </main>
+    <footer className="app-footer"><div className="app-footer-inner"><span>星港游戏工坊 · STARPORT ARCADE</span>
+      <a href="/diagnostics">存储诊断</a></div></footer>
+  </>;
 }
 
 createRoot(document.getElementById('root')!).render(<App />);

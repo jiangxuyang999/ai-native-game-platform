@@ -1,8 +1,8 @@
 # 星港游戏工坊 · AI Native 互动游戏平台
 
-**当前：M0 工程验收通过，进入 M1。** Linux Compose 内五个长期服务健康；Chromium 实测跨源签名读取 `200`，同对象匿名读取 `403`。本机 Windows 到 QEMU 客机的直连接入未通过；M3 隔离冷启动也尚未做。见[实测记录](docs/evidence/m0.md)。
+**当前：M0、M1 已通过，M2 开始做创作与发布。** Linux Compose + Chromium 已验证邮箱会话、首款游戏「星港拾光」的匿名 Play，以及 M1 隔离空数据启动、重复初始化不重复入库。本机 Windows 到 QEMU 客机的直连接入未通过。见 [M0 证据](docs/evidence/m0.md) 与 [M1 证据](docs/evidence/m1.md)。
 
-## 启动和复验（M0）
+## 启动和复验
 
 在仓库根目录使用 Node.js 24 和可用的 Linux 容器引擎 / Docker Compose：
 
@@ -13,16 +13,20 @@ docker compose up --build -d
 docker compose ps -a
 ```
 
-用浏览器打开 `http://127.0.0.1:8080`，点击「运行对象存储探针」。浏览器应直接从 `127.0.0.1:8333` 读取标记 JSON：签名请求 `200`，同路径无签名直读 `403`。如页面因 CORS 不显示失败请求的状态，用下方脚本核对，不要截下地址的查询参数。
+浏览器入口 `http://127.0.0.1:8080`。M0 存储诊断在 `/diagnostics`，打开后点击「运行对象存储探针」。浏览器应直接从 `127.0.0.1:8333` 读取标记 JSON：签名请求 `200`，同路径无签名直读 `403`。如页面因 CORS 不显示失败请求的状态，用下方脚本核对，不要截下地址的查询参数。
 
 ```sh
 npm ci
 npm run typecheck
 npm run build
+npm run test:unit
 npm run verify:m0
+npm run verify:auth
+npm run verify:play
+npm run verify:play-fixtures
 ```
 
-浏览器测试默认用已安装的 Edge；可设 `BROWSER_CHANNEL=chrome` 或 `BROWSER_EXECUTABLE`。端口冲突时在 `.env` 中改 `WEB_PORT` / `OBJECT_PORT`，同时给脚本设置 `TEST_WEB_ORIGIN` / `TEST_OBJECT_ORIGIN`。初始化不会覆盖 `.env`，若目标 PostgreSQL 已初始化但 `.env` 丢失，脚本会拒绝生成一套不匹配的凭据；数据与 npm 缓存分别放 `.local/data/`、`.local/npm-cache/`，两个公开端口仅监听回环地址。`docker compose down` 停服务，不删除项目数据。当前只有诊断探针，不包含登录、游戏或模型调用。
+Windows 浏览器复验默认用已安装的 Edge；可设 `BROWSER_CHANNEL=chrome` 或 `BROWSER_EXECUTABLE`。在 Linux 上可将 `BROWSER_EXECUTABLE` 设为实际安装的 Chromium 可执行文件路径；低速虚拟机复验可设 `TEST_BROWSER_TIMEOUT_MS=90000`，只影响测试等待，不增加签名有效期。端口冲突时在 `.env` 中改 `WEB_PORT` / `OBJECT_PORT`，同时给脚本设置 `TEST_WEB_ORIGIN` / `TEST_OBJECT_ORIGIN`。初始化不会覆盖 `.env`，若目标 PostgreSQL 已初始化但 `.env` 丢失，脚本会拒绝生成一套不匹配的凭据；数据与 npm 缓存分别放 `.local/data/`、`.local/npm-cache/`，两个公开端口仅监听回环地址。`docker compose down` 停服务，不删除项目数据。`verify:auth` 会在选定的本地测试站点创建随机测试账号；`verify:play` 使用真实 Compose 服务；`verify:play-fixtures` 使用独立回环 HTTP 夹具验证坏产物拒载，不能代替真实对象服务。
 
 ## 项目导航
 

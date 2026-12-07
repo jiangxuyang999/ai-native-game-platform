@@ -1,0 +1,131 @@
+import { useEffect, useRef, useState } from 'react';
+import type { GameStats } from '../../../../packages/runtime/src/index.ts';
+import { loadPlayArtifact, PlayFailure, playErrors } from './load-artifact.ts';
+import type { PlayArtifact, PlayErrorCode, PlaySelection } from './load-artifact.ts';
+import { mountRunner } from './runner-bridge.ts';
+import './play.css';
+
+export type PlayViewProps = PlaySelection & { onExit: () => void; objectOrigin?: string };
+
+type Bootstrap = { kind: 'loading' } | { kind: 'error'; code: PlayErrorCode } | { kind: 'loaded'; artifact: PlayArtifact };
+type Run = { kind: 'initializing' } | { kind: 'failed' } | { kind: 'ready' | 'playing' | 'ended'; stats: GameStats };
+const statusLabels = {
+  loading: '正在校验远端版本…', initializing: '正在启动隔离画面…', ready: '准备就绪', playing: '游戏进行中', ended: '本局结束', error: '未能启动',
+} as const;
+const outcomeLabels = {
+  score: '任务完成 · 已收集目标积分', survived: '任务完成 · 已坚持到最后',
+  hpZero: '任务失败 · 生命已耗尽', timeout: '任务失败 · 时间已到', timeLimit: '本局结束 · 时间已到',
+} as const;
+
+export function PlayView(props: PlayViewProps) {
+  return <PlayRoute key={JSON.stringify([props.gameId, props.versionId, props.objectOrigin])} {...props} />;
+}
+
+function PlayRoute(props: PlayViewProps) {
+  const [attempt, setAttempt] = useState(0);
+  return <PlayAttempt key={attempt} {...props} onRetry={() => setAttempt(id => id + 1)} />;
+}
+
+function PlayAttempt({ gameId, versionId, objectOrigin, onExit, onRetry }: PlayViewProps & { onRetry: () => void }) {
+  const [boot, setBoot] = useState<Bootstrap>({ kind: 'loading' });
+  useEffect(() => {
+    const controller = new AbortController();
+    const selected = versionId === undefined ? { gameId: gameId! } : { versionId };
+    void loadPlayArtifact(selected, { objectOrigin, signal: controller.signal }).then(
+      artifact => { if (!controller.signal.aborted) setBoot({ kind: 'loaded', artifact }); },
+      error => { if (!controller.signal.aborted) setBoot({ kind: 'error', code: error instanceof PlayFailure ? error.code : 'OBJECT' }); },
+    );
+    return () => controller.abort();
+  }, [gameId, versionId, objectOrigin]);
+  return <section className="m1-play" aria-label="游玩">
+    <div className="m1-play__topline">
+      <button type="button" className="m1-play__exit" data-testid="play-exit" onClick={onExit}><span aria-hidden="true">←</span> 返回</button>
+      <span className="m1-play__signal"><i aria-hidden="true" /> {versionId === undefined ? '星港街机 · 远端游玩' : '星港街机 · 私有预览'}</span>
+    </div>
+    {boot.kind === 'loading' && <div className="m1-play__notice">
+      <span className="m1-play__orbit" aria-hidden="true">✦</span>
+      <h1>正在连接星港</h1><Status state="loading" />
+      <p>正在逐项校验游戏清单、规则与素材。</p>
+    </div>}
+    {boot.kind === 'error' && <div className="m1-play__notice">
+      <span className="m1-play__orbit m1-play__orbit--alert" aria-hidden="true">!</span>
+      <h1>暂时无法游玩</h1><Status state="error" /><Failure code={boot.code} onRetry={onRetry} />
+    </div>}
+    {boot.kind === 'loaded' && <VerifiedPlay artifact={boot.artifact} onRetry={onRetry} />}
+  </section>;
+}
+
+function Status({ state }: { state: keyof typeof statusLabels }) {
+  return <span className="m1-play__status" role="status" data-testid="play-status" data-state={state}>{statusLabels[state]}</span>;
+}
+
+function Failure({ code, onRetry }: { code: PlayErrorCode; onRetry: () => void }) {
+  return <>
+    <p role="alert" data-testid="play-error" data-code={code}>{playErrors[code]}</p>
+    <button type="button" className="m1-play__action" data-testid="play-retry" onClick={onRetry}>重新加载</button>
+  </>;
+}
+
+function Cover({ cover }: { cover: Blob }) {
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    const local = URL.createObjectURL(cover);
+    setUrl(local);
+    return () => URL.revokeObjectURL(local);
+  }, [cover]);
+  return url && <img className="m1-play__art" src={url} alt="" aria-hidden="true" draggable={false} />;
+}
+
+function VerifiedPlay({ artifact, onRetry }: { artifact: PlayArtifact; onRetry: () => void }) {
+  const [runKey, setRunKey] = useState(0);
+  return <>
+    <header className="m1-play__hero">
+      <Cover cover={artifact.cover} />
+      <div className="m1-play__hero-copy">
+        <span className="m1-play__kicker">STARPORT / FLIGHT DECK</span>
+        <h1>{artifact.spec.title}</h1>
+        <p data-testid="play-version" data-version-id={artifact.versionId}>版本 <code>{artifact.versionId}</code><span> · 远端文件已校验</span></p>
+      </div>
+    </header>
+    <RunnerPanel key={runKey} artifact={artifact} onRetry={onRetry} onRestart={() => setRunKey(key => key + 1)} />
+  </>;
+}
+
+function RunnerPanel({ artifact, onRetry, onRestart }: { artifact: PlayArtifact; onRetry: () => void; onRestart: () => void }) {
+  const mountPoint = useRef<HTMLDivElement>(null);
+  const [run, setRun] = useState<Run>({ kind: 'initializing' });
+  useEffect(() => {
+    const node = mountPoint.current;
+    if (!node) return;
+    try {
+      return mountRunner(node, artifact, {
+        onReport: (kind, stats) => setRun({ kind: kind === 'READY' ? 'ready' : kind === 'STATE' ? 'playing' : 'ended', stats }),
+        onFailure: () => setRun({ kind: 'failed' }),
+      });
+    } catch { setRun({ kind: 'failed' }); }
+  }, [artifact]);
+  const stats = 'stats' in run ? run.stats : undefined;
+  const outcome = run.kind === 'ended' ? run.stats.reason : null;
+  return <div className="m1-play__deck">
+    <div className="m1-play__stage">
+      <div className="m1-play__stagebar"><Status state={run.kind === 'failed' ? 'error' : run.kind} />
+        {stats && <button type="button" className="m1-play__small" data-testid="play-restart" onClick={onRestart}>重开本局</button>}
+      </div>
+      <div className="m1-play__viewport" ref={mountPoint} hidden={run.kind === 'failed'} />
+      {run.kind === 'initializing' && <p className="m1-play__hint">首帧绘制完成后即可操作。</p>}
+      {run.kind === 'failed' && <div className="m1-play__deck-error"><Failure code="RUNNER" onRetry={onRetry} /></div>}
+      {run.kind === 'ready' && <p className="m1-play__hint">点击画布或按 Tab 聚焦，再按方向键开始。</p>}
+      {outcome && <p className="m1-play__outcome" role="status" data-testid="play-outcome" data-result={stats?.result}>{outcomeLabels[outcome]}</p>}
+    </div>
+    <aside className="m1-play__brief" aria-label="任务简报">
+      <h2>任务简报</h2><p className="m1-play__instructions">{artifact.spec.instructions}</p>
+      <p className="m1-play__keys" aria-label="方向键移动"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> 移动</p>
+      {stats && <dl className="m1-play__hud" data-testid="play-state" data-x={stats.x} data-y={stats.y} data-hp={stats.hp}
+        data-score={stats.score} data-elapsed-ms={stats.elapsedMs} data-result={stats.result} data-reason={stats.reason ?? ''}>
+        <dt>积分</dt><dd>{stats.score}{artifact.spec.win.when === 'scoreAtLeast' ? ` / ${artifact.spec.win.value}` : ''}</dd>
+        <dt>生命</dt><dd>{stats.hp} / {artifact.spec.player.hp}</dd>
+        <dt>剩余时间</dt><dd>{Math.max(0, Math.ceil(artifact.spec.durationSec - stats.elapsedMs / 1000))} 秒</dd>
+      </dl>}
+    </aside>
+  </div>;
+}

@@ -1,6 +1,8 @@
 import Fastify from 'fastify';
 import { storageProbe } from '@starport/contracts';
 import { log } from './config.ts';
+import { registerCatalogRoutes } from './catalog.ts';
+import { registerAuthRoutes, trustedWriteOrigin } from './auth/index.ts';
 import { db } from './db.ts';
 import { checkBucket, probeUnsignedUrl, signRead } from './objects.ts';
 
@@ -13,6 +15,7 @@ api.addHook('onResponse', async (request, reply) => {
   });
 });
 api.addHook('onRequest', async (_request, reply) => { reply.header('Cache-Control', 'no-store'); });
+api.addHook('onRequest', trustedWriteOrigin);
 api.setErrorHandler((error, request, reply) => {
   const candidate = (error as { statusCode?: number } | null)?.statusCode;
   const status = candidate && candidate >= 400 && candidate < 500 ? candidate : 500;
@@ -38,6 +41,9 @@ api.get('/api/diagnostics/storage', async () => ({
   unsignedUrl: probeUnsignedUrl(),
   expiresInSec: storageProbe.ttl,
 }));
+
+registerCatalogRoutes(api);
+registerAuthRoutes(api);
 
 await api.listen({ host: process.env.API_BIND ?? '0.0.0.0', port: Number(process.env.API_PORT ?? 3000) });
 log('api', 'listening');

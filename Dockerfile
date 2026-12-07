@@ -10,6 +10,7 @@ RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 ENV NODE_ENV=production
 COPY apps/server apps/server
 COPY packages/contracts packages/contracts
+COPY packages/runtime/src packages/runtime/src
 COPY infra/migrations infra/migrations
 USER node
 EXPOSE 3000 3001
@@ -19,6 +20,7 @@ FROM workspace AS web-build
 RUN npm ci --no-audit --no-fund
 COPY apps/web apps/web
 COPY packages/contracts packages/contracts
+COPY packages/runtime/src packages/runtime/src
 RUN npm run build
 
 FROM public.ecr.aws/docker/library/nginx:1.30.2-alpine AS web

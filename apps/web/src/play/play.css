@@ -1,0 +1,39 @@
+.m1-play { --play-aqua: #9ceafa; --play-edge: #344a70; --play-muted: #afc5e1; color: #f4f8ff; max-width: 68rem; margin: 0 auto; }
+.m1-play__topline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem; margin-bottom: 1.05rem; }
+.m1-play__topline .m1-play__exit, .m1-play__stagebar .m1-play__small { border: 1px solid var(--play-edge); border-radius: .6rem; padding: .47rem .8rem; background: #101e37; color: #e4f1ff; font-size: .88rem; }
+.m1-play__exit:hover, .m1-play__small:hover { border-color: var(--play-aqua); }
+.m1-play button:focus-visible { outline: 2px solid var(--play-aqua); outline-offset: 3px; }
+.m1-play__signal, .m1-play__kicker { color: var(--play-aqua); font-size: .76rem; font-weight: 700; letter-spacing: .13em; }
+.m1-play__signal i { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: #7dcff6; box-shadow: 0 0 12px #68c9f3; margin-right: .22rem; }
+.m1-play__hero, .m1-play__notice { isolation: isolate; overflow: hidden; position: relative; border: 1px solid var(--play-edge); border-radius: 1.1rem; background: radial-gradient(ellipse at 84% 24%, #2b3562, #101a32 65%); }
+.m1-play__art { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right 52%; }
+.m1-play__hero::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(85deg, #0d172d 4%, #121c35ed 47%, #121d3652 100%); }
+.m1-play__hero-copy { padding: clamp(1.25rem, 4vw, 2rem); }
+.m1-play h1 { margin: .26rem 0 .35rem; font-size: clamp(1.7rem, 5vw, 2.65rem); line-height: 1.08; overflow-wrap: anywhere; }
+.m1-play__hero p, .m1-play__hint { margin: .55rem 0 0; color: var(--play-muted); font-size: .82rem; overflow-wrap: anywhere; }
+.m1-play__hero code { color: #dbeaff; }
+.m1-play__notice { padding: clamp(1.4rem, 5vw, 3rem); }
+.m1-play__notice p { max-width: 44ch; margin: .7rem 0 1.15rem; }
+.m1-play__orbit { display: grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 50%; border: 1px solid #5266a4; color: #b8d6ff; background: #223660; margin-bottom: 1.15rem; }
+.m1-play__orbit--alert { color: #ffd7ad; background: #4f2e45; border-color: #a76769; }
+.m1-play__status { display: inline-block; color: var(--play-aqua); font-size: .85rem; font-weight: 700; letter-spacing: .055em; }
+.m1-play__status[data-state="error"] { color: #ffc9b1; }
+.m1-play__deck { display: grid; grid-template-columns: minmax(0, 2fr) minmax(12rem, 1fr); gap: 1rem; margin-top: 1rem; align-items: start; }
+.m1-play__stage, .m1-play__brief { border: 1px solid var(--play-edge); border-radius: 1rem; background: #101c33; overflow: hidden; }
+.m1-play__stagebar { display: flex; align-items: center; justify-content: space-between; padding: .55rem .8rem; min-height: 2.05rem; gap: .6rem; }
+.m1-play__viewport { aspect-ratio: 3 / 2; background: #0c152d; border-block: 1px solid #283d63; }
+.m1-play__viewport[hidden] { display: none; }
+.m1-play iframe { display: block; height: 100%; width: 100%; border: none; }
+.m1-play__deck-error, .m1-play__hint, .m1-play__outcome { padding: .55rem .8rem .78rem; margin: 0; }
+.m1-play__brief { padding: 1rem; }
+.m1-play__brief h2 { font-size: 1.16rem; margin: 0 0 .55rem; }
+.m1-play__instructions { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; color: var(--play-muted); }
+.m1-play__keys { display: flex; align-items: center; flex-wrap: wrap; gap: .24rem; font-size: .8rem; color: var(--play-muted); }
+.m1-play__keys kbd { padding: .04rem .38rem; border: 1px solid #425981; border-radius: .32rem; background: #192b4c; color: #e7f5ff; }
+.m1-play__hud { margin: .8rem 0 0; padding: .75rem 0 0; display: grid; grid-template-columns: 1fr auto; gap: .3rem .5rem; border-top: 1px solid var(--play-edge); font-size: .9rem; }
+.m1-play__hud dt { color: var(--play-muted); }
+.m1-play__hud dd { margin: 0; font-variant-numeric: tabular-nums; text-align: end; color: #f0f7ff; font-weight: 650; }
+.m1-play__outcome { color: #f4d5b4; font-weight: 680; }
+.m1-play__outcome[data-result="won"] { color: #a6ebd2; }
+.m1-play .m1-play__action { padding: .58rem .9rem; background: #9ceafa; color: #10233c; border-radius: .54rem; font-size: .9rem; }
+@media (max-width: 42rem) { .m1-play__deck { grid-template-columns: minmax(0, 1fr); } }

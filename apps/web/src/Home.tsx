@@ -1,0 +1,90 @@
+import { useEffect, useState } from 'react';
+import type { GameCard } from '@starport/contracts';
+
+const dateFormat = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' });
+
+function OrbitIllustration() {
+  return <svg viewBox="0 0 490 260" className="hero-orbit" aria-hidden="true" fill="none">
+    <defs>
+      <radialGradient id="orbit-glow"><stop stopColor="#6547c6" stopOpacity=".44"/><stop offset="1" stopColor="#222044" stopOpacity="0"/></radialGradient>
+      <linearGradient id="orbit-planet" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stopColor="#cef6ff"/><stop offset=".45" stopColor="#8c7af9"/><stop offset="1" stopColor="#292052"/></linearGradient>
+      <pattern id="orbit-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M 0 24 V 0 H 24" stroke="#8970aa" opacity=".2"/></pattern>
+    </defs>
+    <path d="M77 21h391v220H77z" fill="url(#orbit-grid)" />
+    <ellipse cx="317" cy="130" rx="170" ry="128" fill="url(#orbit-glow)"/>
+    <path d="M469 45V21h-24 M101 21H77v24 M77 217v24h24 M445 241h24v-24" stroke="#a390d7" opacity=".65"/>
+    <circle cx="326" cy="126" r="87" stroke="#9a89c9" strokeOpacity=".35" strokeDasharray="2 7"/>
+    <ellipse cx="326" cy="126" rx="126" ry="43" transform="rotate(-28 326 126)" stroke="#aa92ff" strokeOpacity=".55"/>
+    <circle cx="326" cy="126" r="48" fill="url(#orbit-planet)"/>
+    <path d="M222 174c30 14 103-7 168-47 29-18 46-36 49-45" stroke="#dac9ff" strokeWidth="2" strokeLinecap="round"/>
+    <circle cx="394" cy="124" r="4" fill="#edddff"/>
+    <path d="M224 77v22m-11-11h22M433 196v14m-7-7h14M192 165v12m-6-6h12" stroke="#cab6ff" strokeLinecap="round"/>
+    <circle cx="270" cy="55" r="2" fill="#f0dfff"/><circle cx="445" cy="58" r="2" fill="#f0dfff"/><circle cx="300" cy="207" r="2" fill="#f0dfff"/>
+    <text x="96" y="223" fill="#c5b5ef" fontFamily="monospace" fontSize="9" letterSpacing="2">ORBIT CONTROL / 01</text>
+  </svg>;
+}
+
+function CatalogCard({ game, refreshCover }: { game: GameCard; refreshCover: () => void }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { setFailed(false); }, [game.coverUrl]);
+  return <article className="game-card" data-testid="game-card">
+    <div className="card-art">
+      {!failed ? <img src={game.coverUrl} alt="" width="640" height="320" loading="lazy" referrerPolicy="no-referrer"
+        onError={() => { setFailed(true); refreshCover(); }} /> : <span className="art-unavailable">封面暂不可用</span>}
+      <span className="card-badge"><span aria-hidden="true">◆</span> 已发布</span>
+    </div>
+    <div className="card-body">
+      <div className="card-tags" aria-label="标签">{game.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
+      <h3>{game.title}</h3>
+      <p>{game.summary}</p>
+      <div className="card-meta"><span>{game.author}</span><time dateTime={game.publishedAt}>{dateFormat.format(new Date(game.publishedAt))}</time></div>
+      <a className="button button-secondary play-link" href={`/games/${encodeURIComponent(game.gameId)}`} data-testid="play-link" aria-label={`游玩 ${game.title}`}>
+        开始游戏 <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </article>;
+}
+
+export function Home() {
+  const [games, setGames] = useState<GameCard[]>();
+  const [failed, setFailed] = useState(false);
+  const [reload, setReload] = useState(0);
+  const [coverRefreshAt, setCoverRefreshAt] = useState(0);
+  useEffect(() => {
+    const abort = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch('/api/games', { signal: AbortSignal.any([abort.signal, AbortSignal.timeout(12000)]), cache: 'no-store' });
+        if (!response.ok) throw new Error('Catalog unavailable');
+        const result = await response.json() as { items: GameCard[] };
+        if (!Array.isArray(result.items)) throw new Error('Catalog invalid');
+        if (!abort.signal.aborted) { setGames(result.items); setFailed(false); }
+      } catch {
+        if (!abort.signal.aborted) setFailed(true);
+      }
+    })();
+    return () => abort.abort();
+  }, [reload]);
+  return <>
+    <section className="hero" aria-labelledby="home-heading">
+      <OrbitIllustration />
+      <div className="hero-content">
+        <p className="eyebrow"><span className="signal"/> 星 港 频 道&nbsp; / &nbsp;ARCADE WORKSHOP</p>
+        <h1 id="home-heading">你的点子，<br />下一局就能<span>玩。</span></h1>
+        <p className="hero-copy">挑一款即开即玩的迷你游戏，或用一句话和一张图，设计自己的玩法。</p>
+        <div className="hero-actions"><a className="button" href="#game-catalog">探索游戏 <span aria-hidden="true">↓</span></a><a className="button button-secondary" href="/create">打开创作台 <span aria-hidden="true">↗</span></a></div>
+      </div>
+    </section>
+    <section id="game-catalog" className="catalog" aria-labelledby="catalog-heading">
+      <div className="section-heading"><div><p className="eyebrow">01 / GAME COLLECTION</p><h2 id="catalog-heading">星港街机</h2></div>
+        {games && <span className="count-label" data-testid="game-count">{games.length} 款已发布</span>}</div>
+      {failed && <div className="notice" role="alert"><span>未能获取游戏列表。</span><button className="button button-secondary" onClick={() => { setFailed(false); setReload(n => n + 1); }}>重试</button></div>}
+      {!failed && !games && <p role="status" className="notice">正在同步游戏列表…</p>}
+      {games?.length === 0 && <p className="notice">还没有发布的游戏。<a href="/create">去创作台</a></p>}
+      {!!games?.length && <div className="game-grid">{games.map(game => <CatalogCard key={game.gameId} game={game}
+        refreshCover={() => {
+          if (Date.now() - coverRefreshAt > 20_000) { setCoverRefreshAt(Date.now()); setReload(n => n + 1); }
+        }} />)}</div>}
+    </section>
+  </>;
+}

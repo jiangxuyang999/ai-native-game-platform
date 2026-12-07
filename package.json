@@ -9,7 +9,11 @@
     "setup": "node scripts/setup.mjs",
     "typecheck": "tsc --noEmit",
     "build": "npm run build -w @starport/web",
-    "verify:m0": "node scripts/verify-m0.mjs"
+    "test:unit": "node --test tests/setup.test.mjs tests/curated.test.mjs tests/runtime.test.ts",
+    "verify:m0": "node scripts/verify-m0.mjs",
+    "verify:auth": "node tests/auth-browser.mjs",
+    "verify:play": "node scripts/verify-m1-play.mjs",
+    "verify:play-fixtures": "node scripts/verify-m1-play.mjs --fixture"
   },
   "devDependencies": {
     "@types/node": "24.19.4",
