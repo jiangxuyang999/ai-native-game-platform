@@ -15,3 +15,16 @@ canvas { touch-action: none; }
 .defense-console button[data-testid='defense-start'] { background: #315b54; }
 .defense-console button:disabled { opacity: .62; cursor: not-allowed; }
 .defense-console button:focus-visible { outline: 3px solid #a9ecdc; outline-offset: -3px; }
+
+.mystery-frame canvas { height: calc(100% - 156px); }
+.mystery-console { box-sizing: border-box; display: flex; flex-direction: column; gap: 5px; height: 156px;
+  padding: 7px 7px 6px; background: #111f2b; border-top: 1px solid #7a7971; color: #f2e8d6;
+  font: 650 12px system-ui, sans-serif; }
+.mystery-console__row { flex: 0 0 44px; display: flex; gap: 4px; min-width: 0; }
+.mystery-console button { flex: 1 1 0; min-width: 0; min-height: 43px; padding: 2px; color: inherit; cursor: pointer;
+  background: #243544; border: 1px solid #687980; border-radius: 5px; font: inherit; }
+.mystery-console button[aria-pressed='true'] { background: #3f4f55; border-color: #e4c290; }
+.mystery-console button[data-testid='mystery-pin'], .mystery-console button[data-testid='mystery-handover'] { background: #365550; }
+.mystery-console button:focus-visible { outline: 3px solid #f4d29a; outline-offset: -3px; }
+.mystery-console button:disabled { opacity: .7; cursor: not-allowed; }
+.mystery-console__note { padding: 1px 2px 0; color: #dfd7c8; line-height: 1.34; }

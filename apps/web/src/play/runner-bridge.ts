@@ -2,7 +2,8 @@ import { runnerScript, runnerScriptHash, runnerStyle, runnerStyleHash } from 'vi
 import { arena, gameStats, initialGameState } from '../../../../packages/runtime/src/index.ts';
 import { adventureStats, initialAdventure } from '../../../../packages/runtime/src/stage/adventure.ts';
 import { defenseStats, initialDefense } from '../../../../packages/runtime/src/stage/defense.ts';
-import { isDefense, isStage } from '../../../../packages/runtime/src/stage/spec.ts';
+import { initialMystery, mysteryStats } from '../../../../packages/runtime/src/stage/mystery.ts';
+import { isDefense, isMystery, isStage } from '../../../../packages/runtime/src/stage/spec.ts';
 import type { PlayArtifact } from './load-artifact.ts';
 import { exact, runnerProtocol, validStats } from './runner-protocol.ts';
 import type { Init, PlayStats } from './runner-protocol.ts';
@@ -96,11 +97,14 @@ export function mountRunner(container: HTMLElement, artifact: PlayArtifact, call
     const stats = data.stats;
     if (phase === 'init') {
       const spec=artifact.spec;
-      const initial=isStage(spec) ? isDefense(spec) ? defenseStats(spec,initialDefense(spec)) : adventureStats(initialAdventure(spec))
+      const initial=isStage(spec) ? isDefense(spec) ? defenseStats(spec,initialDefense(spec))
+        : isMystery(spec) ? mysteryStats(initialMystery()) : adventureStats(initialAdventure(spec))
         : gameStats(initialGameState(spec));
       if ('defense' in initial && (!('defense' in stats) || stats.defense.towers!==0 || stats.defense.wave!==1 ||
           stats.defense.phase!=='setup'||stats.defense.relay!==initial.defense.relay||stats.defense.eventLane!==null||
           stats.defense.credits!==initial.defense.credits||stats.defense.leaks.some(n=>n!==0)||stats.event!=='ready')) return fail();
+      if ('mystery' in initial && (!('mystery' in stats)||stats.event!=='ready'||stats.mystery.place!=='clock'||stats.mystery.dial!==0||
+          stats.mystery.row!==0||stats.mystery.tagFlipped||stats.mystery.stampFlipped||stats.mystery.lastClaim!==null||stats.mystery.phase!=='search'))return fail();
       if (data.kind !== 'READY' || stats.result !== 'playing' || stats.elapsedMs !== 0 || stats.score !== 0 ||
           ('chapter' in stats && stats.chapter !== 1) || stats.hp !== initial.hp || stats.x !== initial.x || stats.y !== initial.y) return fail();
       phase = 'ready';

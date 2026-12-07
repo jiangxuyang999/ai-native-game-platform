@@ -3,14 +3,10 @@ import { clearInternalSession, createSession, internalSessionHeader } from './au
 import { httpOrigin, log } from './config.ts';
 import { db } from './db.ts';
 import { gameIdLooksValid } from './game-artifact.ts';
-import { demoSeedOwner } from './jobs/mode.ts';
-import type { JobDetails, PublishResult, SubmitJobInput, SubmitJobResult } from '@starport/contracts';
+import { createSeeds } from './showcase-inputs.ts';
+import { demoSeedOwner, generationMode } from './jobs/mode.ts';
+import type { JobDetails, PublishResult, SubmitJobResult } from '@starport/contracts';
 
-const seedKey = 'create-demo-star-ring-v1';
-const input = {
-  prompt: '「星环快递」：用方向键驾驶飞船，25 秒内收集 7 颗星，撞到碎片扣 1 点生命。',
-  assets: [],
-} satisfies SubmitJobInput;
 const waitMs = 240_000;
 const seedSessionSec = 360;
 
@@ -21,6 +17,10 @@ class SeedFailure extends Error {
 }
 
 async function seedCreate(): Promise<void> {
+  const args=process.argv.slice(2);
+  if(args.length>1||args.some(flag=>flag!=='--chapters'))throw new SeedFailure('seed_bad_flag');
+  const chapters=args.length===1;
+  if(chapters&&generationMode()!=='demo')throw new SeedFailure('seed_chapters_demo_only');
   const origin = httpOrigin('WEB_ORIGIN');
   const api = httpOrigin('SEED_API_ORIGIN');
   const parsed = new URL(api);
@@ -57,32 +57,34 @@ async function seedCreate(): Promise<void> {
       }
       return await response.json() as T;
     }
-    const queued = await call<SubmitJobResult>('/api/jobs', 202, { body: input, key: seedKey });
-    if (typeof queued.jobId !== 'string' || !gameIdLooksValid(queued.jobId)) throw new SeedFailure('seed_job_identity');
     const deadline = Date.now() + waitMs;
-    let job: JobDetails | undefined;
-    while (Date.now() < deadline) {
-      job = await call<JobDetails>(`/api/jobs/${queued.jobId}`, 200);
-      if (job.mode !== 'demo' || job.jobId !== queued.jobId) throw new SeedFailure('seed_job_mode_or_identity');
-      if (job.status === 'failed') throw new SeedFailure('seed_workflow_failed');
-      if (job.status === 'succeeded') break;
-      await sleep(1_250);
+    for (const {key:seedKey,input,genre} of createSeeds(chapters)) {
+      const queued = await call<SubmitJobResult>('/api/jobs', 202, { body: input, key: seedKey });
+      if (typeof queued.jobId !== 'string' || !gameIdLooksValid(queued.jobId)) throw new SeedFailure('seed_job_identity');
+      let job: JobDetails | undefined;
+      while (Date.now() < deadline) {
+        job = await call<JobDetails>(`/api/jobs/${queued.jobId}`, 200);
+        if (job.mode !== 'demo' || job.jobId !== queued.jobId) throw new SeedFailure('seed_job_mode_or_identity');
+        if (job.status === 'failed') throw new SeedFailure('seed_workflow_failed');
+        if (job.status === 'succeeded') break;
+        await sleep(1_250);
+      }
+      if (job?.status !== 'succeeded' || !job.versionId || !gameIdLooksValid(job.versionId) || !job.gameId) {
+        throw new SeedFailure('seed_workflow_not_ready');
+      }
+      const publication = await call<PublishResult>(`/api/versions/${job.versionId}/publish`, 200, {});
+      if (publication.versionId !== job.versionId || publication.gameId !== job.gameId || !Number.isFinite(Date.parse(publication.publishedAt))) {
+        throw new SeedFailure('seed_publication_identity');
+      }
+      const receipt = await client.query(`SELECT 1 FROM jobs j
+        JOIN game_versions v ON (v.source_job_id, v.source_kind, v.mode) = (j.id, 'create', 'demo')
+        JOIN games g ON (g.id, g.published_version_id, g.owner_id) = (v.game_id, v.id, j.owner_id)
+        WHERE j.owner_id=$1 AND j.idempotency_key=$2 AND j.id=$3 AND j.status='succeeded' AND g.id=$4 AND v.id=$5`,
+      [demoSeedOwner.id, seedKey, job.jobId, job.gameId, job.versionId]);
+      if (receipt.rowCount !== 1) throw new SeedFailure('seed_receipt_missing');
+      log('seed', 'create_seed_ready', { jobId: job.jobId, gameId: job.gameId, versionId: job.versionId,
+        genre, mode: 'demo', publishedAt: publication.publishedAt });
     }
-    if (job?.status !== 'succeeded' || !job.versionId || !gameIdLooksValid(job.versionId) || !job.gameId) {
-      throw new SeedFailure('seed_workflow_not_ready');
-    }
-    const publication = await call<PublishResult>(`/api/versions/${job.versionId}/publish`, 200, {});
-    if (publication.versionId !== job.versionId || publication.gameId !== job.gameId || !Number.isFinite(Date.parse(publication.publishedAt))) {
-      throw new SeedFailure('seed_publication_identity');
-    }
-    const receipt = await client.query(`SELECT 1 FROM jobs j
-      JOIN game_versions v ON (v.source_job_id, v.source_kind, v.mode) = (j.id, 'create', 'demo')
-      JOIN games g ON (g.id, g.published_version_id, g.owner_id) = (v.game_id, v.id, j.owner_id)
-      WHERE j.owner_id=$1 AND j.idempotency_key=$2 AND j.id=$3 AND j.status='succeeded' AND g.id=$4 AND v.id=$5`,
-    [demoSeedOwner.id, seedKey, job.jobId, job.gameId, job.versionId]);
-    if (receipt.rowCount !== 1) throw new SeedFailure('seed_receipt_missing');
-    log('seed', 'create_seed_ready', { jobId: job.jobId, gameId: job.gameId, versionId: job.versionId,
-      mode: 'demo', publishedAt: publication.publishedAt });
   } finally {
     if (token) await clearInternalSession(demoSeedOwner.id, token).catch(() => log('seed', 'short_session_cleanup_deferred'));
     // Also release on connection loss; close rather than returning a possibly locked client to the pool.

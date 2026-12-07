@@ -1,7 +1,8 @@
 import { startStage } from './stage-runner.ts';
+import { startMystery } from './mystery-runner.ts';
 import { startDefense } from './defense-runner.ts';
 import type { PlayStats } from './runner-protocol.ts';
-import { isDefense, isStage, validatePlaySpec } from '../../../../packages/runtime/src/stage/spec.ts';
+import { isDefense, isMystery, isStage, validatePlaySpec } from '../../../../packages/runtime/src/stage/spec.ts';
 import { arena, arrowKeys, createEngine, gameStats, stepMs } from '../../../../packages/runtime/src/index.ts';
 import type { ActiveEntity, ArrowKey, GameState } from '../../../../packages/runtime/src/index.ts';
 import { decodePng } from './png.ts';
@@ -129,7 +130,8 @@ function bind(event: MessageEvent<unknown>) {
           const report:Report={kind, protocol:runnerProtocol, nonce, versionId, seq:next++, stats};
           port.postMessage(report);
         };
-        stopStage=isDefense(spec) ? startDefense(canvas,ctx,spec,bitmap,stageReport,fail) : startStage(canvas,ctx,spec,bitmap,stageReport,fail);
+        stopStage=isDefense(spec) ? startDefense(canvas,ctx,spec,bitmap,stageReport,fail)
+          : isMystery(spec) ? startMystery(canvas,ctx,spec,bitmap,stageReport,fail) : startStage(canvas,ctx,spec,bitmap,stageReport,fail);
         return;
       }
       const engine = createEngine(spec);

@@ -79,10 +79,17 @@ try {
   server=await preview({root:join(root,'apps/web'),configFile:false,preview:{host:'127.0.0.1',port:webPort,strictPort:true,proxy:{'/api':{target:`http://127.0.0.1:${apiPort}`}}}});
   await waitHttp(`${web}/api/health`,[200]);
   await waitHttp(`http://127.0.0.1:${workerPort}/health`,[200]);
-  const suites={'rpg':'verify-stage.mjs','defense':'verify-defense.mjs'};
+  const suites={'rpg':'verify-stage.mjs','defense':'verify-defense.mjs','mystery':'verify-mystery.mjs'};
   const selected=process.env.STAGE_VERIFY_SUITE;
-  assert.ok(!selected||Object.hasOwn(suites,selected),'Unknown browser verification suite');
-  const runs=selected?[suites[selected]]:Object.values(suites);
+  assert.ok(!selected||selected==='showcase'||Object.hasOwn(suites,selected),'Unknown browser verification suite');
+  if(selected==='showcase') {
+    const options={...env,SEED_API_ORIGIN:`http://127.0.0.1:${apiPort}`};
+    for(const label of ['showcase-seed-first','showcase-seed-replay']) {
+      const code=await processAt(label,process.execPath,[join(root,'apps/server/src/seed-create.ts'),'--chapters'],options,root);
+      assert.equal(code,0,`${label} failed; see the isolated run folder`);
+    }
+  }
+  const runs=selected==='showcase'?['verify-showcase.mjs']:selected?[suites[selected]]:Object.values(suites);
   if(process.env.STAGE_VERIFY_LEGACY==='1')runs.push('verify-m2-create.mjs');
   for(const script of runs) {
     const result=await processAt(script,process.execPath,[join(root,'scripts',script)],{...env,TEST_WEB_ORIGIN:web,TEST_OBJECT_ORIGIN:object,

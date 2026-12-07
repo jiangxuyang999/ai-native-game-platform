@@ -3,8 +3,10 @@ import { adventureLife, stageEvents } from '../../../../packages/runtime/src/sta
 import type { StageStats } from '../../../../packages/runtime/src/stage/adventure.ts';
 import { defenseEvents, maxDefenseCredits } from '../../../../packages/runtime/src/stage/defense.ts';
 import type { DefenseStats } from '../../../../packages/runtime/src/stage/defense.ts';
-import { isDefense, isStage, stageSize } from '../../../../packages/runtime/src/stage/spec.ts';
-import type { DefenseSpec, PlaySpec } from '../../../../packages/runtime/src/stage/spec.ts';
+import { mysteryEvents, mysteryPlaces, trueClaim } from '../../../../packages/runtime/src/stage/mystery.ts';
+import type { MysteryStats } from '../../../../packages/runtime/src/stage/mystery.ts';
+import { isDefense, isMystery, isStage, stageSize } from '../../../../packages/runtime/src/stage/spec.ts';
+import type { DefenseSpec, MysterySpec, PlaySpec } from '../../../../packages/runtime/src/stage/spec.ts';
 import type { GameStats } from '../../../../packages/runtime/src/index.ts';
 
 export const runnerProtocol = 'starport.play/1';
@@ -27,7 +29,26 @@ function inRange(value: unknown, min: number, max: number): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
 }
 
-export type PlayStats = GameStats | StageStats | DefenseStats;
+export type PlayStats = GameStats | StageStats | DefenseStats | MysteryStats;
+function mysteryReport(value:unknown,spec:MysterySpec):value is MysteryStats {
+  if(!exact(value,['x','y','hp','score','elapsedMs','result','reason','chapter','event','mystery']) || value.hp!==1 ||
+      !inRange(value.chapter,1,spec.rooms.length)||!Number.isSafeInteger(value.chapter)||
+      !inRange(value.elapsedMs,0,stageSize.maxSeconds*1000+34)||!Number.isSafeInteger(value.elapsedMs)||
+      !mysteryEvents.some(event=>event===value.event))return false;
+  const m=value.mystery,r=spec.rooms[value.chapter-1]!;
+  if(!exact(m,['place','dial','row','tagFlipped','stampFlipped','drawerOpen','clockPinned','stampPinned','journalPinned','lastClaim','phase']) ||
+      !mysteryPlaces.some(place=>place===m.place)||!inRange(m.dial,-9,9)||!Number.isSafeInteger(m.dial)||(m.row!==0&&m.row!==1)||
+      ![m.tagFlipped,m.stampFlipped,m.drawerOpen,m.clockPinned,m.stampPinned,m.journalPinned].every(x=>typeof x==='boolean')||
+      (m.lastClaim!==null&&m.lastClaim!=='before'&&m.lastClaim!=='after')||(m.phase!=='search'&&m.phase!=='resolved')||
+      (m.drawerOpen&&!m.stampPinned)||(m.journalPinned&&!m.drawerOpen))return false;
+  const count=Number(m.clockPinned)+Number(m.stampPinned)+Number(m.journalPinned);
+  if(value.x!==mysteryPlaces.findIndex(place=>place===m.place)+1||value.y!==count||value.score!==count)return false;
+  if(m.phase==='resolved'&&(count!==3||m.lastClaim!==trueClaim(r)||m.place!=='archive'))return false;
+  if(value.event==='contradiction'&&(count!==3||m.lastClaim===trueClaim(r)||m.lastClaim===null||m.place!=='archive'))return false;
+  return value.result==='playing'?value.reason===null&&(m.phase==='search'||value.chapter<spec.rooms.length&&value.event==='resolved'):
+    value.result==='won'?value.reason==='objective'&&value.event==='complete'&&m.phase==='resolved'&&value.chapter===spec.rooms.length:
+    value.result==='lost'&&value.reason==='timeout'&&value.event==='timeout';
+}
 function defenseReport(value: unknown,spec:DefenseSpec):value is DefenseStats {
   if(!exact(value,['x','y','hp','score','elapsedMs','result','reason','chapter','event','defense']) ||
      !inRange(value.chapter,1,spec.rooms.length)||!Number.isSafeInteger(value.chapter)||
@@ -55,6 +76,7 @@ function defenseReport(value: unknown,spec:DefenseSpec):value is DefenseStats {
 export function validStats(value: unknown, spec: PlaySpec): value is PlayStats {
   if (isStage(spec)) {
     if (isDefense(spec)) return defenseReport(value,spec);
+    if (isMystery(spec)) return mysteryReport(value,spec);
     if (!exact(value, ['x','y','hp','score','elapsedMs','result','reason','chapter','event'])) return false;
     if (!inRange(value.x,0,stageSize.cols) || !inRange(value.y,0,stageSize.rows) ||
         !inRange(value.hp,0,adventureLife(spec)) || !Number.isSafeInteger(value.hp) ||

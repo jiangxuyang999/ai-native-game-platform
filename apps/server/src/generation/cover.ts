@@ -1,6 +1,6 @@
 import { crc32, deflateSync } from 'node:zlib';
-import { isDefense, isStage } from '../../../../packages/runtime/src/stage/spec.ts';
-import type { AdventureSpec, DefenseSpec, PlaySpec } from '../../../../packages/runtime/src/stage/spec.ts';
+import { isDefense, isMystery, isStage } from '../../../../packages/runtime/src/stage/spec.ts';
+import type { AdventureSpec, DefenseSpec, MysterySpec, PlaySpec } from '../../../../packages/runtime/src/stage/spec.ts';
 import { styleColors } from './stage.ts';
 
 function chunk(tag: string, body: Buffer): Buffer {
@@ -15,7 +15,7 @@ function chunk(tag: string, body: Buffer): Buffer {
 // Trusted, deterministic illustration of the validated rules, not model pixels
 // or a reused curated cover. Neither this renderer nor the port reads asset URLs.
 export function renderGenerationCover(spec: PlaySpec): Uint8Array {
-  if (isStage(spec)) return isDefense(spec)?defenseCover(spec):stageCover(spec);
+  if (isStage(spec)) return isDefense(spec)?defenseCover(spec):isMystery(spec)?mysteryCover(spec):stageCover(spec);
   const w = 320, h = 180, stride = w * 3 + 1;
   const pixels = Buffer.alloc(stride * h);
   const { win } = spec;
@@ -108,6 +108,26 @@ function defenseCover(spec:DefenseSpec):Uint8Array {
       : target ? [67,90,93] : plate ? [39+(x%18<3?11:0),58+(x%18<3?17:0),63+(x%18<3?14:0)]
       : [10+halo*16+strobe*.25+(grid?5:0),19+halo*27+(grid?8:0),28+halo*29+(grid?8:0)];
     for(let k=0;k<3;k++)pixels[y*stride+1+x*3+k]=shades[k]!;
+  }
+  const header=Buffer.alloc(13);header.writeUInt32BE(w);header.writeUInt32BE(h,4);header[8]=8;header[9]=2;
+  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',header),chunk('IDAT',deflateSync(pixels)),chunk('IEND',Buffer.alloc(0))]);
+}
+
+function mysteryCover(spec:MysterySpec):Uint8Array {
+  const w=400,h=224,stride=1+w*3,pixels=Buffer.alloc(stride*h),r=spec.rooms[0]!;
+  const angle=r.clockDelta*Math.PI/12,dir=[Math.sin(angle),-Math.cos(angle)] as const;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++) {
+    const dx=x-116,dy=y-108,radius=Math.hypot(dx,dy),line=dx*dir[1]-dy*dir[0],length=dx*dir[0]+dy*dir[1];
+    const p=x+(y-112)*.08, paper=p>200&&p<366&&y>58&&y<177;
+    const dots=(x*17+y*31+spec.seed)%7;
+    const edge=radius<76&&radius>67,mark=radius<63&&radius>57&&Math.floor((Math.atan2(dx,-dy)+Math.PI)*38)%19<3;
+    const token=Math.hypot(x-316,y-131)<17;
+    const halo=Math.max(0,1-Math.hypot((x-175)/212,(y-100)/154));
+    const shades=radius<8?[112,101,87]:radius<66&&Math.abs(line)<2.1&&length>=2&&length<53?[162,71,77]
+      : mark?[110,94,80]:edge?[181+dots,145+dots,103+dots]:radius<67?[233+dots,216+dots,179+dots]:paper&&token?[167,76,89]
+      : paper?(y%19===0&&x>219&&x<338?[154,130,110]:[223+dots,200+dots,170+dots])
+      : [19+halo*28+dots*.45,29+halo*27+dots*.47,40+halo*31+dots*.52];
+    for(let k=0;k<3;k++) pixels[y*stride+1+x*3+k]=shades[k]!;
   }
   const header=Buffer.alloc(13);header.writeUInt32BE(w);header.writeUInt32BE(h,4);header[8]=8;header[9]=2;
   return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',header),chunk('IDAT',deflateSync(pixels)),chunk('IEND',Buffer.alloc(0))]);

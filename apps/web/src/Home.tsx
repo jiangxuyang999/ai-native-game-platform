@@ -24,6 +24,8 @@ function OrbitIllustration() {
   </svg>;
 }
 
+const isChapter=(game:GameCard)=>game.tags.includes('可试玩首章');
+
 function CatalogCard({ game, refreshCover }: { game: GameCard; refreshCover: () => void }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => { setFailed(false); }, [game.coverUrl]);
@@ -31,7 +33,7 @@ function CatalogCard({ game, refreshCover }: { game: GameCard; refreshCover: () 
     <div className="card-art">
       {!failed ? <img src={game.coverUrl} alt="" width="640" height="320" loading="lazy" referrerPolicy="no-referrer"
         onError={() => { setFailed(true); refreshCover(); }} /> : <span className="art-unavailable">封面暂不可用</span>}
-      <span className="card-badge"><span aria-hidden="true">◆</span> 已发布</span>
+      <span className="card-badge"><span aria-hidden="true">◆</span> {isChapter(game)?'首章试玩':'已发布'}</span>
     </div>
     <div className="card-body">
       <div className="card-tags" aria-label="标签">{game.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
@@ -65,26 +67,33 @@ export function Home() {
     })();
     return () => abort.abort();
   }, [reload]);
+  const chapters=games?.filter(isChapter)??[],quick=games?.filter(game=>!isChapter(game))??[];
+  const card=(game:GameCard)=><CatalogCard key={game.gameId} game={game} refreshCover={()=>{
+    if(Date.now()-coverRefreshAt>20_000){setCoverRefreshAt(Date.now());setReload(n=>n+1);}
+  }} />;
   return <>
     <section className="hero" aria-labelledby="home-heading">
       <OrbitIllustration />
       <div className="hero-content">
         <p className="eyebrow"><span className="signal"/> 星 港 频 道&nbsp; / &nbsp;ARCADE WORKSHOP</p>
         <h1 id="home-heading">你的点子，<br />下一局就能<span>玩。</span></h1>
-        <p className="hero-copy">挑一款即开即玩的迷你游戏，或用一句话和一张图，设计自己的玩法。</p>
+        <p className="hero-copy">从街机短局、俯视探索、双轨塔防、物证调查任选一款，或写两三行自己的点子。图片可选。</p>
         <div className="hero-actions"><a className="button" href="#game-catalog">探索游戏 <span aria-hidden="true">↓</span></a><a className="button button-secondary" href="/create">打开创作台 <span aria-hidden="true">↗</span></a></div>
       </div>
     </section>
     <section id="game-catalog" className="catalog" aria-labelledby="catalog-heading">
-      <div className="section-heading"><div><p className="eyebrow">01 / GAME COLLECTION</p><h2 id="catalog-heading">星港街机</h2></div>
+      <div className="section-heading"><div><p className="eyebrow">01 / GAME COLLECTION</p><h2 id="catalog-heading">作品广场</h2></div>
         {games && <span className="count-label" data-testid="game-count">{games.length} 款已发布</span>}</div>
       {failed && <div className="notice" role="alert"><span>未能获取游戏列表。</span><button className="button button-secondary" onClick={() => { setFailed(false); setReload(n => n + 1); }}>重试</button></div>}
       {!failed && !games && <p role="status" className="notice">正在同步游戏列表…</p>}
       {games?.length === 0 && <p className="notice">还没有发布的游戏。<a href="/create">去创作台</a></p>}
-      {!!games?.length && <div className="game-grid">{games.map(game => <CatalogCard key={game.gameId} game={game}
-        refreshCover={() => {
-          if (Date.now() - coverRefreshAt > 20_000) { setCoverRefreshAt(Date.now()); setReload(n => n + 1); }
-        }} />)}</div>}
+      {chapters.length>0 && <section className="catalog-group" data-testid="catalog-chapters" aria-labelledby="chapter-heading">
+        <div className="catalog-group__intro"><h3 id="chapter-heading">可操作首章</h3><p>这些作品使用创作台的首章玩法；本地演示不是已完成的长篇。</p></div>
+        <div className="game-grid">{chapters.map(card)}</div>
+      </section>}
+      {quick.length>0 && <section className="catalog-group" data-testid="catalog-short" aria-labelledby="short-heading">
+        <div className="catalog-group__intro"><h3 id="short-heading">街机短局</h3></div><div className="game-grid">{quick.map(card)}</div>
+      </section>}
     </section>
   </>;
 }

@@ -49,11 +49,11 @@ test('seeded terrain keeps goals reachable across all six settings with the firs
 });
 
 test('unavailable game kinds are not silently converted and cannot reach a different runner', () => {
-  const requested = proposeGenre('在港口调查证物和口供。');
-  assert.deepEqual(requested, { genre: 'mystery', source: 'inferred', error: 'unsupported' });
-  const spec = { ...escort(), rooms: [{ kind: 'mystery', name: '补给站旧案', clockDelta: 3, stamp: 698, departure: 697,
-    subject: '药箱', journal: '航运日志', witness: '值班员' }] };
-  assert.equal(validateStageSpec(spec).rooms[0]!.kind, 'mystery');
+  const requested = proposeGenre('仓库谜题，把箱子推到地面的标记。');
+  assert.deepEqual(requested, { genre: 'puzzle', source: 'stated', error: 'unsupported' });
+  const sealed=escort(), terrain=sealed.rooms[0]!.terrain.map((row,i)=>i>0&&i<9?'#..............#':row);
+  const spec={...sealed,rooms:[{kind:'puzzle',name:'电池装卸',terrain,start:{x:3,y:2},crates:[{x:4,y:2}],sockets:[{x:6,y:2}],cargo:'电池'}]};
+  assert.equal(validateStageSpec(spec).rooms[0]!.kind,'puzzle');
   assert.throws(() => validatePlaySpec(spec), /runnerUnavailable/u);
 });
 

@@ -42,3 +42,6 @@
 
 .m1-play__viewport--defense { position: relative; box-sizing: content-box; padding-bottom: 108px; }
 .m1-play__viewport--defense iframe { position: absolute; inset: 0; }
+
+.m1-play__viewport--mystery { position: relative; box-sizing: content-box; padding-bottom: 156px; }
+.m1-play__viewport--mystery iframe { position: absolute; inset: 0; }

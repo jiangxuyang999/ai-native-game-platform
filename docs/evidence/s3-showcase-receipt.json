@@ -1,0 +1,59 @@
+{
+  "mode": "demo",
+  "localOnly": true,
+  "coldPublished": 6,
+  "repeatedSeedUnchanged": true,
+  "chapters": [
+    {
+      "title": "雾海潮门",
+      "genre": "adventure",
+      "seed": {
+        "jobId": "3d10d38c-150c-46c0-b97a-2c0197ced710",
+        "versionId": "a0600032-52ed-4abd-b9e1-932a0fd530df",
+        "gameId": "85ef6fe5-a179-4c2f-a460-bac6205400fe"
+      },
+      "ordinary": {
+        "jobId": "e39d6471-68e4-4dbd-80ac-d2c7c2fdb64b",
+        "versionId": "770ee93b-8112-4212-9cb0-976baf08db88",
+        "gameId": "ed549868-dde9-49e7-a0c7-285b04ae6546"
+      },
+      "sameRuleData": true,
+      "anonymousPlay": true,
+      "ordinaryStillPrivate": true
+    },
+    {
+      "title": "废电轨",
+      "genre": "defense",
+      "seed": {
+        "jobId": "5c1d8967-e259-4280-9bd9-4f9b01a7dc29",
+        "versionId": "66895f29-6198-4366-a511-191aaa795a3d",
+        "gameId": "95feee80-f744-4b96-818c-c72b72f19716"
+      },
+      "ordinary": {
+        "jobId": "9d6ba571-4282-479b-b345-a6f263ea537f",
+        "versionId": "a49fb827-c86f-4be2-8a5d-4cd73b94bfe1",
+        "gameId": "7c9b9134-aa30-4dce-85af-8a380d80874c"
+      },
+      "sameRuleData": true,
+      "anonymousPlay": true,
+      "ordinaryStillPrivate": true
+    },
+    {
+      "title": "末班夜邮",
+      "genre": "mystery",
+      "seed": {
+        "jobId": "61f960bf-b2ec-4cdc-b2eb-f1431fe7bf1e",
+        "versionId": "f19470bf-9953-47d3-bd1f-12dec061a7d7",
+        "gameId": "a763700e-e68d-4a7d-8e05-b70221ef86e0"
+      },
+      "ordinary": {
+        "jobId": "3b2b6b5c-7ea4-4108-b280-c679d386e8b1",
+        "versionId": "19086dbf-c7a5-457f-9423-30708e431cbf",
+        "gameId": "01ce3300-4c2f-4ab3-8586-5078cfe60ca2"
+      },
+      "sameRuleData": true,
+      "anonymousPlay": true,
+      "ordinaryStillPrivate": true
+    }
+  ]
+}

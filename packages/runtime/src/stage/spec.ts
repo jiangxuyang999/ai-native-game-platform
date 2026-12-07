@@ -16,7 +16,8 @@ export type Adventure = {
 };
 export type Defense = { kind:'defense'; name:string; laneRows:[number,number]; bays:[number[],number[]]; budget:number; protect:[number,number];
   waves:{north:number;south:number;heavy:boolean}[]; cargo:string };
-export type Mystery = { kind:'mystery'; name:string; clockDelta:number; stamp:number; departure:number; subject:string; journal:string; witness:string };
+export type Mystery = { kind:'mystery'; name:string; clockDelta:number; stamp:number; departure:number;
+  subject:string; journal:string; witness:string; batch:string; standard:string; stampLabel:string; departureLabel:string; order:0|1 };
 export type Puzzle = { kind:'puzzle'; name:string; terrain:string[]; start:Cell; crates:Cell[]; sockets:Cell[]; cargo:string };
 export type StageRoom = Adventure | Defense | Mystery | Puzzle;
 export type StageSpec = {
@@ -25,11 +26,13 @@ export type StageSpec = {
 };
 export type AdventureSpec = Omit<StageSpec,'rooms'> & { rooms:Adventure[] };
 export type DefenseSpec = Omit<StageSpec,'rooms'> & { rooms:Defense[] };
+export type MysterySpec = Omit<StageSpec,'rooms'> & { rooms:Mystery[] };
 // Room validators may precede a runner, but only installed families are playable.
-export type PlayableStageSpec = AdventureSpec | DefenseSpec;
+export type PlayableStageSpec = AdventureSpec | DefenseSpec | MysterySpec;
 export type PlaySpec = GameSpec | PlayableStageSpec;
 export const isAdventure = (spec:StageSpec): spec is AdventureSpec => spec.rooms.length > 0 && spec.rooms.every(room => room.kind === 'adventure');
 export const isDefense = (spec:StageSpec): spec is DefenseSpec => spec.rooms.length > 0 && spec.rooms.every(room => room.kind === 'defense');
+export const isMystery = (spec:StageSpec): spec is MysterySpec => spec.rooms.length > 0 && spec.rooms.every(room => room.kind === 'mystery');
 export const isStage = (spec: PlaySpec): spec is PlayableStageSpec => spec.schema === stageSchema;
 
 export function bad(key: string): never { throw new GameSpecError(`stage.${key}`); }
@@ -135,10 +138,14 @@ function defense(raw:unknown):Defense {
     bays:[bays[0]!,bays[1]!],budget:integer(r.budget,'budget',4,18),protect:[integer(b[0],'protect',1,3),integer(b[1],'protect',1,3)],waves,cargo:label(r.cargo,'cargo',22)};
 }
 function mystery(raw:unknown):Mystery {
-  const r=fields(raw,'mystery',['kind','name','clockDelta','stamp','departure','subject','journal','witness']);
+  const r=fields(raw,'mystery',['kind','name','clockDelta','stamp','departure','subject','journal','witness','batch','standard','stampLabel','departureLabel','order']);
   const stamp=integer(r.stamp,'stamp',60,1370),departure=integer(r.departure,'departure',60,1370),clockDelta=integer(r.clockDelta,'clockDelta',-9,9);
   if(!clockDelta||stamp-clockDelta===departure) bad('clockProof');
-  return {kind:'mystery',name:label(r.name,'name',40),clockDelta,stamp,departure,subject:label(r.subject,'subject',24),journal:label(r.journal,'journal',24),witness:label(r.witness,'witness',24)};
+  const batch=label(r.batch,'batch',9),order=integer(r.order,'archiveOrder',0,1) as 0|1;
+  if (!/^[A-Z]{1,2}-[0-9]{2,3}$/u.test(batch)) bad('batch');
+  return {kind:'mystery',name:label(r.name,'name',40),clockDelta,stamp,departure,batch,order,
+    subject:label(r.subject,'subject',16),journal:label(r.journal,'journal',18),witness:label(r.witness,'witness',16),
+    standard:label(r.standard,'standard',12),stampLabel:label(r.stampLabel,'stampLabel',12),departureLabel:label(r.departureLabel,'departureLabel',12)};
 }
 export type PuzzleMove = readonly [number,number];
 export function solvePuzzle(room:Puzzle,max=8000):PuzzleMove[]|undefined {
@@ -198,7 +205,7 @@ export function validateAdventureSpec(raw: unknown): AdventureSpec {
 
 export function validatePlayableStageSpec(raw: unknown): PlayableStageSpec {
   const spec = validateStageSpec(raw);
-  if (!isAdventure(spec) && !isDefense(spec)) bad('runnerUnavailable');
+  if (!isAdventure(spec) && !isDefense(spec) && !isMystery(spec)) bad('runnerUnavailable');
   return spec;
 }
 

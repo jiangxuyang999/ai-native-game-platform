@@ -107,6 +107,7 @@ export function CreateWorkspace({ userId, onSessionExpired }: CreateWorkspacePro
                   <option value="">默认</option>{difficulties.map((s,i)=><option key={s} value={s}>{['轻松','标准','挑战'][i]}</option>)}
                 </select></label></div><p className="m2-create__help">画风与挑战适用于首章玩法。长篇未开放。</p></details>
             </fieldset>
+            {(recommendation.genre==='defense'||recommendation.genre==='mystery')&&<p className="m2-create__help">选传的图片会作为{recommendation.genre==='defense'?'调度徽记':'调查员徽记'}出现在画面里，不会改动碰撞或真相。</p>}
             <AssetInput state={asset.state} disabled={busy || unresolved} choose={asset.choose} remove={asset.remove} retry={asset.retry} />
             <div className="m2-create__actions">
               <button className="button" type="submit" data-testid="create-submit" disabled={!assetReady || !count || count > maxPromptLength || busy || unresolved || Boolean(recommendation.error)}>

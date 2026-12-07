@@ -1,0 +1,67 @@
+{
+  "mode": "demo",
+  "scope": "native browser against real local services; synthetic prompts",
+  "runs": [
+    {
+      "jobId": "eb4c48c5-7c0c-401b-8d10-8bb40669e9d6",
+      "versionId": "3e3a03d8-0cb2-4054-8330-5bae4ad061df",
+      "gameId": "1107a6f1-a8ad-47b7-9361-ef8075013945",
+      "theme": "harbor",
+      "clockDelta": 4,
+      "original": "02:17",
+      "corrected": "02:13",
+      "departed": "02:16",
+      "firstClaim": "accepted",
+      "proved": 19,
+      "resolved": true,
+      "touch": false,
+      "remote": [
+        "cover.png",
+        "game.json",
+        "manifest.json"
+      ]
+    },
+    {
+      "jobId": "47acbf17-5d9f-46df-87cf-5b7c9cfbbf51",
+      "versionId": "0d5d3655-26b9-40c8-9fa5-fe36614704aa",
+      "gameId": "f843fb26-bee3-470d-9af0-cdfcbb059526",
+      "theme": "harbor",
+      "clockDelta": -2,
+      "original": "02:17",
+      "corrected": "02:19",
+      "departed": "02:16",
+      "firstClaim": "contradicted",
+      "proved": 19,
+      "resolved": true,
+      "touch": false,
+      "remote": [
+        "cover.png",
+        "game.json",
+        "manifest.json"
+      ]
+    },
+    {
+      "jobId": "6314b357-5bf3-4d64-b375-459c51896fbb",
+      "versionId": "bb12630e-c18f-4373-96a6-52c4f054fc2b",
+      "gameId": "a270ba78-a3a8-4925-ad5e-5fb29004eddc",
+      "theme": "forest",
+      "clockDelta": -3,
+      "original": "08:05",
+      "corrected": "08:08",
+      "departed": "08:04",
+      "firstClaim": "contradicted",
+      "proved": 19,
+      "resolved": true,
+      "touch": true,
+      "remote": [
+        "cover.png",
+        "game.json",
+        "manifest.json"
+      ]
+    }
+  ],
+  "reject": {
+    "code": "MYSTERY_TIMES",
+    "noVersion": true
+  }
+}
