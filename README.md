@@ -51,7 +51,7 @@ Windows 浏览器复验默认用已安装的 Edge；可设 `BROWSER_CHANNEL=chro
 | 按面试官的七个设计问题检查覆盖与证据 | [七项系统设计核对](docs/design-review.md) |
 | 看每层技术栈、选型理由和架构图 | [技术选型与架构决策](docs/architecture.md) |
 | 实现 API、任务状态和游戏产物 | [V1 接口与产物契约](docs/contracts.md) |
-| 看新一轮玩法设计（未实现） | [星港夜航：旗舰规则、三幅分镜、Sol 执行顺序](docs/night-shift.md) |
+| 看新一轮玩法设计（未实现） | [三款游戏内容总表：夜航救援、磁暴配电、星环调度与 Sol 执行顺序](docs/night-shift.md) |
 | 把工作交给 Sol，有序推进两天 | [工作单、里程碑、可复制的首条指令](docs/sol-handoff.md) |
 | 对照必做、加分和扣分；验收、录视频、提交 | [评分对照、验收矩阵与提交清单](docs/acceptance.md) |
 | 看实际运行证据，而不是设计稿 | [M0 私有存储](docs/evidence/m0.md) · [M1 邮箱与 Play](docs/evidence/m1.md) · [M2 创作发布](docs/evidence/m2.md) · [M3 最终回归](docs/evidence/m3.md) |

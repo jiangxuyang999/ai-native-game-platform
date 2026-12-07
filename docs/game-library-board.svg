@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="620" viewBox="0 0 1320 620" role="img" aria-labelledby="library-title library-desc" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif"><title id="library-title">星港游戏工坊 · 三款内容设计</title><desc id="library-desc">非实机。三张设计卡分别展示夜航驾驶救援、回合制配电与纸上物流排班。</desc><defs>
+  <linearGradient id="paper" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#111f2c"/><stop offset="0.55" stop-color="#0b1724"/><stop offset="1" stop-color="#132537"/></linearGradient>
+  <linearGradient id="sky" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#172942"/><stop offset="0.45" stop-color="#102238"/><stop offset="1" stop-color="#122e3c"/></linearGradient>
+  <linearGradient id="skyLit" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#1d3742"/><stop offset="0.60" stop-color="#203249"/><stop offset="1" stop-color="#3b3d47"/></linearGradient>
+  <linearGradient id="beam"><stop stop-color="#ffd789" stop-opacity="0.63"/><stop offset="1" stop-color="#ffd789" stop-opacity="0.04"/></linearGradient>
+  <radialGradient id="glow"><stop stop-color="#ffd988" stop-opacity="0.36"/><stop offset="1" stop-color="#ffd988" stop-opacity="0"/></radialGradient>
+  <radialGradient id="ion"><stop stop-color="#a4f7de" stop-opacity="0.46"/><stop offset="1" stop-color="#80e6d8" stop-opacity="0"/></radialGradient>
+  <pattern id="hazard" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M-3 3L3-3 M0 18L18 0 M15 21L21 15" stroke="#ef9c86" stroke-width="2" opacity="0.32"/></pattern>
+  <g id="crystal"><circle r="24" fill="url(#glow)"/><path d="M0 -13 9 0 0 13 -9 0Z" fill="#f7cc77" stroke="#ffe4aa" stroke-width="1.2"/><path d="M0 -10 0 9 -6 0Z" fill="#fff2c2"/><path d="M0 10 6 0 0 3Z" fill="#d68e50"/></g>
+  <g id="double"><use href="#crystal" x="-7" y="4"/><use href="#crystal" x="7" y="-5"/></g>
+  <g id="ship"><ellipse cy="15" rx="17" ry="24" fill="url(#ion)"/><path d="M-7 12 -3 28 0 15 3 28 7 12" fill="#81efdb"/><path d="M0 -23 10 -7 25 11 19 15 7 10 4 16 -5 16 -8 9 -21 15 -25 11 -10 -7Z" fill="#dbe3d5" stroke="#12253b" stroke-width="2" stroke-linejoin="round"/><path d="M0 -20 0 11 -7 9 -19 12 -8 0Z" fill="#779ca7"/><path d="M0 -16 5 -1 0 5 -5 -1Z" fill="#70e5de" stroke="#254d63" stroke-width="1.7"/><path d="M-20 10 -12 5 M20 10 12 5" fill="none" stroke="#f7ce85" stroke-width="2"/></g>
+  <g id="dock"><ellipse cy="12" rx="61" ry="18" fill="#0b1b28" opacity="0.65"/><path d="M-58 14 -44 -1 -28 -1 -16 11 16 11 28 -1 44 -1 58 14 45 22 25 23 10 30 -10 30 -25 23 -45 22Z" fill="#395665" stroke="#71909a" stroke-width="1.6"/><path d="M-50 15 -40 6 -27 6 M50 15 40 6 27 6" fill="none" stroke="#83c7bf" stroke-width="3"/><circle cy="-1" r="32" fill="#80e4d2" fill-opacity="0.05" stroke="#a0e3cf" stroke-width="1.8" stroke-dasharray="12 6"/><path d="m-8 -13 8 6 8 -6 m-16 8 8 6 8 -6" fill="none" stroke="#abead8" stroke-width="2.3"/></g>
+  <g id="ferry"><path d="M-32 4 -14 1 -6 -7 11 -6 18 -1 30 0 40 4 30 8 -25 8Z" fill="#91a9a9" stroke="#2b3c4f" stroke-width="1.5"/><path d="M-4 -4 3 -4 3 -1 -5 -1Z M6 -4 12 -3 14 -1 6 -1Z" fill="#ffdaa0"/><path d="M-27 5 27 5" stroke="#47677b" stroke-width="1.4"/></g>
+  <clipPath id="inside"><rect width="480" height="320" rx="13"/></clipPath>
+<g id="lamp"><circle r="17" fill="#153837" stroke="#97dfc7" stroke-width="1.8"/><path d="m-10 12 5-9 4-2v-9h6v11l7 9z" fill="#81ab9f" stroke="#304c4c" stroke-width="1.2"/><circle cx="2" cy="-10" r="3.7" fill="#ffe2a5"/><path d="M-8 -13q10-9 21 0" fill="none" stroke="#edce83" stroke-width="1.6"/></g>
+<g id="relay"><circle r="24" fill="#14383a" stroke="#9ee7d3" stroke-width="1.8" stroke-dasharray="5 3"/><path d="M-13 -6q13-12 26 0 M-8 -2q8-7 16 0" fill="none" stroke="#b5f6df" stroke-width="2" stroke-linecap="round"/><rect x="-10" y="5" width="7" height="6" rx="1" fill="none" stroke="#f9da99" stroke-width="1.5"/><rect x="3" y="5" width="7" height="6" rx="1" fill="none" stroke="#f9da99" stroke-width="1.5"/></g>
+<g id="tender"><path d="m-19 3 7-5 6-1 3-5 7 1 5 6 13 3-9 6h-26z" fill="#b68367" stroke="#263948" stroke-width="1.8"/><path d="M-8 2H9" stroke="#a9f1d7" stroke-width="2.4"/><circle cx="3" cy="-5" r="2.2" fill="#fbe8b6"/></g>
+<g id="wreck"><path d="M-24 10 -10 8 -5-10 2-8 4 4 22 9 13 14 -18 15Z" fill="#5b777a" stroke="#a7bbb5" stroke-width="1.5"/><path d="m-4-8 4-14 6 1 -3 14" fill="#9ab0a6"/><circle cx="4" cy="-22" r="3" fill="#ffd992"/></g>
+<pattern id="electric-grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".85" fill="#948985" opacity=".24"/></pattern><pattern id="paper-grid" width="13" height="13" patternUnits="userSpaceOnUse"><path d="M13 0H0V13" stroke="#a9a18d" opacity=".16" stroke-width=".8" fill="none"/></pattern></defs>
+<rect width="1320" height="620" fill="url(#paper)"/><text x="42" y="40" font-size="14" fill="#9ed2c7" letter-spacing="3" font-weight="700">STARPORT  /  GAME LIBRARY</text><text x="1278" y="40" text-anchor="end" font-size="14" fill="#afc2c1">内容设计分镜   /   非实机画面</text>
+<text x="40" y="101" font-size="43" fill="#f1efe0" font-weight="700">一个星港，三种完全不同的玩法</text><text x="43" y="137" font-size="17" fill="#adbfbd">题材共享，操作不共享。玩家分别坐在引航船、配电台和邮运调度桌前。</text><path d="M41 160H1279" stroke="#42565c"/>
+<g transform="translate(40 180)"><rect width="400" height="383" rx="14" fill="#162737" stroke="#455962"/><text x="16" y="27" font-size="12" font-weight="700" fill="#92dfcf" letter-spacing="1.5">01   /   PILOT</text><text x="15" y="61" font-size="26" font-weight="700" fill="#f2f1df">星港拾光</text><text x="381" y="59" text-anchor="end" font-size="13" fill="#c6cebd">最后一盏灯  ·  夜航冒险</text><svg x="12" y="77" width="376" height="249" viewBox="0 0 480 320">
+<g clip-path="url(#inside)">
+<rect width="480" height="320" fill="url(#sky)"/>
+<path d="M8 17h6 M11 14v6" fill="none" stroke="#d8d5bd" stroke-width="0.9" opacity="0.18"/>
+<circle cx="148" cy="76" r="1.02" fill="#c0d4df" opacity="0.51"/>
+<circle cx="285" cy="135" r="1.24" fill="#c0d4df" opacity="0.37"/>
+<circle cx="422" cy="194" r="0.80" fill="#c0d4df" opacity="0.23"/>
+<circle cx="79" cy="253" r="1.02" fill="#c0d4df" opacity="0.56"/>
+<circle cx="216" cy="45" r="1.24" fill="#c0d4df" opacity="0.41"/>
+<circle cx="353" cy="104" r="0.80" fill="#c0d4df" opacity="0.27"/>
+<circle cx="10" cy="163" r="1.02" fill="#c0d4df" opacity="0.60"/>
+<circle cx="147" cy="222" r="1.24" fill="#c0d4df" opacity="0.46"/>
+<circle cx="284" cy="14" r="0.80" fill="#c0d4df" opacity="0.32"/>
+<circle cx="421" cy="73" r="1.02" fill="#c0d4df" opacity="0.18"/>
+<circle cx="78" cy="132" r="1.24" fill="#c0d4df" opacity="0.51"/>
+<path d="M212 191h6 M215 188v6" fill="none" stroke="#d8d5bd" stroke-width="0.9" opacity="0.37"/>
+<circle cx="352" cy="250" r="1.02" fill="#c0d4df" opacity="0.23"/>
+<circle cx="9" cy="42" r="1.24" fill="#c0d4df" opacity="0.56"/>
+<circle cx="146" cy="101" r="0.80" fill="#c0d4df" opacity="0.41"/>
+<circle cx="283" cy="160" r="1.02" fill="#c0d4df" opacity="0.27"/>
+<circle cx="420" cy="219" r="1.24" fill="#c0d4df" opacity="0.60"/>
+<circle cx="77" cy="11" r="0.80" fill="#c0d4df" opacity="0.46"/>
+<circle cx="214" cy="70" r="1.02" fill="#c0d4df" opacity="0.32"/>
+<circle cx="351" cy="129" r="1.24" fill="#c0d4df" opacity="0.18"/>
+<circle cx="8" cy="188" r="0.80" fill="#c0d4df" opacity="0.51"/>
+<circle cx="145" cy="247" r="1.02" fill="#c0d4df" opacity="0.37"/>
+<circle cx="282" cy="39" r="1.24" fill="#c0d4df" opacity="0.23"/>
+<path d="M416 98h6 M419 95v6" fill="none" stroke="#d8d5bd" stroke-width="0.9" opacity="0.56"/>
+<circle cx="76" cy="157" r="1.02" fill="#c0d4df" opacity="0.41"/>
+<circle cx="213" cy="216" r="1.24" fill="#c0d4df" opacity="0.27"/>
+<circle cx="350" cy="8" r="0.80" fill="#c0d4df" opacity="0.60"/>
+<circle cx="7" cy="67" r="1.02" fill="#c0d4df" opacity="0.46"/>
+<circle cx="144" cy="126" r="1.24" fill="#c0d4df" opacity="0.32"/>
+<circle cx="281" cy="185" r="0.80" fill="#c0d4df" opacity="0.18"/>
+<circle cx="418" cy="244" r="1.02" fill="#c0d4df" opacity="0.51"/>
+<circle cx="75" cy="36" r="1.24" fill="#c0d4df" opacity="0.37"/>
+<circle cx="212" cy="95" r="0.80" fill="#c0d4df" opacity="0.23"/>
+<circle cx="349" cy="154" r="1.02" fill="#c0d4df" opacity="0.56"/>
+<circle cx="6" cy="213" r="1.24" fill="#c0d4df" opacity="0.41"/>
+<path d="M140 5h6 M143 2v6" fill="none" stroke="#d8d5bd" stroke-width="0.9" opacity="0.27"/>
+<circle cx="280" cy="64" r="1.02" fill="#c0d4df" opacity="0.60"/>
+<circle cx="417" cy="123" r="1.24" fill="#c0d4df" opacity="0.46"/>
+<circle cx="74" cy="182" r="0.80" fill="#c0d4df" opacity="0.32"/>
+<circle cx="211" cy="241" r="1.02" fill="#c0d4df" opacity="0.18"/>
+<circle cx="348" cy="33" r="1.24" fill="#c0d4df" opacity="0.51"/>
+<circle cx="5" cy="92" r="0.80" fill="#c0d4df" opacity="0.37"/>
+<circle cx="142" cy="151" r="1.02" fill="#c0d4df" opacity="0.23"/>
+<circle cx="279" cy="210" r="1.24" fill="#c0d4df" opacity="0.56"/>
+<circle cx="416" cy="2" r="0.80" fill="#c0d4df" opacity="0.41"/>
+<circle cx="73" cy="61" r="1.02" fill="#c0d4df" opacity="0.27"/>
+<circle cx="210" cy="120" r="1.24" fill="#c0d4df" opacity="0.60"/>
+<path d="M344 179h6 M347 176v6" fill="none" stroke="#d8d5bd" stroke-width="0.9" opacity="0.46"/>
+<circle cx="4" cy="238" r="1.02" fill="#c0d4df" opacity="0.32"/>
+<circle cx="141" cy="30" r="1.24" fill="#c0d4df" opacity="0.18"/>
+<circle cx="278" cy="89" r="0.80" fill="#c0d4df" opacity="0.51"/>
+<circle cx="415" cy="148" r="1.02" fill="#c0d4df" opacity="0.37"/>
+<circle cx="72" cy="207" r="1.24" fill="#c0d4df" opacity="0.23"/>
+<path d="M-50 260Q156 48 526 64 M-54 269Q150 57 515 68" fill="none" stroke="#719397" opacity="0.24" stroke-width="1"/><path d="M160 42V244 M320 42V244" fill="none" stroke="#8ca7b4" opacity="0.24" stroke-width="1" stroke-dasharray="3 9"/>
+<path d="M0 318V256l22 -9 19 4 24 -12 15 2 14 13 20 3 12 17 22 3 19 21 26 5 17 17z M480 320v-72l-18 -9 -18 8 -20 -6 -22 15 -14 1 -20 23 -19 3 -17 18 -19 8 -11 14z" fill="#112230" stroke="#314653" stroke-width="2"/>
+<rect x="16" y="262" width="6" height="3" rx="1" fill="#4c6975"/>
+<rect x="31" y="253" width="6" height="3" rx="1" fill="#4c6975"/>
+<rect x="75" y="250" width="6" height="3" rx="1" fill="#4c6975"/>
+<rect x="112" y="275" width="6" height="3" rx="1" fill="#4c6975"/>
+<rect x="378" y="273" width="6" height="3" rx="1" fill="#4c6975"/>
+<rect x="413" y="249" width="6" height="3" rx="1" fill="#4c6975"/>
+<rect x="453" y="249" width="6" height="3" rx="1" fill="#4c6975"/>
+<rect x="464" y="255" width="6" height="3" rx="1" fill="#4c6975"/>
+<path d="M320 35V218" fill="none" stroke="#da9682" opacity=".32" stroke-dasharray="3 14"/><text x="399" y="46" text-anchor="middle" font-size="14" fill="#bda59d">右轨放电已过</text>
+<use href="#ferry" transform="translate(141 50) scale(.68)" opacity="0.51"/>
+<use href="#dock" transform="translate(240 278)"/>
+<rect x="220" y="299" width="10" height="4" rx="1.4" fill="#fcda93"/>
+<rect x="234" y="299" width="10" height="4" rx="1.4" fill="#fcda93"/>
+<rect x="248" y="299" width="10" height="4" rx="1.4" fill="#334955"/>
+<path d="M352 149Q230 142 112 199" fill="none" stroke="#b0e8df" stroke-width="2.8" stroke-dasharray="6 6"/><path d="M355 156Q306 191 245 248" fill="none" stroke="#f2cc7f" stroke-width="2.8" stroke-dasharray="9 5"/>
+<use href="#relay" transform="translate(104 202)"/><use href="#tender" transform="translate(71 217) rotate(-8) scale(.62)"/>
+<use href="#ship" transform="translate(355 145) rotate(-52) scale(.83)"/>
+<g font-size="16" font-weight="650" text-anchor="middle"><text x="105" y="161" fill="#b9f0e6">西标 · 需 2 格</text><text x="262" y="239" fill="#ffdf9b">港灯 · 差 2 格</text></g>
+<rect x="1" y="1" width="478" height="318" rx="12" fill="none" stroke="#526873" opacity="0.68" stroke-width="1.5"/></g>
+</svg><text x="16" y="349" font-size="16" fill="#d7f1de" font-weight="600">探灯 / 分货 / 引航</text><text x="16" y="373" font-size="14" fill="#bfcece">两格灯芯，是送进港，还是救那艘小艇？</text></g>
+<g transform="translate(460 180)"><rect width="400" height="383" rx="14" fill="#162737" stroke="#455962"/><text x="16" y="27" font-size="12" font-weight="700" fill="#ecb476" letter-spacing="1.5">02   /   ROUTE POWER</text><text x="15" y="61" font-size="26" font-weight="700" fill="#f2f1df">磁暴回廊</text><text x="381" y="59" text-anchor="end" font-size="13" fill="#c6cebd">零点复电  ·  线路解谜</text><svg x="12" y="77" width="376" height="249" viewBox="0 0 480 320"><rect width="480" height="320" rx="13" fill="#192331"/>
+<rect width="480" height="320" rx="13" fill="url(#electric-grid)"/><rect x="10" y="10" width="460" height="300" rx="8" fill="none" stroke="#4a5362"/>
+<text x="24" y="36" fill="#d1c6aa" font-size="16" font-weight="650">第 04 / 07 拍</text><text x="162" y="35" font-size="13" fill="#cbbda4">来电预报</text>
+<g font-size="15" text-anchor="middle" font-weight="700"><g transform="translate(238 25)"><rect x="-16" y="-11" width="32" height="23" rx="4" fill="#ab674f"/><text y="6" fill="#fff0cf">!</text></g><g transform="translate(277 25)"><rect x="-16" y="-11" width="32" height="23" rx="4" fill="#2f5556"/><text y="6" fill="#b6f0da">+</text></g><g transform="translate(316 25)"><rect x="-16" y="-11" width="32" height="23" rx="4" fill="#604345"/><text y="6" fill="#ffbaa3">!</text></g></g>
+<text x="452" y="35" text-anchor="end" fill="#a9bac6" font-size="13">保险 × 1</text>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M48 150H124 L188 88 H330 M124 150 L194 190H240 L289 157H331 M240 190L284 239H330" stroke="#515e6c" stroke-width="9"/>
+<path d="M48 150H124L194 190H240L284 239H330" stroke="#e8a26c" stroke-width="6"/><path d="M49 150h14l5-7 5 14 6-14 6 7h13" stroke="#fff2bc" stroke-width="2.5"/></g>
+<g fill="#22303d" stroke="#e0b382" stroke-width="3"><circle cx="124" cy="150" r="15"/><circle cx="240" cy="190" r="15"/></g><path d="m117 146 16 9 m100 29 13 12" stroke="#ffcf8b" stroke-width="4" stroke-linecap="round"/>
+<g font-size="15" font-weight="670" fill="#ddd7c8"><text x="108" y="119">岔 A</text><text x="218" y="160">岔 B</text><text x="27" y="180">主线</text></g>
+<g transform="translate(331 64)"><rect width="120" height="46" rx="6" fill="#233743" stroke="#657878"/><text x="11" y="20" font-size="15" fill="#d9e8db">诊疗舱</text><path d="M11 31h17m6 0h17" stroke="#8de0bc" stroke-width="5"/></g>
+<g transform="translate(331 134)"><rect width="120" height="46" rx="6" fill="#233743" stroke="#657878"/><text x="11" y="20" font-size="15" fill="#d9e8db">泵站</text><path d="M11 31h17" stroke="#8de0bc" stroke-width="5"/><path d="M34 31h17" stroke="#536970" stroke-width="5"/></g>
+<g transform="translate(331 217)"><rect width="120" height="42" rx="6" fill="#514338" stroke="#ce9d66"/><text x="10" y="25" font-size="15" fill="#ffdeb0">接地井</text><path d="M85 10v11m-8 0h16m-12 4h8m-6 4h4" fill="none" stroke="#ffd38e" stroke-width="2"/></g>
+<rect x="24" y="275" width="432" height="25" rx="5" fill="#283341"/><text x="37" y="293" fill="#f4d6aa" font-size="15">已扳 B · 这一拍的浪涌将流入地井</text></svg><text x="16" y="349" font-size="16" fill="#f2d6ae" font-weight="600">看两拍 / 扳一个岔 / 送电</text><text x="16" y="373" font-size="14" fill="#bfcece">留着保险，还是现在就把这股浪涌接地？</text></g>
+<g transform="translate(880 180)"><rect width="400" height="383" rx="14" fill="#162737" stroke="#455962"/><text x="16" y="27" font-size="12" font-weight="700" fill="#bdd1ab" letter-spacing="1.5">03   /   DISPATCH</text><text x="15" y="61" font-size="26" font-weight="700" fill="#f2f1df">星环快递</text><text x="381" y="59" text-anchor="end" font-size="13" fill="#c6cebd">末班分拣局  ·  物流排班</text><svg x="12" y="77" width="376" height="249" viewBox="0 0 480 320"><rect width="480" height="320" rx="13" fill="#ede4c9"/><rect width="480" height="320" rx="13" fill="url(#paper-grid)"/>
+<rect x="10" y="10" width="460" height="300" rx="7" fill="none" stroke="#9c967e"/><path d="M24 49H456M24 218H456" stroke="#afa58c"/>
+<text x="24" y="35" fill="#435e62" font-size="19" font-weight="750">星环邮运 · 末班调度</text><text x="456" y="35" text-anchor="end" fill="#886341" font-size="14">行车单 / 03</text>
+<g stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M57 100L143 178 224 100" stroke="#75877d" stroke-width="9"/><path d="M57 100L143 178 224 100" stroke="#d6d3b4" stroke-width="4" stroke-dasharray="6 7"/><path d="M57 100H224" stroke="#ad775e" stroke-width="3" stroke-dasharray="6 6"/></g>
+<rect x="113" y="65" width="62" height="20" rx="3" fill="#dcb79c"/><text x="144" y="80" text-anchor="middle" font-size="13" font-weight="650" fill="#7b4236">第 4 拍封线</text><path d="M135 93l14 14m0-14-14 14" stroke="#aa553f" stroke-width="4" stroke-linecap="round"/>
+<g stroke="#e8e1c7" stroke-width="3"><circle cx="57" cy="100" r="11" fill="#4c716f"/><circle cx="224" cy="100" r="11" fill="#bd7355"/><rect x="131" y="166" width="24" height="24" rx="4" fill="#405d63"/></g><g fill="#40595a" font-size="15" text-anchor="middle" font-weight="700"><text x="56" y="130">西站</text><text x="224" y="130">东站</text><text x="143" y="207">总站</text></g>
+<rect x="258" y="63" width="196" height="139" rx="4" fill="#faf3df" stroke="#b9ad92"/><text x="271" y="86" font-size="16" font-weight="700" fill="#40595a">当前货舱</text><path d="M269 98h173" stroke="#bdb093" stroke-dasharray="3 4"/>
+<rect x="272" y="109" width="77" height="39" rx="3" fill="#d7e3cf" stroke="#82a28b"/><path d="M278 120l10 7 10-7m-20 0h20v12h-20z" fill="none" stroke="#507266"/><text x="304" y="136" font-size="13" fill="#456a60">西站</text>
+<rect x="357" y="109" width="83" height="39" rx="3" fill="none" stroke="#b5ad98" stroke-dasharray="4 4"/><text x="399" y="134" text-anchor="middle" font-size="13" fill="#736e61">空货位</text><text x="271" y="180" font-size="13" fill="#805e48">签收章：药箱 ✓　零件 ✓</text>
+<text x="24" y="240" fill="#49605e" font-size="14" font-weight="700">计划班次</text><g font-size="16" font-weight="650" text-anchor="middle"><g transform="translate(25 250)"><rect width="75" height="34" rx="4" fill="#d7d4b9" stroke="#9b9c85"/><text x="37.5" y="23" fill="#455c57">1 · 西</text></g><g transform="translate(111 250)"><rect width="75" height="34" rx="4" fill="#d7d4b9" stroke="#9b9c85"/><text x="37.5" y="23" fill="#455c57">2 · 总</text></g><g transform="translate(197 250)"><rect width="75" height="34" rx="4" fill="#d7d4b9" stroke="#9b9c85"/><text x="37.5" y="23" fill="#455c57">3 · 东</text></g><g transform="translate(283 250)"><rect width="75" height="34" rx="4" fill="#405e64" stroke="#9b9c85"/><text x="37.5" y="23" fill="#fff0cc">4 · 总</text></g><g transform="translate(369 250)"><rect width="75" height="34" rx="4" fill="#d7d4b9" stroke="#9b9c85"/><text x="37.5" y="23" fill="#455c57">5 · 西</text></g></g><text x="455" y="302" text-anchor="end" fill="#7f6d58" font-size="13">绕总站，不穿过已封闭的线</text></svg><text x="16" y="349" font-size="16" fill="#e5e8c8" font-weight="600">装货 / 排班 / 看邮戳</text><text x="16" y="373" font-size="14" fill="#bfcece">西站先关窗；这班直走，还是绕回总站？</text></g>
+<text x="42" y="598" font-size="14" fill="#acbfbc">设计验收：每款都有递进、失败反馈和重玩理由；三款都须从普通创作流程交付。</text><text x="1278" y="598" text-anchor="end" font-size="13" fill="#a9b9bc">星港游戏工坊    /    CONTENT STUDY</text></svg>

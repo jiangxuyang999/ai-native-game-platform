@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="626" viewBox="0 0 1200 626" role="img" aria-labelledby="heading desc" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
 <title id="heading">星港拾光：最后一盏灯 · 玩法设计分镜</title>
-<desc id="desc">非游戏实机画面。三幅状态分别是首次拾取并找到港口、考虑返港或冒险捞双芯、真实交付后点亮灯塔并迎回渡船。</desc>
+<desc id="desc">非实机截图。同一局的三幕：扫描辨认雾中灯号；把货舱最后两格给港灯或救生艇；飞到渡船前方点亮灯门，小满获救可帮守西线。</desc>
 <defs>
   <linearGradient id="paper" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#111f2c"/><stop offset="0.55" stop-color="#0b1724"/><stop offset="1" stop-color="#132537"/></linearGradient>
   <linearGradient id="sky" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#172942"/><stop offset="0.45" stop-color="#102238"/><stop offset="1" stop-color="#122e3c"/></linearGradient>
@@ -15,17 +15,21 @@
   <g id="dock"><ellipse cy="12" rx="61" ry="18" fill="#0b1b28" opacity="0.65"/><path d="M-58 14 -44 -1 -28 -1 -16 11 16 11 28 -1 44 -1 58 14 45 22 25 23 10 30 -10 30 -25 23 -45 22Z" fill="#395665" stroke="#71909a" stroke-width="1.6"/><path d="M-50 15 -40 6 -27 6 M50 15 40 6 27 6" fill="none" stroke="#83c7bf" stroke-width="3"/><circle cy="-1" r="32" fill="#80e4d2" fill-opacity="0.05" stroke="#a0e3cf" stroke-width="1.8" stroke-dasharray="12 6"/><path d="m-8 -13 8 6 8 -6 m-16 8 8 6 8 -6" fill="none" stroke="#abead8" stroke-width="2.3"/></g>
   <g id="ferry"><path d="M-32 4 -14 1 -6 -7 11 -6 18 -1 30 0 40 4 30 8 -25 8Z" fill="#91a9a9" stroke="#2b3c4f" stroke-width="1.5"/><path d="M-4 -4 3 -4 3 -1 -5 -1Z M6 -4 12 -3 14 -1 6 -1Z" fill="#ffdaa0"/><path d="M-27 5 27 5" stroke="#47677b" stroke-width="1.4"/></g>
   <clipPath id="inside"><rect width="480" height="320" rx="13"/></clipPath>
+<g id="lamp"><circle r="17" fill="#153837" stroke="#97dfc7" stroke-width="1.8"/><path d="m-10 12 5-9 4-2v-9h6v11l7 9z" fill="#81ab9f" stroke="#304c4c" stroke-width="1.2"/><circle cx="2" cy="-10" r="3.7" fill="#ffe2a5"/><path d="M-8 -13q10-9 21 0" fill="none" stroke="#edce83" stroke-width="1.6"/></g>
+<g id="relay"><circle r="24" fill="#14383a" stroke="#9ee7d3" stroke-width="1.8" stroke-dasharray="5 3"/><path d="M-13 -6q13-12 26 0 M-8 -2q8-7 16 0" fill="none" stroke="#b5f6df" stroke-width="2" stroke-linecap="round"/><rect x="-10" y="5" width="7" height="6" rx="1" fill="none" stroke="#f9da99" stroke-width="1.5"/><rect x="3" y="5" width="7" height="6" rx="1" fill="none" stroke="#f9da99" stroke-width="1.5"/></g>
+<g id="tender"><path d="m-19 3 7-5 6-1 3-5 7 1 5 6 13 3-9 6h-26z" fill="#b68367" stroke="#263948" stroke-width="1.8"/><path d="M-8 2H9" stroke="#a9f1d7" stroke-width="2.4"/><circle cx="3" cy="-5" r="2.2" fill="#fbe8b6"/></g>
+<g id="wreck"><path d="M-24 10 -10 8 -5-10 2-8 4 4 22 9 13 14 -18 15Z" fill="#5b777a" stroke="#a7bbb5" stroke-width="1.5"/><path d="m-4-8 4-14 6 1 -3 14" fill="#9ab0a6"/><circle cx="4" cy="-22" r="3" fill="#ffd992"/></g>
 </defs>
 <rect width="1200" height="626" fill="url(#paper)"/><path d="M42 143H1158 M42 553H1158" fill="none" stroke="#3b535d" opacity="0.74"/>
 <text x="42" y="36" fill="#9dd6c7" font-size="13" font-weight="700" text-anchor="start" letter-spacing="0">S T A R P O R T   /   N I G H T   S H I F T</text>
-<text x="1158" y="36" fill="#b7c6c6" font-size="14" font-weight="500" text-anchor="end" letter-spacing="0">玩法设计分镜   /   非实机画面</text>
+<text x="1158" y="36" fill="#b7c6c6" font-size="14" font-weight="500" text-anchor="end" letter-spacing="0">三幕玩法分镜   /   非实机画面</text>
 <text x="40" y="92" fill="#f2f2de" font-size="45" font-weight="700" text-anchor="start" letter-spacing="0">星港拾光：最后一盏灯</text>
-<text x="44" y="124" fill="#b8c8c9" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">停电后的末班渡船正在港外等待。拾到的是货舱里的光，送回港的才是航标。</text>
-<text x="1158" y="91" fill="#ddbb82" font-size="13" font-weight="700" text-anchor="end" letter-spacing="1.1">FLIGHT STUDY   /   01</text>
-<text x="1158" y="119" fill="#b6c5c5" font-size="15" font-weight="400" text-anchor="end" letter-spacing="0">45 秒   ·   单人方向键</text>
+<text x="44" y="124" fill="#b8c8c9" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">从雾中收到第一声回信，到末班船真的靠岸。你给出去的两格灯芯，会改变回家的路。</text>
+<text x="1158" y="91" fill="#ddbb82" font-size="13" font-weight="700" text-anchor="end" letter-spacing="1.1">VOYAGE DESIGN   /   03 ACTS</text>
+<text x="1158" y="119" fill="#b6c5c5" font-size="15" font-weight="400" text-anchor="end" letter-spacing="0">完整航次   ·   方向键 + 空格</text>
 <rect x="42" y="160" width="352" height="376" rx="16" fill="#152534" stroke="#3b525e"/>
-<text x="58" y="183" fill="#a9d0c4" font-size="11" font-weight="700" text-anchor="start" letter-spacing="1.2">01   /   FIRST FLIGHT</text>
-<text x="58" y="214" fill="#ecf0e6" font-size="23" font-weight="650" text-anchor="start" letter-spacing="0">学会把光送回港</text>
+<text x="58" y="183" fill="#a9d0c4" font-size="11" font-weight="700" text-anchor="start" letter-spacing="1.2">ACT 01   /   RADIO FOG</text>
+<text x="58" y="214" fill="#ecf0e6" font-size="23" font-weight="650" text-anchor="start" letter-spacing="0">雾里有人回信</text>
 <svg x="52" y="229" width="332" height="221.33" viewBox="0 0 480 320">
 <g clip-path="url(#inside)">
 <rect width="480" height="320" fill="url(#sky)"/>
@@ -93,22 +97,24 @@
 <rect x="413" y="249" width="6" height="3" rx="1" fill="#4c6975"/>
 <rect x="453" y="249" width="6" height="3" rx="1" fill="#4c6975"/>
 <rect x="464" y="255" width="6" height="3" rx="1" fill="#4c6975"/>
-<use href="#ferry" transform="translate(365 57) scale(.70)" opacity="0.54"/>
+<path d="M335 60Q355 55 389 60" stroke="#a8bac3" fill="none" opacity="0.14"/>
 <use href="#dock" transform="translate(240 278)"/>
 <rect x="220" y="299" width="10" height="4" rx="1.4" fill="#334955"/>
 <rect x="234" y="299" width="10" height="4" rx="1.4" fill="#334955"/>
 <rect x="248" y="299" width="10" height="4" rx="1.4" fill="#334955"/>
-<circle cx="240" cy="190" r="22" fill="none" stroke="#f4ce8b" opacity="0.53" stroke-dasharray="4 8"/>
-<path d="M239 222Q225 239 235 254" fill="none" stroke="#9ad9c9" stroke-width="2.6" stroke-dasharray="4 6"/><path d="m229 250 6 7 3 -10" fill="none" stroke="#bce9d7" stroke-width="2.2"/><use href="#ship" transform="translate(241 202) rotate(170) scale(.81)"/>
-<text x="251" y="250" fill="#b9e6d5" font-size="15" font-weight="600" text-anchor="start" letter-spacing="0">回港</text>
+<path d="M-10 94Q77 60 152 101T310 88 508 65 M-10 130Q66 91 154 129T297 108 510 100" fill="none" stroke="#9eb4c4" stroke-width="20" opacity=".07"/>
+<circle cx="158" cy="165" r="93" fill="#8df6dd" fill-opacity=".045" stroke="#8cdfcf" stroke-width="1.4"/><circle cx="158" cy="165" r="60" fill="none" stroke="#8cdfcf" opacity=".48" stroke-dasharray="5 5"/>
+<use href="#wreck" transform="translate(96 148)"/><use href="#lamp" transform="translate(226 78) scale(.64)" opacity=".53"/><use href="#wreck" transform="translate(386 146) scale(.8)" opacity=".39"/>
+<rect x="41" y="96" width="110" height="28" rx="14" fill="#132f39" stroke="#73c8b8"/><text x="96" y="116" text-anchor="middle" font-size="16" font-weight="650" fill="#c2f4dc">短 · 短 · 长</text>
+<use href="#ship" transform="translate(158 165) rotate(-62) scale(.83)"/><text x="386" y="181" text-anchor="middle" font-size="14" fill="#adb9be">信号未识别</text>
 <rect x="1" y="1" width="478" height="318" rx="12" fill="none" stroke="#526873" opacity="0.68" stroke-width="1.5"/></g>
 </svg>
-<text x="58" y="475" fill="#a9e1d0" font-size="16" font-weight="650" text-anchor="start" letter-spacing="0">港灯 0/6     ·     舱内 1/3</text>
-<text x="58" y="502" fill="#d5e0df" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">第一次拾取只亮货舱。</text>
-<text x="58" y="523" fill="#acbfc2" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">港圈亮起双箭头，告诉你下一步去哪。</text>
+<text x="58" y="475" fill="#a9e1d0" font-size="16" font-weight="650" text-anchor="start" letter-spacing="0">岸台呼号：短、短、长</text>
+<text x="58" y="502" fill="#d5e0df" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">打出探灯，读残桅的回信。</text>
+<text x="58" y="523" fill="#acbfc2" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">先扫到，再靠对位置；盲碰没有用。</text>
 <rect x="424" y="160" width="352" height="376" rx="16" fill="#152534" stroke="#3b525e"/>
-<text x="440" y="183" fill="#a9d0c4" font-size="11" font-weight="700" text-anchor="start" letter-spacing="1.2">02   /   RISK WINDOW</text>
-<text x="440" y="214" fill="#ecf0e6" font-size="23" font-weight="650" text-anchor="start" letter-spacing="0">返港，还是再抢一颗？</text>
+<text x="440" y="183" fill="#a9d0c4" font-size="11" font-weight="700" text-anchor="start" letter-spacing="1.2">ACT 02   /   TWO CELLS</text>
+<text x="440" y="214" fill="#ecf0e6" font-size="23" font-weight="650" text-anchor="start" letter-spacing="0">这两格，留给谁？</text>
 <svg x="434" y="229" width="332" height="221.33" viewBox="0 0 480 320">
 <g clip-path="url(#inside)">
 <rect width="480" height="320" fill="url(#sky)"/>
@@ -176,23 +182,24 @@
 <rect x="413" y="249" width="6" height="3" rx="1" fill="#4c6975"/>
 <rect x="453" y="249" width="6" height="3" rx="1" fill="#4c6975"/>
 <rect x="464" y="255" width="6" height="3" rx="1" fill="#4c6975"/>
-<rect x="320" y="0" width="160" height="320" fill="#c2706b" opacity="0.12"/><rect x="320" y="0" width="160" height="320" fill="url(#hazard)"/><path d="M320 8V312" stroke="#f1a78c" stroke-width="3" stroke-dasharray="11 7"/>
+<path d="M320 35V218" fill="none" stroke="#da9682" opacity=".32" stroke-dasharray="3 14"/><text x="399" y="46" text-anchor="middle" font-size="14" fill="#bda59d">右轨放电已过</text>
 <use href="#ferry" transform="translate(141 50) scale(.68)" opacity="0.51"/>
 <use href="#dock" transform="translate(240 278)"/>
 <rect x="220" y="299" width="10" height="4" rx="1.4" fill="#fcda93"/>
-<rect x="234" y="299" width="10" height="4" rx="1.4" fill="#334955"/>
+<rect x="234" y="299" width="10" height="4" rx="1.4" fill="#fcda93"/>
 <rect x="248" y="299" width="10" height="4" rx="1.4" fill="#334955"/>
-<use href="#double" transform="translate(400 108)"/><path d="M283 171Q334 131 384 116" fill="none" stroke="#f2ce82" stroke-width="2.3" stroke-dasharray="6 8"/><path d="M276 186Q241 207 238 244" fill="none" stroke="#8fdbc9" stroke-width="2.2" stroke-dasharray="4 7"/><use href="#ship" transform="translate(279 180) rotate(42) scale(.86)"/>
-<text x="402" y="143" fill="#fae2b0" font-size="16" font-weight="700" text-anchor="middle" letter-spacing="0">双芯 +2</text>
-<text x="400" y="37" fill="#ffd6b9" font-size="17" font-weight="600" text-anchor="middle" letter-spacing="0">右轨预警</text>
+<path d="M352 149Q230 142 112 199" fill="none" stroke="#b0e8df" stroke-width="2.8" stroke-dasharray="6 6"/><path d="M355 156Q306 191 245 248" fill="none" stroke="#f2cc7f" stroke-width="2.8" stroke-dasharray="9 5"/>
+<use href="#relay" transform="translate(104 202)"/><use href="#tender" transform="translate(71 217) rotate(-8) scale(.62)"/>
+<use href="#ship" transform="translate(355 145) rotate(-52) scale(.83)"/>
+<g font-size="16" font-weight="650" text-anchor="middle"><text x="105" y="161" fill="#b9f0e6">西标 · 需 2 格</text><text x="262" y="239" fill="#ffdf9b">港灯 · 差 2 格</text></g>
 <rect x="1" y="1" width="478" height="318" rx="12" fill="none" stroke="#526873" opacity="0.68" stroke-width="1.5"/></g>
 </svg>
-<text x="440" y="475" fill="#ecd09c" font-size="16" font-weight="650" text-anchor="start" letter-spacing="0">港灯 3/6     ·     舱内 1/3</text>
-<text x="440" y="502" fill="#d5e0df" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">返港能保住一格；闯右轨可多装两格。</text>
-<text x="440" y="523" fill="#acbfc2" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">预警变实线前，你还有撤出的时间。</text>
+<text x="440" y="475" fill="#ecd09c" font-size="16" font-weight="650" text-anchor="start" letter-spacing="0">港灯 4/6     ·     舱内 2/3</text>
+<text x="440" y="502" fill="#d5e0df" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">回港立刻点满；给西标，两格就没了。</text>
+<text x="440" y="523" fill="#acbfc2" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">雾里有人回了一句：「小满收到。」</text>
 <rect x="806" y="160" width="352" height="376" rx="16" fill="#152534" stroke="#3b525e"/>
-<text x="822" y="183" fill="#a9d0c4" font-size="11" font-weight="700" text-anchor="start" letter-spacing="1.2">03   /   HARBOR LIGHT</text>
-<text x="822" y="214" fill="#ecf0e6" font-size="23" font-weight="650" text-anchor="start" letter-spacing="0">港口因为你亮了</text>
+<text x="822" y="183" fill="#a9d0c4" font-size="11" font-weight="700" text-anchor="start" letter-spacing="1.2">ACT 03   /   PILOT THE FERRY</text>
+<text x="822" y="214" fill="#ecf0e6" font-size="23" font-weight="650" text-anchor="start" letter-spacing="0">我替你守西灯</text>
 <svg x="816" y="229" width="332" height="221.33" viewBox="0 0 480 320">
 <g clip-path="url(#inside)">
 <rect width="480" height="320" fill="url(#skyLit)"/>
@@ -260,19 +267,21 @@
 <rect x="413" y="249" width="6" height="3" rx="1" fill="#ffcb7b"/>
 <rect x="453" y="249" width="6" height="3" rx="1" fill="#ffcb7b"/>
 <rect x="464" y="255" width="6" height="3" rx="1" fill="#ffcb7b"/>
-<path d="M244 254 460 46 429 23Z" fill="url(#beam)"/><path d="M231 254 107 82 118 76Z" fill="url(#beam)" opacity="0.54"/><circle cx="240" cy="252" r="98" fill="url(#glow)"/><path d="M451 67Q358 110 286 187" stroke="#e7c890" fill="none" stroke-dasharray="5 7" opacity="0.38"/>
-<use href="#ferry" transform="translate(313 149) rotate(-18) scale(1.05)"/>
-<use href="#dock" transform="translate(240 278)"/>
-<rect x="220" y="299" width="10" height="4" rx="1.4" fill="#fcda93"/>
-<rect x="234" y="299" width="10" height="4" rx="1.4" fill="#fcda93"/>
-<rect x="248" y="299" width="10" height="4" rx="1.4" fill="#fcda93"/>
-<use href="#ship" transform="translate(241 274) rotate(-17) scale(.67)"/><path d="M204 253Q240 217 278 253 M191 245Q240 197 291 245" fill="none" stroke="#fed08c" opacity="0.72" stroke-width="1.9"/>
-<text x="245" y="203" fill="#ffe3a6" font-size="17" font-weight="700" text-anchor="middle" letter-spacing="0">航标重启</text>
+<path d="M241 258 417 63 435 55Z" fill="url(#beam)" opacity=".48"/><circle cx="240" cy="260" r="86" fill="url(#glow)"/>
+<path d="M240 48V100L354 92 426 165 388 238 240 278" fill="none" stroke="#b4c9cd" stroke-width="2" stroke-dasharray="3 8" opacity=".65"/>
+<path d="M240 48V100L146 135 112 202 240 278" fill="none" stroke="#89edcb" stroke-width="3.2" stroke-dasharray="9 5"/>
+<g fill="#253644" stroke="#9dadb3" stroke-width="2"><circle cx="354" cy="92" r="8"/><circle cx="426" cy="165" r="8"/><circle cx="388" cy="238" r="8"/></g>
+<use href="#lamp" transform="translate(146 135) scale(.72)"/><use href="#tender" transform="translate(169 135) rotate(7) scale(.60)"/>
+<circle cx="112" cy="202" r="32" fill="#89ebd1" fill-opacity=".10" stroke="#a1f6de" stroke-width="2" stroke-dasharray="8 5"/><circle cx="112" cy="202" r="40" fill="none" stroke="#8cdbc8" opacity=".42"/>
+<use href="#lamp" transform="translate(112 202) scale(.83)"/><use href="#ship" transform="translate(91 215) rotate(58) scale(.64)"/>
+<path d="M104 189q-15 15-27 32l18 10q14-17 25-35Z" fill="#7be8cf" fill-opacity=".14" stroke="#93eacd" opacity=".78" stroke-dasharray="4 4"/><use href="#ferry" transform="translate(123 177) rotate(111) scale(.95)"/><use href="#dock" transform="translate(240 278)"/>
+<g font-size="15" font-weight="650" fill="#d1efdd"><text x="77" y="109">小满守灯</text><text x="152" y="212">船首将至 · 发光</text></g>
+<text x="383" y="62" font-size="13" text-anchor="middle" fill="#a6b6bc">东路 · 三道门</text>
 <rect x="1" y="1" width="478" height="318" rx="12" fill="none" stroke="#526873" opacity="0.68" stroke-width="1.5"/></g>
 </svg>
-<text x="822" y="475" fill="#f6d591" font-size="16" font-weight="650" text-anchor="start" letter-spacing="0">港灯 6/6     ·     舱内 0/3</text>
-<text x="822" y="502" fill="#d5e0df" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">最后一趟卸货，航标穿过黑暗。</text>
-<text x="822" y="523" fill="#acbfc2" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">「白鹭号，看到灯了。」</text>
+<text x="822" y="475" fill="#f6d591" font-size="16" font-weight="650" text-anchor="start" letter-spacing="0">西航道已开     ·     引航灯就绪</text>
+<text x="822" y="502" fill="#d5e0df" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">小满接管首灯，你提前飞去第二道门。</text>
+<text x="822" y="523" fill="#acbfc2" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">你先到不算。白鹭号过门进港才算。</text>
 <text x="42" y="584" fill="#a4b8bd" font-size="14" font-weight="600" text-anchor="start" letter-spacing="0">识别码</text>
 <use href="#crystal" transform="translate(130 579) scale(.57)"/>
 <text x="147" y="584" fill="#e3ded0" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">普通芯 +1</text>
@@ -280,5 +289,6 @@
 <text x="294" y="584" fill="#e3ded0" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">双芯 +2</text>
 <rect x="397" y="570" width="24" height="17" rx="3" fill="#603e42"/><rect x="397" y="570" width="24" height="17" rx="3" fill="url(#hazard)"/>
 <text x="430" y="584" fill="#ddc7bf" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">提前预警</text>
-<text x="1157" y="584" fill="#a4b8bd" font-size="13" font-weight="500" text-anchor="end" letter-spacing="0">星港游戏工坊  /  玩法提案 01</text>
+<use href="#relay" transform="translate(594 579) scale(.51)"/><text x="616" y="584" fill="#d5e6d9" font-size="14">救援信标 −2</text>
+<text x="1157" y="584" fill="#a4b8bd" font-size="13" font-weight="500" text-anchor="end" letter-spacing="0">星港游戏工坊  /  完整航次设计稿</text>
 </svg>
