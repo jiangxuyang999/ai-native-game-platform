@@ -52,6 +52,7 @@ Windows 浏览器复验默认用已安装的 Edge；可设 `BROWSER_CHANNEL=chro
 | 看每层技术栈、选型理由和架构图 | [技术选型与架构决策](docs/architecture.md) |
 | 实现 API、任务状态和游戏产物 | [V1 接口与产物契约](docs/contracts.md) |
 | 选游戏类型、看长篇剧情与下一轮制作顺序（未上线） | [三款 2–3 小时战役设计](docs/longplay.md) · [三段可点的规则桌测](docs/longplay-table.html) · [上一轮短切片](docs/night-shift.md) |
+| 普通玩家只写几行，怎样做到与首页同档（设计，未实测） | [玩家创作流程](docs/longplay.md#creation) · [各类型可操作的画面](docs/longplay.md#perform) · [陌生创意同档验收](docs/longplay.md#parity) |
 | 把工作交给 Sol，有序推进两天 | [工作单、里程碑、可复制的首条指令](docs/sol-handoff.md) |
 | 对照必做、加分和扣分；验收、录视频、提交 | [评分对照、验收矩阵与提交清单](docs/acceptance.md) |
 | 看实际运行证据，而不是设计稿 | [M0 私有存储](docs/evidence/m0.md) · [M1 邮箱与 Play](docs/evidence/m1.md) · [M2 创作发布](docs/evidence/m2.md) · [M3 最终回归](docs/evidence/m3.md) |
