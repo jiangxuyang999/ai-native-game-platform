@@ -1,0 +1,52 @@
+{
+  "mode": "demo",
+  "scope": "automated browser, real local API/PostgreSQL/object storage, synthetic prompts",
+  "rpg": {
+    "privateReloadRoom": 2,
+    "ownerPublicStartsAt": 1,
+    "logoutStartsAt": 1,
+    "anonymousReloadRoom": 2,
+    "secondAccountStartsAt": 1,
+    "ownerProgressRetained": true,
+    "previewDenied": [
+      401,
+      404
+    ],
+    "downloadedOnResume": [
+      "cover.png",
+      "game.json",
+      "manifest.json"
+    ],
+    "blockedObjectCode": "OBJECT",
+    "damagedFallsBack": true,
+    "resetPersists": true
+  },
+  "defense": {
+    "boundary": {
+      "defensePhase": "setup",
+      "defenseWave": "2",
+      "defenseTowers": "2",
+      "defenseCredits": "3",
+      "defenseLeaks": "0/0",
+      "defenseShields": "1/1",
+      "defenseRelay": "0",
+      "score": "2",
+      "elapsedMs": "667"
+    },
+    "interruptedCombatReplaysFromWave": 2,
+    "loss": "hpZero",
+    "retryRestoredBeforeWave": true,
+    "wonAfterRebuild": true
+  },
+  "mystery": {
+    "confirmedCluesAfterReload": [
+      1,
+      3
+    ],
+    "drawer": true,
+    "row": 1,
+    "wrongClaim": "contradiction",
+    "correctClaim": "won",
+    "publicClues": 0
+  }
+}

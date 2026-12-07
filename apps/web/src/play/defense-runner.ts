@@ -1,5 +1,7 @@
+import { makeDefenseCheckpoint, restoreDefense } from '../../../../packages/runtime/src/stage/checkpoint.ts';
+import type { StageCheckpoint } from '../../../../packages/runtime/src/stage/checkpoint.ts';
 import { stageStep } from '../../../../packages/runtime/src/stage/adventure.ts';
-import { defenseEndX, defenseStats, defenseTowers, initialDefense, lanes, relayRange, relayX, stepDefense } from '../../../../packages/runtime/src/stage/defense.ts';
+import { defenseEndX, defenseStats, defenseTowers, lanes, relayRange, relayX, stepDefense } from '../../../../packages/runtime/src/stage/defense.ts';
 import type { DefenseAction, DefenseEvent, DefenseState, DefenseStats, Lane, TowerKind, WaveUnit } from '../../../../packages/runtime/src/stage/defense.ts';
 import { stageSize } from '../../../../packages/runtime/src/stage/spec.ts';
 import type { Defense, DefenseSpec } from '../../../../packages/runtime/src/stage/spec.ts';
@@ -150,10 +152,10 @@ function makePainter(ctx:CanvasRenderingContext2D,spec:DefenseSpec,bitmap:ImageB
 }
 
 export function startDefense(canvas:HTMLCanvasElement,ctx:CanvasRenderingContext2D,spec:DefenseSpec,bitmap:ImageBitmap|undefined,
-  report:(kind:'READY'|'STATE'|'END',stats:DefenseStats)=>void,fail:()=>void) {
+  checkpoint:StageCheckpoint|null,report:(kind:'READY'|'STATE'|'END',stats:DefenseStats,save?:StageCheckpoint)=>void,fail:()=>void) {
   canvas.width=stageSize.width;canvas.height=stageSize.height;
   canvas.setAttribute('aria-label','双轨塔防：方向键选槽，1 或 2 选塔，Enter 布置或撤回，空格开波，R 转接支援。可用触屏。');
-  let state=initialDefense(spec),raf=0,last=0,pending=0,seen=0,closed=false;
+  let state=restoreDefense(spec,checkpoint),raf=0,last=0,pending=0,seen=state.tick,closed=false;
   const actions:DefenseAction[]=[],draw=makePainter(ctx,spec,bitmap);
   const abort=new AbortController(),option={signal:abort.signal};
   function frame(now:number) {
@@ -166,7 +168,9 @@ export function startDefense(canvas:HTMLCanvasElement,ctx:CanvasRenderingContext
       draw(state);updateControls();
       if(state.result!=='playing'){ report('END',defenseStats(spec,state));return; }
       const working=actions.length>0||state.phase==='wave';
-      if(state.tick>seen&&(input||!working||state.tick-seen>=3)){seen=state.tick;report('STATE',defenseStats(spec,state));}
+      if(state.tick>seen&&(input||!working||state.tick-seen>=3)){
+        seen=state.tick;report('STATE',defenseStats(spec,state),makeDefenseCheckpoint(state)??undefined);
+      }
       if(working)raf=requestAnimationFrame(frame);
     } catch {fail();}
   }

@@ -26,7 +26,7 @@ export function initialAdventure(spec:AdventureSpec, part=0, tick=0):AdventureSt
   const room = spec.rooms[part]!;
   const hp=adventureLife(spec);
   return { type:'adventure', part, tick, age:0, hero:center(room.start),guide:center(room.guide), following:false,item:false,
-    life:hp,maxLife:hp,kills:0,result:'playing',reason:null,event:'start',eventUntil:100,clearTicks:0,strike:0,dash:0,invincible:0,
+    life:hp,maxLife:hp,kills:0,result:'playing',reason:null,event:'start',eventUntil:tick+100,clearTicks:0,strike:0,dash:0,invincible:0,
     foes:room.foes.map((f,i) => ({...center(f), kind:f.kind, life:f.kind==='charger'?2:3,cooldown:35+i*19,windup:0,rush:0,flash:0})), bolts:[] };
 }
 export function adventureStats(state:AdventureState):StageStats {

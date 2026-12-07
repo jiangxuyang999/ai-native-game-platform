@@ -1,9 +1,9 @@
 import { runnerScript, runnerScriptHash, runnerStyle, runnerStyleHash } from 'virtual:starport-runner';
 import { arena, gameStats, initialGameState } from '../../../../packages/runtime/src/index.ts';
-import { adventureStats, initialAdventure } from '../../../../packages/runtime/src/stage/adventure.ts';
-import { defenseStats, initialDefense } from '../../../../packages/runtime/src/stage/defense.ts';
-import { initialMystery, mysteryStats } from '../../../../packages/runtime/src/stage/mystery.ts';
-import { isDefense, isMystery, isStage } from '../../../../packages/runtime/src/stage/spec.ts';
+import { stageStep } from '../../../../packages/runtime/src/stage/adventure.ts';
+import { expectedStageStart, parseCheckpoint } from '../../../../packages/runtime/src/stage/checkpoint.ts';
+import type { StageCheckpoint } from '../../../../packages/runtime/src/stage/checkpoint.ts';
+import { isDefense, isStage } from '../../../../packages/runtime/src/stage/spec.ts';
 import type { PlayArtifact } from './load-artifact.ts';
 import { exact, runnerProtocol, validStats } from './runner-protocol.ts';
 import type { Init, PlayStats } from './runner-protocol.ts';
@@ -24,10 +24,20 @@ function frameDocument(parentOrigin: string): string {
     `tabindex="0" aria-label="游戏画布，方向键移动"></canvas><script>${runnerScript}</script></body></html>`;
 }
 
+function sameStats(a:unknown,b:unknown):boolean {
+  if(a===b)return true;
+  if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;
+  if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>sameStats(v,b[i]));
+  const values=b as Record<string,unknown>,keys=Object.keys(a);
+  return keys.length===Object.keys(values).length && keys.every(k=>Object.hasOwn(values,k)&&sameStats((a as Record<string,unknown>)[k],values[k]));
+}
+
 type Phase = 'frame' | 'binding' | 'init' | 'ready' | 'ended' | 'closed';
 export function mountRunner(container: HTMLElement, artifact: PlayArtifact, callbacks: {
   onReport: (kind: 'READY' | 'STATE' | 'END', stats: PlayStats) => void;
   onFailure: () => void;
+  initialCheckpoint:StageCheckpoint|null;
+  onCheckpoint: (save:StageCheckpoint)=>void;
 }): () => void {
   const frame = document.createElement('iframe');
   frame.title = '隔离游戏画布';
@@ -41,6 +51,7 @@ export function mountRunner(container: HTMLElement, artifact: PlayArtifact, call
   let phase: Phase = 'frame';
   let seq = -1;
   let elapsed = 0;
+  let lastChapter = 0;
   const timer = window.setTimeout(fail, 8_000);
 
   function destroy() {
@@ -82,7 +93,7 @@ export function mountRunner(container: HTMLElement, artifact: PlayArtifact, call
     try {
       // Keep our verified copy so restarting never reuses a detached buffer.
       const playerPng = artifact.playerPng?.slice(0) ?? null;
-      const message: Init = { kind: 'INIT', protocol: runnerProtocol, nonce, versionId: artifact.versionId, spec: artifact.spec, playerPng };
+      const message: Init = { kind: 'INIT', protocol: runnerProtocol, nonce, versionId: artifact.versionId, spec: artifact.spec, playerPng, checkpoint:callbacks.initialCheckpoint };
       port1.postMessage(message, playerPng === null ? [] : [playerPng]);
     } catch { fail(); }
   }
@@ -91,22 +102,34 @@ export function mountRunner(container: HTMLElement, artifact: PlayArtifact, call
     if (phase !== 'init' && phase !== 'ready') return;
     const data = event.data;
     if (exact(data, ['kind', 'protocol', 'nonce']) && data.kind === 'FAIL' && data.protocol === runnerProtocol && data.nonce === nonce) return fail();
-    if (event.ports.length || !exact(data, ['kind', 'protocol', 'nonce', 'versionId', 'seq', 'stats']) ||
+    const base=['kind','protocol','nonce','versionId','seq','stats'];
+    const hasSave=!!data&&typeof data==='object'&&Object.hasOwn(data,'checkpoint');
+    if (event.ports.length || !exact(data,hasSave?[...base,'checkpoint']:base) ||
         data.protocol !== runnerProtocol || data.nonce !== nonce || data.versionId !== artifact.versionId || data.seq !== seq + 1 ||
         !validStats(data.stats, artifact.spec) || data.stats.elapsedMs < elapsed) return fail();
-    const stats = data.stats;
+    const stats=data.stats,spec=artifact.spec;
+    let checkpoint:StageCheckpoint|undefined;
+    if(hasSave){
+      if(phase!=='ready'||data.kind!=='STATE'||!isStage(spec)||!('chapter' in stats))return fail();
+      checkpoint=parseCheckpoint(data.checkpoint,spec);
+      if(!checkpoint||checkpoint.part+1!==stats.chapter||Math.round(checkpoint.tick*stageStep)>stats.elapsedMs)return fail();
+      const checkpointElapsed=Math.round(checkpoint.tick*stageStep);
+      if(checkpoint.kind==='adventure'&&(stats.chapter!==lastChapter+1||stats.event!=='start'||stats.elapsedMs-checkpointElapsed>67))return fail();
+      if(checkpoint.kind==='defense') {
+        if(!isDefense(spec)||!('defense' in stats)||checkpointElapsed!==stats.elapsedMs)return fail();
+        const room=spec.rooms[checkpoint.part]!, {lane,bay}=checkpoint.selected;
+        if(checkpoint.wave+1!==stats.defense.wave||checkpoint.phase!==stats.defense.phase||checkpoint.credits!==stats.defense.credits||
+          checkpoint.score!==stats.score||checkpoint.relay!==stats.defense.relay||checkpoint.leaks.some((n,i)=>n!==stats.defense.leaks[i])||
+          checkpoint.towers.length!==stats.defense.towers||stats.x!==room.bays[lane][bay]||stats.y!==room.laneRows[lane])return fail();
+      }
+      if(checkpoint.kind==='mystery'&&(!('mystery' in stats)||checkpointElapsed!==stats.elapsedMs||checkpoint.place!==stats.mystery.place||
+          checkpoint.clockPinned!==stats.mystery.clockPinned||checkpoint.stampPinned!==stats.mystery.stampPinned||
+          checkpoint.drawerOpen!==stats.mystery.drawerOpen||checkpoint.journalPinned!==stats.mystery.journalPinned||
+          checkpoint.resolved!==(stats.mystery.phase==='resolved')))return fail();
+    }
     if (phase === 'init') {
-      const spec=artifact.spec;
-      const initial=isStage(spec) ? isDefense(spec) ? defenseStats(spec,initialDefense(spec))
-        : isMystery(spec) ? mysteryStats(initialMystery()) : adventureStats(initialAdventure(spec))
-        : gameStats(initialGameState(spec));
-      if ('defense' in initial && (!('defense' in stats) || stats.defense.towers!==0 || stats.defense.wave!==1 ||
-          stats.defense.phase!=='setup'||stats.defense.relay!==initial.defense.relay||stats.defense.eventLane!==null||
-          stats.defense.credits!==initial.defense.credits||stats.defense.leaks.some(n=>n!==0)||stats.event!=='ready')) return fail();
-      if ('mystery' in initial && (!('mystery' in stats)||stats.event!=='ready'||stats.mystery.place!=='clock'||stats.mystery.dial!==0||
-          stats.mystery.row!==0||stats.mystery.tagFlipped||stats.mystery.stampFlipped||stats.mystery.lastClaim!==null||stats.mystery.phase!=='search'))return fail();
-      if (data.kind !== 'READY' || stats.result !== 'playing' || stats.elapsedMs !== 0 || stats.score !== 0 ||
-          ('chapter' in stats && stats.chapter !== 1) || stats.hp !== initial.hp || stats.x !== initial.x || stats.y !== initial.y) return fail();
+      const initial=isStage(spec) ? expectedStageStart(spec,callbacks.initialCheckpoint) : gameStats(initialGameState(spec));
+      if(data.kind!=='READY'||!sameStats(stats,initial))return fail();
       phase = 'ready';
       clearTimeout(timer);
     } else {
@@ -115,6 +138,8 @@ export function mountRunner(container: HTMLElement, artifact: PlayArtifact, call
     }
     seq++;
     elapsed = stats.elapsedMs;
+    if('chapter' in stats)lastChapter=stats.chapter;
+    if(checkpoint)callbacks.onCheckpoint(checkpoint);
     callbacks.onReport(data.kind as 'READY' | 'STATE' | 'END', stats);
   }
 

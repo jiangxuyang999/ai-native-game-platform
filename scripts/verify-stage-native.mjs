@@ -79,7 +79,7 @@ try {
   server=await preview({root:join(root,'apps/web'),configFile:false,preview:{host:'127.0.0.1',port:webPort,strictPort:true,proxy:{'/api':{target:`http://127.0.0.1:${apiPort}`}}}});
   await waitHttp(`${web}/api/health`,[200]);
   await waitHttp(`http://127.0.0.1:${workerPort}/health`,[200]);
-  const suites={'rpg':'verify-stage.mjs','defense':'verify-defense.mjs','mystery':'verify-mystery.mjs'};
+  const suites={'rpg':'verify-stage.mjs','defense':'verify-defense.mjs','mystery':'verify-mystery.mjs','checkpoints':'verify-checkpoints.mjs'};
   const selected=process.env.STAGE_VERIFY_SUITE;
   assert.ok(!selected||selected==='showcase'||Object.hasOwn(suites,selected),'Unknown browser verification suite');
   if(selected==='showcase') {

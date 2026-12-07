@@ -37,7 +37,7 @@ export class PlayFailure extends Error {
 function fail(code: PlayErrorCode): never { throw new PlayFailure(code); }
 
 export type PlaySelection = { gameId: string; versionId?: never } | { versionId: string; gameId?: never };
-export type PlayArtifact = { gameId: string; versionId: string; spec: PlaySpec; cover: Blob; playerPng: ArrayBuffer | null };
+export type PlayArtifact = { gameId: string; versionId: string; manifestDigest:string; spec: PlaySpec; cover: Blob; playerPng: ArrayBuffer | null };
 type Ticket = PlayDescriptor & { expiresMs: number };
 
 function json(data: ArrayBuffer, error: PlayErrorCode): unknown {
@@ -210,7 +210,7 @@ async function materialize(ticket: Ticket, signal: AbortSignal): Promise<PlayArt
     if (image.id === spec.player.imageRef) playerPng = data;
   }
   if (!cover) fail('MANIFEST');
-  return { gameId: ticket.gameId, versionId: ticket.versionId, spec, cover, playerPng };
+  return { gameId: ticket.gameId, versionId: ticket.versionId, manifestDigest:ticket.manifest.sha256, spec, cover, playerPng };
 }
 
 export async function loadPlayArtifact(selected: PlaySelection, options: { objectOrigin?: string; signal: AbortSignal }): Promise<PlayArtifact> {

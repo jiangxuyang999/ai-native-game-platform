@@ -1,3 +1,5 @@
+import { parseCheckpoint } from '../../../../packages/runtime/src/stage/checkpoint.ts';
+import type { StageCheckpoint } from '../../../../packages/runtime/src/stage/checkpoint.ts';
 import { startStage } from './stage-runner.ts';
 import { startMystery } from './mystery-runner.ts';
 import { startDefense } from './defense-runner.ts';
@@ -110,7 +112,7 @@ function bind(event: MessageEvent<unknown>) {
     try {
       const input = event.data;
       if (!(canvas instanceof HTMLCanvasElement) || event.ports.length !== 0 ||
-          !exact(input, ['kind', 'protocol', 'nonce', 'versionId', 'spec', 'playerPng']) ||
+          !exact(input, ['kind', 'protocol', 'nonce', 'versionId', 'spec', 'playerPng', 'checkpoint']) ||
           input.kind !== 'INIT' || input.protocol !== runnerProtocol || input.nonce !== nonce ||
           typeof input.versionId !== 'string' || !publicId.test(input.versionId)) return fail();
       const versionId = input.versionId;
@@ -125,15 +127,18 @@ function bind(event: MessageEvent<unknown>) {
       if (!ctx) return fail();
 
       if (isStage(spec)) {
+        const checkpoint=input.checkpoint===null?null:parseCheckpoint(input.checkpoint,spec);
+        if(checkpoint===undefined)return fail();
         let next=0;
-        const stageReport=(kind:Report['kind'],stats:PlayStats)=>{
-          const report:Report={kind, protocol:runnerProtocol, nonce, versionId, seq:next++, stats};
+        const stageReport=(kind:Report['kind'],stats:PlayStats,save?:StageCheckpoint)=>{
+          const report:Report={kind,protocol:runnerProtocol,nonce,versionId,seq:next++,stats,...(save?{checkpoint:save}:{})};
           port.postMessage(report);
         };
-        stopStage=isDefense(spec) ? startDefense(canvas,ctx,spec,bitmap,stageReport,fail)
-          : isMystery(spec) ? startMystery(canvas,ctx,spec,bitmap,stageReport,fail) : startStage(canvas,ctx,spec,bitmap,stageReport,fail);
+        stopStage=isDefense(spec) ? startDefense(canvas,ctx,spec,bitmap,checkpoint,stageReport,fail)
+          : isMystery(spec) ? startMystery(canvas,ctx,spec,bitmap,checkpoint,stageReport,fail) : startStage(canvas,ctx,spec,bitmap,checkpoint,stageReport,fail);
         return;
       }
+      if(input.checkpoint!==null)return fail();
       const engine = createEngine(spec);
       let state = engine.initial();
       let seq = 0;

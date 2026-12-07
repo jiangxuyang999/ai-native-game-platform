@@ -4,6 +4,8 @@
 
 **S0 · RPG 首章增量（本地实测）。** 在原有街机之外，创作台默认「帮我选」，也可指定「俯视探索 RPG」。输入雪站背景和护送或独自送货，远端规则包决定实际能不能过门；零上传也可生成。见[实机画面和复验命令](docs/evidence/s0-stage.md)。也可选择「布塔守线」：双轨布置、启动波次、转接支援；只换优先保护哪条轨，可改变同一布阵的结算。见[塔防实机和触屏证据](docs/evidence/s1-defense.md)。也可选择「找线索破案」：翻查原件、调整拨盘、按批号对齐登记簿，错误结论会被证据反驳。见[调查实机](docs/evidence/s2-mystery.md)。三种新增类型仍是二维首章，不是完整长篇。
 
+**S4 · 三类章包已支持本机续玩。** RPG 会保存下一区域入口，塔防保存布阵与波次边界，调查保存已确认的证据。私有档与公开档分开，同一浏览器换账号也不串档；没有跨设备同步。[实测、限制与复验命令](docs/evidence/s4-checkpoints.md)。
+
 **想先试玩：** 除原本三款街机短局外，可把「雾海潮门」「废电轨」「末班夜邮」加入本地广场。[三款短提示、实机截图和同规则对照](docs/evidence/s3-showcase.md)。
 
 ## 启动和复验
@@ -61,9 +63,9 @@ Windows 浏览器复验默认用已安装的 Edge；可设 `BROWSER_CHANNEL=chro
 | 普通玩家只写几行，怎样做到与首页同档（设计，未实测） | [玩家创作流程](docs/longplay.md#creation) · [各类型可操作的画面](docs/longplay.md#perform) · [陌生创意同档验收](docs/longplay.md#parity) |
 | 把工作交给 Sol，有序推进两天 | [工作单、里程碑、可复制的首条指令](docs/sol-handoff.md) |
 | 对照必做、加分和扣分；验收、录视频、提交 | [评分对照、验收矩阵与提交清单](docs/acceptance.md) |
-| 看实际运行证据，而不是设计稿 | [M0 私有存储](docs/evidence/m0.md) · [M1 邮箱与 Play](docs/evidence/m1.md) · [M2 创作发布](docs/evidence/m2.md) · [M3 最终回归](docs/evidence/m3.md) |
+| 看实际运行证据，而不是设计稿 | [M0 私有存储](docs/evidence/m0.md) · [M1 邮箱与 Play](docs/evidence/m1.md) · [M2 创作发布](docs/evidence/m2.md) · [M3 最终回归](docs/evidence/m3.md) · [首章续玩复验](docs/evidence/s4-checkpoints.md) |
 | 记录 AI 与候选人各自实际做了什么 | [AI 协作记录](docs/ai-log.md) |
 
-开发机 Windows 当前未检测到 Docker daemon；自动化走本机 Linux 客机，Windows 到该客机的 Web/对象端口未接通。请在有本地 Linux 容器引擎且浏览器能到两个回环端口的环境复验；未修改 Windows 启动设置。
+旧版 M3 的冷启动自动化走本机 Linux 客机；Windows 直连该客机的 Web/对象端口没有通过。S0–S4 在 Windows 用一次性原生 PostgreSQL、SeaweedFS 和 Edge 复验（不依赖 Docker），见各关证据。请在有本地 Linux 容器引擎且浏览器能到两个回环端口的环境复验；未修改 Windows 启动设置。
 
 [验收与交付清单](docs/acceptance.md)区分已跑的自动验证与待本人试玩、录屏和提交的步骤。原始面试题、私有浏览器采样、临时模型凭据、带鉴权参数的网络日志不是发布材料。

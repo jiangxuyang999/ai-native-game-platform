@@ -66,7 +66,7 @@ export function CreateWorkspace({ userId, onSessionExpired }: CreateWorkspacePro
   return <section className="m2-create" data-testid="create-workspace" aria-labelledby={titleId}>
     {previewOpen ? <>
       <h1 className="m2-create__sr" id={titleId} ref={previewTitle} tabIndex={-1}>创作台 · 版本预览</h1>
-      <PlayView versionId={preview} onExit={closePreview} />
+      <PlayView versionId={preview} onExit={closePreview} progressOwner={userId} />
     </> : <>
       <header className="m2-create__hero">
         <div>

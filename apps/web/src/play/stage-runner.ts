@@ -1,4 +1,6 @@
-import { adventureStats, initialAdventure, noInput, stageStep, stepAdventure } from '../../../../packages/runtime/src/stage/adventure.ts';
+import { adventureStats, noInput, stageStep, stepAdventure } from '../../../../packages/runtime/src/stage/adventure.ts';
+import { restoreAdventure } from '../../../../packages/runtime/src/stage/checkpoint.ts';
+import type { AdventureCheckpoint, StageCheckpoint } from '../../../../packages/runtime/src/stage/checkpoint.ts';
 import type { Actor, AdventureState, StageInput, StageStats } from '../../../../packages/runtime/src/stage/adventure.ts';
 import { stageSize } from '../../../../packages/runtime/src/stage/spec.ts';
 import type { Adventure, AdventureSpec, Cell, StageSpec } from '../../../../packages/runtime/src/stage/spec.ts';
@@ -148,12 +150,13 @@ function adventurePainter(ctx:CanvasRenderingContext2D,spec:AdventureSpec,bitmap
 }
 
 export function startStage(canvas:HTMLCanvasElement,ctx:CanvasRenderingContext2D,spec:AdventureSpec,bitmap:ImageBitmap|undefined,
-  report:(kind:'READY'|'STATE'|'END',stats:StageStats)=>void,fail:()=>void) {
+  checkpoint:StageCheckpoint|null,report:(kind:'READY'|'STATE'|'END',stats:StageStats,save?:StageCheckpoint)=>void,fail:()=>void) {
   canvas.width=stageSize.width;canvas.height=stageSize.height;
   canvas.setAttribute('aria-label','二维探索画布：方向键或 WASD 移动，E 交互，空格挥击，Shift 闪步。也可触屏点地面和动作键。');
   const draw=adventurePainter(ctx,spec,bitmap), keys=new Set<string>();
   const allowed=new Set(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','e','shift',' ']);
-  let state=initialAdventure(spec), raf=0,last=0,pending=0,seen=0,started=false,closed=false;
+  let state=restoreAdventure(spec,checkpoint), raf=0,last=0,pending=0,seen=state.tick,started=false,closed=false;
+  let save:AdventureCheckpoint|undefined;
   let action:Pick<StageInput,'attack'|'interact'|'dash'|'target'>={ attack:false,interact:false,dash:false };
   function tick(now:number) {
     if(closed) return;
@@ -162,12 +165,14 @@ export function startStage(canvas:HTMLCanvasElement,ctx:CanvasRenderingContext2D
       while(pending+.001>=stageStep && state.result==='playing') {
         const dx=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'));
         const dy=Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'));
+        const part=state.part;
         state=stepAdventure(spec,state,{...action,dx,dy,attack:action.attack||keys.has(' ')});
+        if(state.part>part)save={kind:'adventure',part:state.part,tick:state.tick};
         action=noInput;pending-=stageStep;
       }
       draw(state);
       if(state.result!=='playing'){ report('END',adventureStats(state));return; }
-      if(state.tick>seen&&(state.tick-seen>=3)){ seen=state.tick;report('STATE',adventureStats(state)); }
+      if(state.tick>seen&&(save||state.tick-seen>=3)){ seen=state.tick;report('STATE',adventureStats(state),save);save=undefined; }
       raf=requestAnimationFrame(tick);
     } catch { fail(); }
   }

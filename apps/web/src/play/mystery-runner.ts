@@ -1,4 +1,6 @@
-import { caseTime, decoyBatch, decoyDeparture, initialMystery, mysteryStats, referenceStamp, stepMystery } from '../../../../packages/runtime/src/stage/mystery.ts';
+import { makeMysteryCheckpoint, restoreMystery } from '../../../../packages/runtime/src/stage/checkpoint.ts';
+import type { StageCheckpoint } from '../../../../packages/runtime/src/stage/checkpoint.ts';
+import { caseTime, decoyBatch, decoyDeparture, mysteryStats, referenceStamp, stepMystery } from '../../../../packages/runtime/src/stage/mystery.ts';
 import type { MysteryAction, MysteryEvent, MysteryPlace, MysteryState, MysteryStats } from '../../../../packages/runtime/src/stage/mystery.ts';
 import { stageSize } from '../../../../packages/runtime/src/stage/spec.ts';
 import type { Mystery, MysterySpec } from '../../../../packages/runtime/src/stage/spec.ts';
@@ -160,10 +162,10 @@ function makePainter(c:CanvasRenderingContext2D,spec:MysterySpec,image:ImageBitm
 }
 
 export function startMystery(canvas:HTMLCanvasElement,ctx:CanvasRenderingContext2D,spec:MysterySpec,bitmap:ImageBitmap|undefined,
-  report:(kind:'READY'|'STATE'|'END',stats:MysteryStats)=>void,fail:()=>void) {
+  checkpoint:StageCheckpoint|null,report:(kind:'READY'|'STATE'|'END',stats:MysteryStats,save?:StageCheckpoint)=>void,fail:()=>void) {
   canvas.width=stageSize.width;canvas.height=stageSize.height;
   canvas.setAttribute('aria-label','物证调查现场。1–3 切换现场，F 翻面，左右调节拨盘或透明窗，E 记录。下方控制台能完成全部操作。');
-  let state=initialMystery(),closed=false,dragging=false;
+  let state=restoreMystery(spec,checkpoint),closed=false,dragging=false;
   const abort=new AbortController(),option={signal:abort.signal};const draw=makePainter(ctx,spec,bitmap);
   document.body.classList.add('mystery-frame');
   const consoleRoot=document.createElement('section');consoleRoot.className='mystery-console';consoleRoot.setAttribute('aria-label','物证调查操作台');
@@ -172,7 +174,11 @@ export function startMystery(canvas:HTMLCanvasElement,ctx:CanvasRenderingContext
   consoleRoot.append(stationRow,actionRow,observation);document.body.append(consoleRoot);
   function act(a:MysteryAction){
     if(closed||state.result!=='playing')return;
-    try{state=stepMystery(spec,state,a);draw(state);update();report(state.result==='playing'?'STATE':'END',mysteryStats(state));}catch{fail();}
+    try{
+      state=stepMystery(spec,state,a);draw(state);update();
+      const save=['clock-recorded','stamp-recorded','drawer-open','journal-recorded','resolved','new-case'].includes(state.event)?makeMysteryCheckpoint(state):null;
+      report(state.result==='playing'?'STATE':'END',mysteryStats(state),save??undefined);
+    }catch{fail();}
   }
   function button(root:HTMLElement,id:string,label:string,action:()=>void){
     const el=document.createElement('button');el.type='button';el.dataset.testid=`mystery-${id}`;el.textContent=label;

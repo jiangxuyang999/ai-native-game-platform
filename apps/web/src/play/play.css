@@ -20,7 +20,10 @@
 .m1-play__status[data-state="error"] { color: #ffc9b1; }
 .m1-play__deck { display: grid; grid-template-columns: minmax(0, 2fr) minmax(12rem, 1fr); gap: 1rem; margin-top: 1rem; align-items: start; }
 .m1-play__stage, .m1-play__brief { border: 1px solid var(--play-edge); border-radius: 1rem; background: #101c33; overflow: hidden; }
-.m1-play__stagebar { display: flex; align-items: center; justify-content: space-between; padding: .55rem .8rem; min-height: 2.05rem; gap: .6rem; }
+.m1-play__stagebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: .55rem .8rem; min-height: 2.05rem; gap: .6rem; }
+.m1-play__stage-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.m1-play__progress { margin: 0; padding: .52rem .8rem; color: #b7d5e3; background: #15213a; font-size: .84rem; }
+.m1-play__progress[data-save="damaged"], .m1-play__progress[data-save="unavailable"] { color: #ffd1a9; }
 .m1-play__viewport { aspect-ratio: 3 / 2; background: #0c152d; border-block: 1px solid #283d63; }
 .m1-play__viewport[hidden] { display: none; }
 .m1-play iframe { display: block; height: 100%; width: 100%; border: none; }

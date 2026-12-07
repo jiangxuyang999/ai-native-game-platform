@@ -1,5 +1,6 @@
 import { arena, runtimeLimits } from '../../../../packages/runtime/src/index.ts';
 import { adventureLife, stageEvents } from '../../../../packages/runtime/src/stage/adventure.ts';
+import type { StageCheckpoint } from '../../../../packages/runtime/src/stage/checkpoint.ts';
 import type { StageStats } from '../../../../packages/runtime/src/stage/adventure.ts';
 import { defenseEvents, maxDefenseCredits } from '../../../../packages/runtime/src/stage/defense.ts';
 import type { DefenseStats } from '../../../../packages/runtime/src/stage/defense.ts';
@@ -20,9 +21,9 @@ export function exact(value: unknown, keys: readonly string[]): value is Record<
 }
 
 export type Init = { kind: 'INIT'; protocol: typeof runnerProtocol; nonce: string; versionId: string;
-  spec: PlaySpec; playerPng: ArrayBuffer | null };
+  spec: PlaySpec; playerPng: ArrayBuffer | null; checkpoint:StageCheckpoint|null };
 export type Report = { kind: 'READY' | 'STATE' | 'END'; protocol: typeof runnerProtocol; nonce: string; versionId: string;
-  seq: number; stats: PlayStats };
+  seq: number; stats: PlayStats; checkpoint?:StageCheckpoint };
 export type RunnerFailure = { kind: 'FAIL'; protocol: typeof runnerProtocol; nonce: string };
 
 function inRange(value: unknown, min: number, max: number): value is number {

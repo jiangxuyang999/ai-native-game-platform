@@ -1,14 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { StageCheckpoint } from '../../../../packages/runtime/src/stage/checkpoint.ts';
 import { isDefense, isMystery, isStage } from '../../../../packages/runtime/src/stage/spec.ts';
 import type { PlayStats } from './runner-protocol.ts';
 import { loadPlayArtifact, PlayFailure, playErrors } from './load-artifact.ts';
 import type { PlayArtifact, PlayErrorCode, PlaySelection } from './load-artifact.ts';
 import { mountRunner } from './runner-bridge.ts';
+import { checkpointKey, deleteCheckpoint, readCheckpoint, writeCheckpoint } from './progress-storage.ts';
+import type { SaveNotice, SaveScope } from './progress-storage.ts';
 import { beginPlayTrace } from './trace.ts';
 import type { PlayTrace } from './trace.ts';
 import './play.css';
 
-export type PlayViewProps = PlaySelection & { onExit: () => void; objectOrigin?: string };
+export type PlayViewProps = PlaySelection & { onExit: () => void; objectOrigin?: string; progressOwner: string | null };
+type Progress = { checkpoint: StageCheckpoint | null; notice: SaveNotice };
 
 type Bootstrap = { kind: 'loading' } | { kind: 'error'; code: PlayErrorCode } | { kind: 'loaded'; artifact: PlayArtifact; trace: PlayTrace };
 type Run = { kind: 'initializing' } | { kind: 'failed' } | { kind: 'ready' | 'playing' | 'ended'; stats: PlayStats };
@@ -30,7 +34,7 @@ function PlayRoute(props: PlayViewProps) {
   return <PlayAttempt key={attempt} {...props} onRetry={() => setAttempt(id => id + 1)} />;
 }
 
-function PlayAttempt({ gameId, versionId, objectOrigin, onExit, onRetry }: PlayViewProps & { onRetry: () => void }) {
+function PlayAttempt({ gameId, versionId, objectOrigin, progressOwner, onExit, onRetry }: PlayViewProps & { onRetry: () => void }) {
   const [boot, setBoot] = useState<Bootstrap>({ kind: 'loading' });
   useEffect(() => {
     const controller = new AbortController();
@@ -47,6 +51,7 @@ function PlayAttempt({ gameId, versionId, objectOrigin, onExit, onRetry }: PlayV
     );
     return () => { controller.abort(); measurement.canceled(); };
   }, [gameId, versionId, objectOrigin]);
+  const scope: SaveScope | null = progressOwner === null ? null : { kind: versionId === undefined ? 'public' : 'preview', owner: progressOwner };
   return <section className="m1-play" aria-label="游玩">
     <div className="m1-play__topline">
       <button type="button" className="m1-play__exit" data-testid="play-exit" onClick={onExit}><span aria-hidden="true">←</span> 返回</button>
@@ -61,7 +66,7 @@ function PlayAttempt({ gameId, versionId, objectOrigin, onExit, onRetry }: PlayV
       <span className="m1-play__orbit m1-play__orbit--alert" aria-hidden="true">!</span>
       <h1>暂时无法游玩</h1><Status state="error" /><Failure code={boot.code} onRetry={onRetry} />
     </div>}
-    {boot.kind === 'loaded' && <VerifiedPlay artifact={boot.artifact} onRetry={onRetry} trace={boot.trace} />}
+    {boot.kind === 'loaded' && <VerifiedPlay key={isStage(boot.artifact.spec) ? progressOwner : 'arcade'} scope={scope} artifact={boot.artifact} onRetry={onRetry} trace={boot.trace} />}
   </section>;
 }
 
@@ -86,8 +91,32 @@ function Cover({ cover }: { cover: Blob }) {
   return url && <img className="m1-play__art" src={url} alt="" aria-hidden="true" draggable={false} />;
 }
 
-function VerifiedPlay({ artifact, onRetry, trace }: { artifact: PlayArtifact; onRetry: () => void; trace: PlayTrace }) {
-  const [runKey, setRunKey] = useState(0);
+function VerifiedPlay({ artifact, onRetry, trace, scope }: { artifact: PlayArtifact; onRetry: () => void; trace: PlayTrace; scope: SaveScope | null }) {
+  // The host probes storage only after the selected artifact has been authorized,
+  // verified and decoded, and remounts this scope when the session identity changes.
+  const [store] = useState(() => {
+    const key = scope && isStage(artifact.spec) && checkpointKey(artifact, scope);
+    try { return key ? { key, storage: window.localStorage } : null; } catch { return null; }
+  });
+  const [progress, setProgress] = useState<Progress>(() => isStage(artifact.spec)
+    ? store ? readCheckpoint(store.storage, store.key, artifact.spec) : { checkpoint: null, notice: 'unavailable' }
+    : { checkpoint: null, notice: 'none' });
+  const [session, setSession] = useState({ key: 0, checkpoint: progress.checkpoint });
+  const onCheckpoint = useCallback((checkpoint: StageCheckpoint) => {
+    const persisted = store && writeCheckpoint(store.storage, store.key, checkpoint);
+    setProgress({ checkpoint, notice: persisted ? 'saved' : 'unavailable' });
+  }, [store]);
+  function restart() {
+    const erased = store && deleteCheckpoint(store.storage, store.key);
+    setProgress({ checkpoint: null, notice: erased ? 'none' : 'unavailable' });
+    setSession(({ key }) => ({ key: key + 1, checkpoint: null }));
+  }
+  function resume() {
+    const checkpoint = progress.checkpoint;
+    if (!checkpoint) return;
+    setProgress(current => ({ ...current, notice: current.notice === 'unavailable' ? 'unavailable' : 'resumed' }));
+    setSession(({ key }) => ({ key: key + 1, checkpoint }));
+  }
   return <>
     <header className="m1-play__hero">
       <Cover cover={artifact.cover} />
@@ -97,11 +126,29 @@ function VerifiedPlay({ artifact, onRetry, trace }: { artifact: PlayArtifact; on
         <p data-testid="play-version" data-version-id={artifact.versionId}>版本 <code>{artifact.versionId}</code><span> · 远端文件已校验</span></p>
       </div>
     </header>
-    <RunnerPanel key={runKey} artifact={artifact} trace={trace} onRetry={onRetry} onRestart={() => setRunKey(key => key + 1)} />
+    <RunnerPanel key={session.key} artifact={artifact} trace={trace} onRetry={onRetry} onRestart={restart} onResume={resume}
+      progress={progress} initialCheckpoint={session.checkpoint} onCheckpoint={onCheckpoint} />
   </>;
 }
 
-function RunnerPanel({ artifact, trace, onRetry, onRestart }: { artifact: PlayArtifact; trace: PlayTrace; onRetry: () => void; onRestart: () => void }) {
+function ProgressStatus({ progress, requirement }: { progress: Progress; requirement: string }) {
+  const checkpoint = progress.checkpoint;
+  const location = !checkpoint ? '' : checkpoint.kind === 'defense'
+    ? ` · 防区 ${checkpoint.part + 1} / 第 ${checkpoint.wave + 1} 波${checkpoint.phase === 'cleared' ? '已结束' : '开始前'}`
+    : checkpoint.kind === 'mystery'
+      ? ` · 卷宗 ${checkpoint.part + 1}，${checkpoint.resolved ? '已结案' : `已记录 ${Number(checkpoint.clockPinned) + Number(checkpoint.stampPinned) + Number(checkpoint.journalPinned)} 件物证`}`
+      : ` · 区域 ${checkpoint.part + 1} 入口`;
+  const copy: Record<SaveNotice, string> = {
+    none: requirement, saved: `已保存在本机${location}`, resumed: `已恢复本机检查点${location}`,
+    damaged: '本机存档无法读取，已从头开始。', unavailable: '本机存档不可用，新的进度不会在刷新后保留。',
+  };
+  return <p className="m1-play__progress" role="status" data-testid="play-progress" data-save={progress.notice}>{copy[progress.notice]}</p>;
+}
+
+function RunnerPanel({ artifact, trace, onRetry, onRestart, onResume, progress, initialCheckpoint, onCheckpoint }: {
+  artifact: PlayArtifact; trace: PlayTrace; onRetry: () => void; onRestart: () => void; onResume: () => void;
+  progress: Progress; initialCheckpoint: StageCheckpoint | null; onCheckpoint: (checkpoint: StageCheckpoint) => void;
+}) {
   const mountPoint = useRef<HTMLDivElement>(null);
   const [run, setRun] = useState<Run>({ kind: 'initializing' });
   useEffect(() => {
@@ -114,10 +161,10 @@ function RunnerPanel({ artifact, trace, onRetry, onRestart }: { artifact: PlayAr
           if (kind === 'READY') trace.ready(artifact);
           setRun({ kind: kind === 'READY' ? 'ready' : kind === 'STATE' ? 'playing' : 'ended', stats });
         },
-        onFailure: fail,
+        onFailure: fail, initialCheckpoint, onCheckpoint,
       });
     } catch { fail(); }
-  }, [artifact, trace]);
+  }, [artifact, trace, initialCheckpoint, onCheckpoint]);
   const spec=artifact.spec;
   const stage=isStage(spec);
   const defense=stage&&isDefense(spec),mystery=stage&&isMystery(spec);
@@ -126,12 +173,17 @@ function RunnerPanel({ artifact, trace, onRetry, onRestart }: { artifact: PlayAr
   return <div className="m1-play__deck">
     <div className="m1-play__stage">
       <div className="m1-play__stagebar"><Status state={run.kind === 'failed' ? 'error' : run.kind} />
-        {stats && <button type="button" className="m1-play__small" data-testid="play-restart" onClick={onRestart}>重开本局</button>}
+        {(stats || run.kind === 'failed' && initialCheckpoint) && <div className="m1-play__stage-actions">
+          {run.kind === 'ended' && stats?.result === 'lost' && progress.checkpoint &&
+            <button type="button" className="m1-play__small" data-testid="play-resume" onClick={onResume}>从检查点重试</button>}
+          <button type="button" className="m1-play__small" data-testid="play-restart" onClick={onRestart}>{stage ? '从头重开' : '重开本局'}</button>
+        </div>}
       </div>
       <div className={`m1-play__viewport${stage?' m1-play__viewport--stage':''}${defense?' m1-play__viewport--defense':''}${mystery?' m1-play__viewport--mystery':''}`} ref={mountPoint} hidden={run.kind === 'failed'} />
       {run.kind === 'initializing' && <p className="m1-play__hint">首帧绘制完成后即可操作。</p>}
       {run.kind === 'failed' && <div className="m1-play__deck-error"><Failure code="RUNNER" onRetry={onRetry} /></div>}
       {run.kind === 'ready' && <p className="m1-play__hint">{mystery?'先翻开校钟签，也可用操作台直接切换现场。':defense?'点击灯座，布置塔，再启动波次。中继支援可在交战中切换。':stage?'点击场景寻路，或聚焦画布后按方向键开始。':'点击画布或按 Tab 聚焦，再按方向键开始。'}</p>}
+      {stage && stats && <ProgressStatus progress={progress} requirement={mystery ? '确认物证后自动保存到本机。' : defense ? '布阵和波次之间的状态自动保存到本机。' : '进入下一区域时自动保存到本机。'} />}
       {outcome && <p className="m1-play__outcome" role="status" data-testid="play-outcome" data-result={stats?.result}>{defense&&outcome==='hpZero'?'任务失败 · 一条轨道的护壳已耗尽':outcomeLabels[outcome]}</p>}
     </div>
     <aside className="m1-play__brief" aria-label="任务简报">

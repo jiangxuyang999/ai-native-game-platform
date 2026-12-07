@@ -39,7 +39,8 @@ function App() {
       </div>
     </div></header>
     <main className="app-main" id="main">
-      {isHome ? <Home /> : gameId ? <PlayView gameId={gameId} onExit={exitPlay} /> : pathname === '/diagnostics' ?
+      {isHome ? <Home /> : gameId ? <PlayView gameId={gameId} onExit={exitPlay}
+        progressOwner={auth.state.status === 'authenticated' ? auth.state.user.id : auth.state.status === 'anonymous' ? 'anonymous' : null} /> : pathname === '/diagnostics' ?
         <StorageProbe /> : isCreate && auth.state.status === 'authenticated' ? <AuthGate auth={auth}>
           <CreateWorkspace key={auth.state.user.id} userId={auth.state.user.id} onSessionExpired={auth.refresh} />
         </AuthGate> : isCreate || isLogin ? <section className="route-panel">
