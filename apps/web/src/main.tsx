@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { AuthGate, LogoutButton, useAuth } from './auth/index.ts';
+import { CreateWorkspace } from './create/CreateWorkspace.tsx';
 import { Home } from './Home.tsx';
 import { PlayView } from './play/PlayView.tsx';
 import { StorageProbe } from './StorageProbe.tsx';
@@ -39,13 +40,12 @@ function App() {
     </div></header>
     <main className="app-main" id="main">
       {isHome ? <Home /> : gameId ? <PlayView gameId={gameId} onExit={exitPlay} /> : pathname === '/diagnostics' ?
-        <StorageProbe /> : isCreate || isLogin ? <section className="route-panel">
+        <StorageProbe /> : isCreate && auth.state.status === 'authenticated' ? <AuthGate auth={auth}>
+          <CreateWorkspace key={auth.state.user.id} userId={auth.state.user.id} onSessionExpired={auth.refresh} />
+        </AuthGate> : isCreate || isLogin ? <section className="route-panel">
           <p className="eyebrow">{isCreate ? '02 / CREATOR WORKSPACE' : 'MEMBER ACCESS'}</p>
           <h1>{isCreate ? '创作台' : '我的星港账号'}</h1>
-          <AuthGate auth={auth}>{isCreate ? <div data-testid="create-workspace">
-            <p>登录已验证。创意输入、图片上传和生成工作流将在下一阶段开放。</p>
-            <a className="button button-secondary" href="/#game-catalog">先逛游戏广场</a>
-          </div> : auth.state.status === 'authenticated' && <>
+          <AuthGate auth={auth}>{!isCreate && auth.state.status === 'authenticated' && <>
             <p>已登录为 <strong>{auth.state.user.displayName}</strong>。</p>
             <a className="button" href="/create">打开创作台</a>
           </>}</AuthGate>

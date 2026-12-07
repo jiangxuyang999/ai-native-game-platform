@@ -12,6 +12,7 @@ x-app-env: &app-env
   OBJECT_ENDPOINT: http://objects:8333
   OBJECT_PUBLIC_ENDPOINT: http://127.0.0.1:${OBJECT_PORT:-8333}
   WEB_ORIGIN: http://127.0.0.1:${WEB_PORT:-8080}
+  GENERATION_MODE: ${GENERATION_MODE:-demo}
 
 x-server: &server
   build:
@@ -87,6 +88,12 @@ services:
   worker:
     <<: *server
     command: ["node", "apps/server/src/worker.ts"]
+    # Product model configuration is passed only to the Worker. Demo never uses it.
+    environment:
+      <<: *app-env
+      MODEL_ENDPOINT: ${MODEL_ENDPOINT:-}
+      MODEL_ID: ${MODEL_ID:-}
+      MODEL_API_KEY: ${MODEL_API_KEY:-}
     depends_on:
       init: { condition: service_completed_successfully }
     healthcheck:
@@ -96,12 +103,24 @@ services:
       retries: 20
     restart: unless-stopped
 
+  seed:
+    <<: *server
+    command: ["node", "apps/server/src/seed-create.ts"]
+    environment:
+      <<: *app-env
+      SEED_API_ORIGIN: http://api:3000
+    depends_on:
+      api: { condition: service_healthy }
+      worker: { condition: service_healthy }
+    restart: "no"
+
   web:
     build:
       context: .
       target: web
     depends_on:
       api: { condition: service_healthy }
+      seed: { condition: service_completed_successfully }
     ports:
       - "127.0.0.1:${WEB_PORT:-8080}:8080"
     healthcheck:

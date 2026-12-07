@@ -1,0 +1,894 @@
+{
+  "started": "2026-12-07T08:32:35.102Z",
+  "project": "starport-cold-ojeebf",
+  "stack": [
+    {
+      "service": "api",
+      "state": "running",
+      "health": "healthy",
+      "exit": 0
+    },
+    {
+      "service": "db",
+      "state": "running",
+      "health": "healthy",
+      "exit": 0
+    },
+    {
+      "service": "init",
+      "state": "exited",
+      "health": "",
+      "exit": 0
+    },
+    {
+      "service": "objects",
+      "state": "running",
+      "health": "healthy",
+      "exit": 0
+    },
+    {
+      "service": "seed",
+      "state": "exited",
+      "health": "",
+      "exit": 0
+    },
+    {
+      "service": "web",
+      "state": "running",
+      "health": "healthy",
+      "exit": 0
+    },
+    {
+      "service": "worker",
+      "state": "running",
+      "health": "healthy",
+      "exit": 0
+    }
+  ],
+  "initReplay": {
+    "applied": 0
+  },
+  "seedUnchanged": true,
+  "databaseBefore": {
+    "migrations": [
+      "001_services.sql",
+      "002_auth.sql",
+      "003_games.sql",
+      "004_create_jobs.sql"
+    ],
+    "itemCount": 3,
+    "versionCount": 3,
+    "jobCount": 1,
+    "assetCount": 0,
+    "items": [
+      {
+        "gameId": "4488bc1a-68f0-4f72-93e9-46eb6bb99c94",
+        "versionId": "16cbec09-f879-404a-8c99-dec7735171c0",
+        "publishedAt": "2026-12-07T08:34:17.955415+00:00",
+        "sourceKind": "create",
+        "mode": "demo",
+        "title": "星环快递",
+        "jobId": "4858717c-3c23-4d93-811a-3fdc00ce5eb8",
+        "jobStatus": "succeeded",
+        "jobMode": "demo",
+        "attempts": 1,
+        "callBudget": 3,
+        "inputAssets": [],
+        "eventCount": 10,
+        "objects": [
+          {
+            "id": "cover",
+            "path": "/starport-private/games/4488bc1a-68f0-4f72-93e9-46eb6bb99c94/16cbec09-f879-404a-8c99-dec7735171c0/72c3a213-85f4-4da3-a0ae-58ced6688073/cover.png",
+            "bytes": 11206,
+            "hash": "6c3176bfeee0a505ab2d09d37959ff2b941f95d0bc429cad9480eaa05f6e8576"
+          },
+          {
+            "id": "manifest",
+            "path": "/starport-private/games/4488bc1a-68f0-4f72-93e9-46eb6bb99c94/16cbec09-f879-404a-8c99-dec7735171c0/72c3a213-85f4-4da3-a0ae-58ced6688073/manifest.json",
+            "bytes": 454,
+            "hash": "86da7e411333352b99f0cb733f05d525b66e984d40b60d98ffadf6d78aec729e"
+          },
+          {
+            "id": "spec",
+            "path": "/starport-private/games/4488bc1a-68f0-4f72-93e9-46eb6bb99c94/16cbec09-f879-404a-8c99-dec7735171c0/72c3a213-85f4-4da3-a0ae-58ced6688073/game.json",
+            "bytes": 540,
+            "hash": "216601f8f1879bab08ab18a5ad1def01f6889092109cf960b5b04ce4560a71b4"
+          }
+        ]
+      },
+      {
+        "gameId": "curated-magnetic-corridor",
+        "versionId": "curated-magnetic-corridor-v1",
+        "publishedAt": "2026-12-07T08:33:35.443827+00:00",
+        "sourceKind": "curated",
+        "mode": null,
+        "title": "磁暴回廊",
+        "jobId": null,
+        "jobStatus": null,
+        "jobMode": null,
+        "attempts": null,
+        "callBudget": null,
+        "inputAssets": null,
+        "eventCount": 0,
+        "objects": [
+          {
+            "id": "cover",
+            "path": "/starport-private/games/curated-magnetic-corridor/curated-magnetic-corridor-v1/545794a8-d466-4ff9-bacf-167df2c0950b/cover.png",
+            "bytes": 49498,
+            "hash": "167ce3d3a5f05bc30691068bc859107315a0408a013a49b114b39e3e9df7449f"
+          },
+          {
+            "id": "manifest",
+            "path": "/starport-private/games/curated-magnetic-corridor/curated-magnetic-corridor-v1/545794a8-d466-4ff9-bacf-167df2c0950b/manifest.json",
+            "bytes": 446,
+            "hash": "eee864a3103f722bb870c5a8928c3783056be8310bde992bad9fd2f9e0892fa3"
+          },
+          {
+            "id": "spec",
+            "path": "/starport-private/games/curated-magnetic-corridor/curated-magnetic-corridor-v1/545794a8-d466-4ff9-bacf-167df2c0950b/game.json",
+            "bytes": 613,
+            "hash": "0f1acf9a363481544e95f756d07bc74fa7abadf1c5825dde551d31182709dcf9"
+          }
+        ]
+      },
+      {
+        "gameId": "curated-starlight",
+        "versionId": "curated-starlight-v1",
+        "publishedAt": "2026-12-07T08:33:34.748387+00:00",
+        "sourceKind": "curated",
+        "mode": null,
+        "title": "星港拾光",
+        "jobId": null,
+        "jobStatus": null,
+        "jobMode": null,
+        "attempts": null,
+        "callBudget": null,
+        "inputAssets": null,
+        "eventCount": 0,
+        "objects": [
+          {
+            "id": "cover",
+            "path": "/starport-private/games/curated-starlight/curated-starlight-v1/2a19c5af-1eaf-413d-ad29-a991b104849c/cover.png",
+            "bytes": 56339,
+            "hash": "16cb34a78d7748b79bd05eb1729b19e85656f090791685282c3f6514a0e8e5de"
+          },
+          {
+            "id": "manifest",
+            "path": "/starport-private/games/curated-starlight/curated-starlight-v1/2a19c5af-1eaf-413d-ad29-a991b104849c/manifest.json",
+            "bytes": 438,
+            "hash": "e8af83db110f4b1e3ca5b32212518904ef5f1367490c533c997c2310179de098"
+          },
+          {
+            "id": "spec",
+            "path": "/starport-private/games/curated-starlight/curated-starlight-v1/2a19c5af-1eaf-413d-ad29-a991b104849c/game.json",
+            "bytes": 577,
+            "hash": "928612f340c35ceacc172d122cd30e63f423813de1d13ed65ced9299da989cdf"
+          }
+        ]
+      }
+    ]
+  },
+  "databaseAfter": {
+    "migrations": [
+      "001_services.sql",
+      "002_auth.sql",
+      "003_games.sql",
+      "004_create_jobs.sql"
+    ],
+    "itemCount": 5,
+    "versionCount": 5,
+    "jobCount": 3,
+    "assetCount": 1,
+    "items": [
+      {
+        "gameId": "4488bc1a-68f0-4f72-93e9-46eb6bb99c94",
+        "versionId": "16cbec09-f879-404a-8c99-dec7735171c0",
+        "publishedAt": "2026-12-07T08:34:17.955415+00:00",
+        "sourceKind": "create",
+        "mode": "demo",
+        "title": "星环快递",
+        "jobId": "4858717c-3c23-4d93-811a-3fdc00ce5eb8",
+        "jobStatus": "succeeded",
+        "jobMode": "demo",
+        "attempts": 1,
+        "callBudget": 3,
+        "inputAssets": [],
+        "eventCount": 10,
+        "objects": [
+          {
+            "id": "cover",
+            "path": "/starport-private/games/4488bc1a-68f0-4f72-93e9-46eb6bb99c94/16cbec09-f879-404a-8c99-dec7735171c0/72c3a213-85f4-4da3-a0ae-58ced6688073/cover.png",
+            "bytes": 11206,
+            "hash": "6c3176bfeee0a505ab2d09d37959ff2b941f95d0bc429cad9480eaa05f6e8576"
+          },
+          {
+            "id": "manifest",
+            "path": "/starport-private/games/4488bc1a-68f0-4f72-93e9-46eb6bb99c94/16cbec09-f879-404a-8c99-dec7735171c0/72c3a213-85f4-4da3-a0ae-58ced6688073/manifest.json",
+            "bytes": 454,
+            "hash": "86da7e411333352b99f0cb733f05d525b66e984d40b60d98ffadf6d78aec729e"
+          },
+          {
+            "id": "spec",
+            "path": "/starport-private/games/4488bc1a-68f0-4f72-93e9-46eb6bb99c94/16cbec09-f879-404a-8c99-dec7735171c0/72c3a213-85f4-4da3-a0ae-58ced6688073/game.json",
+            "bytes": 540,
+            "hash": "216601f8f1879bab08ab18a5ad1def01f6889092109cf960b5b04ce4560a71b4"
+          }
+        ]
+      },
+      {
+        "gameId": "44fca3ef-7d6d-4f09-85fd-6768cfc4ef1d",
+        "versionId": "81eda954-31e7-43f1-bb43-4c0a999b02d7",
+        "publishedAt": "2026-12-07T08:39:17.671294+00:00",
+        "sourceKind": "create",
+        "mode": "demo",
+        "title": "星潮采集05b9d0",
+        "jobId": "f908aab7-d8d6-45bb-9a59-a98ad971970d",
+        "jobStatus": "succeeded",
+        "jobMode": "demo",
+        "attempts": 1,
+        "callBudget": 3,
+        "inputAssets": [
+          "3f20e232-0d72-4629-9073-459a2ef3c8e0"
+        ],
+        "eventCount": 10,
+        "objects": [
+          {
+            "id": "cover",
+            "path": "/starport-private/games/44fca3ef-7d6d-4f09-85fd-6768cfc4ef1d/81eda954-31e7-43f1-bb43-4c0a999b02d7/5b081b08-8a75-41c7-beda-743b944c123d/cover.png",
+            "bytes": 11082,
+            "hash": "3659af1d876ce2e30de02b92169c378de46329a18d3a82e752377d1da1bea15c"
+          },
+          {
+            "id": "manifest",
+            "path": "/starport-private/games/44fca3ef-7d6d-4f09-85fd-6768cfc4ef1d/81eda954-31e7-43f1-bb43-4c0a999b02d7/5b081b08-8a75-41c7-beda-743b944c123d/manifest.json",
+            "bytes": 619,
+            "hash": "229059d6654b8040331c74d49f6c843c006c8d587cbc9484f23171f274f5d30c"
+          },
+          {
+            "id": "player",
+            "path": "/starport-private/games/44fca3ef-7d6d-4f09-85fd-6768cfc4ef1d/81eda954-31e7-43f1-bb43-4c0a999b02d7/5b081b08-8a75-41c7-beda-743b944c123d/assets/player.png",
+            "bytes": 108,
+            "hash": "49e894028091a6787313a2698cc540a26acdfe38a007c87f14f58139bcad47af"
+          },
+          {
+            "id": "spec",
+            "path": "/starport-private/games/44fca3ef-7d6d-4f09-85fd-6768cfc4ef1d/81eda954-31e7-43f1-bb43-4c0a999b02d7/5b081b08-8a75-41c7-beda-743b944c123d/game.json",
+            "bytes": 566,
+            "hash": "4e277f4f651a7dbabc13bf69ef47aa5260b205533e4c4a990978257b0f7cc453"
+          }
+        ]
+      },
+      {
+        "gameId": "4ab59a92-1b33-4e36-b017-94efff50efca",
+        "versionId": "8aaff790-dd8a-4cf8-bcbd-428026c33004",
+        "publishedAt": "2026-12-07T08:41:02.906045+00:00",
+        "sourceKind": "create",
+        "mode": "demo",
+        "title": "航道保卫05b9d0",
+        "jobId": "a8597788-ae00-43da-874d-e3c93210e3d9",
+        "jobStatus": "succeeded",
+        "jobMode": "demo",
+        "attempts": 1,
+        "callBudget": 3,
+        "inputAssets": [],
+        "eventCount": 10,
+        "objects": [
+          {
+            "id": "cover",
+            "path": "/starport-private/games/4ab59a92-1b33-4e36-b017-94efff50efca/8aaff790-dd8a-4cf8-bcbd-428026c33004/8452ee60-9bbe-4f5c-acb3-c9e91ccae32e/cover.png",
+            "bytes": 11694,
+            "hash": "6f443844417cd4c5319b7e9237e65af5449cece5d88304d327ea3fa965bc0a1a"
+          },
+          {
+            "id": "manifest",
+            "path": "/starport-private/games/4ab59a92-1b33-4e36-b017-94efff50efca/8aaff790-dd8a-4cf8-bcbd-428026c33004/8452ee60-9bbe-4f5c-acb3-c9e91ccae32e/manifest.json",
+            "bytes": 454,
+            "hash": "6e91a33e6ca2d496522ab30d35d9c36f99fa265f6daca0c82a4fea0719ace9da"
+          },
+          {
+            "id": "spec",
+            "path": "/starport-private/games/4ab59a92-1b33-4e36-b017-94efff50efca/8aaff790-dd8a-4cf8-bcbd-428026c33004/8452ee60-9bbe-4f5c-acb3-c9e91ccae32e/game.json",
+            "bytes": 414,
+            "hash": "810eacc1302d16cbee244e9959378681f8ae9fdcbf3b1238e4553e76e252b47d"
+          }
+        ]
+      },
+      {
+        "gameId": "curated-magnetic-corridor",
+        "versionId": "curated-magnetic-corridor-v1",
+        "publishedAt": "2026-12-07T08:33:35.443827+00:00",
+        "sourceKind": "curated",
+        "mode": null,
+        "title": "磁暴回廊",
+        "jobId": null,
+        "jobStatus": null,
+        "jobMode": null,
+        "attempts": null,
+        "callBudget": null,
+        "inputAssets": null,
+        "eventCount": 0,
+        "objects": [
+          {
+            "id": "cover",
+            "path": "/starport-private/games/curated-magnetic-corridor/curated-magnetic-corridor-v1/545794a8-d466-4ff9-bacf-167df2c0950b/cover.png",
+            "bytes": 49498,
+            "hash": "167ce3d3a5f05bc30691068bc859107315a0408a013a49b114b39e3e9df7449f"
+          },
+          {
+            "id": "manifest",
+            "path": "/starport-private/games/curated-magnetic-corridor/curated-magnetic-corridor-v1/545794a8-d466-4ff9-bacf-167df2c0950b/manifest.json",
+            "bytes": 446,
+            "hash": "eee864a3103f722bb870c5a8928c3783056be8310bde992bad9fd2f9e0892fa3"
+          },
+          {
+            "id": "spec",
+            "path": "/starport-private/games/curated-magnetic-corridor/curated-magnetic-corridor-v1/545794a8-d466-4ff9-bacf-167df2c0950b/game.json",
+            "bytes": 613,
+            "hash": "0f1acf9a363481544e95f756d07bc74fa7abadf1c5825dde551d31182709dcf9"
+          }
+        ]
+      },
+      {
+        "gameId": "curated-starlight",
+        "versionId": "curated-starlight-v1",
+        "publishedAt": "2026-12-07T08:33:34.748387+00:00",
+        "sourceKind": "curated",
+        "mode": null,
+        "title": "星港拾光",
+        "jobId": null,
+        "jobStatus": null,
+        "jobMode": null,
+        "attempts": null,
+        "callBudget": null,
+        "inputAssets": null,
+        "eventCount": 0,
+        "objects": [
+          {
+            "id": "cover",
+            "path": "/starport-private/games/curated-starlight/curated-starlight-v1/2a19c5af-1eaf-413d-ad29-a991b104849c/cover.png",
+            "bytes": 56339,
+            "hash": "16cb34a78d7748b79bd05eb1729b19e85656f090791685282c3f6514a0e8e5de"
+          },
+          {
+            "id": "manifest",
+            "path": "/starport-private/games/curated-starlight/curated-starlight-v1/2a19c5af-1eaf-413d-ad29-a991b104849c/manifest.json",
+            "bytes": 438,
+            "hash": "e8af83db110f4b1e3ca5b32212518904ef5f1367490c533c997c2310179de098"
+          },
+          {
+            "id": "spec",
+            "path": "/starport-private/games/curated-starlight/curated-starlight-v1/2a19c5af-1eaf-413d-ad29-a991b104849c/game.json",
+            "bytes": 577,
+            "hash": "928612f340c35ceacc172d122cd30e63f423813de1d13ed65ced9299da989cdf"
+          }
+        ]
+      }
+    ]
+  },
+  "asset": {
+    "assetId": "3f20e232-0d72-4629-9073-459a2ef3c8e0",
+    "bytes": 108,
+    "hash": "49e894028091a6787313a2698cc540a26acdfe38a007c87f14f58139bcad47af",
+    "mime": "image/png",
+    "width": 16,
+    "height": 16,
+    "originalUnsignedStatus": 403,
+    "playerCopyVerified": true
+  },
+  "auth": "Auth Chromium passed (integrated Web + API): 201 register, reload/Account, 403 Origin, 204 logout, replay 401, 401/200 login, Create relocked.",
+  "browser": {
+    "browser": "149.0.7827.53",
+    "mode": "demo",
+    "runs": [
+      {
+        "jobId": "f908aab7-d8d6-45bb-9a59-a98ad971970d",
+        "gameId": "44fca3ef-7d6d-4f09-85fd-6768cfc4ef1d",
+        "versionId": "81eda954-31e7-43f1-bb43-4c0a999b02d7",
+        "publishedAt": "2026-12-07T08:39:17.671Z",
+        "assetId": "3f20e232-0d72-4629-9073-459a2ef3c8e0",
+        "playerCanvasRgb": [
+          233,
+          31,
+          170
+        ],
+        "rules": {
+          "when": "scoreAtLeast",
+          "value": 5
+        },
+        "durationSec": 30,
+        "previewTicketRead": "browser-response",
+        "publishedTicketRead": "browser-response",
+        "previewObjectPaths": [
+          {
+            "id": "manifest",
+            "path": "/starport-private/games/44fca3ef-7d6d-4f09-85fd-6768cfc4ef1d/81eda954-31e7-43f1-bb43-4c0a999b02d7/5b081b08-8a75-41c7-beda-743b944c123d/manifest.json",
+            "bytes": 619,
+            "hash": "229059d6654b8040331c74d49f6c843c006c8d587cbc9484f23171f274f5d30c",
+            "status": 200,
+            "digestRead": "browser-response"
+          },
+          {
+            "id": "spec",
+            "path": "/starport-private/games/44fca3ef-7d6d-4f09-85fd-6768cfc4ef1d/81eda954-31e7-43f1-bb43-4c0a999b02d7/5b081b08-8a75-41c7-beda-743b944c123d/game.json",
+            "bytes": 566,
+            "hash": "4e277f4f651a7dbabc13bf69ef47aa5260b205533e4c4a990978257b0f7cc453",
+            "status": 200,
+            "digestRead": "browser-response"
+          },
+          {
+            "id": "cover",
+            "path": "/starport-private/games/44fca3ef-7d6d-4f09-85fd-6768cfc4ef1d/81eda954-31e7-43f1-bb43-4c0a999b02d7/5b081b08-8a75-41c7-beda-743b944c123d/cover.png",
+            "bytes": 11082,
+            "hash": "3659af1d876ce2e30de02b92169c378de46329a18d3a82e752377d1da1bea15c",
+            "status": 200,
+            "digestRead": "browser-response"
+          },
+          {
+            "id": "player",
+            "path": "/starport-private/games/44fca3ef-7d6d-4f09-85fd-6768cfc4ef1d/81eda954-31e7-43f1-bb43-4c0a999b02d7/5b081b08-8a75-41c7-beda-743b944c123d/assets/player.png",
+            "bytes": 108,
+            "hash": "49e894028091a6787313a2698cc540a26acdfe38a007c87f14f58139bcad47af",
+            "status": 200,
+            "digestRead": "browser-response"
+          }
+        ],
+        "publishedObjectPaths": [
+          {
+            "id": "manifest",
+            "path": "/starport-private/games/44fca3ef-7d6d-4f09-85fd-6768cfc4ef1d/81eda954-31e7-43f1-bb43-4c0a999b02d7/5b081b08-8a75-41c7-beda-743b944c123d/manifest.json",
+            "bytes": 619,
+            "hash": "229059d6654b8040331c74d49f6c843c006c8d587cbc9484f23171f274f5d30c",
+            "status": 200,
+            "digestRead": "browser-response"
+          },
+          {
+            "id": "spec",
+            "path": "/starport-private/games/44fca3ef-7d6d-4f09-85fd-6768cfc4ef1d/81eda954-31e7-43f1-bb43-4c0a999b02d7/5b081b08-8a75-41c7-beda-743b944c123d/game.json",
+            "bytes": 566,
+            "hash": "4e277f4f651a7dbabc13bf69ef47aa5260b205533e4c4a990978257b0f7cc453",
+            "status": 200,
+            "digestRead": "browser-response"
+          },
+          {
+            "id": "cover",
+            "path": "/starport-private/games/44fca3ef-7d6d-4f09-85fd-6768cfc4ef1d/81eda954-31e7-43f1-bb43-4c0a999b02d7/5b081b08-8a75-41c7-beda-743b944c123d/cover.png",
+            "bytes": 11082,
+            "hash": "3659af1d876ce2e30de02b92169c378de46329a18d3a82e752377d1da1bea15c",
+            "status": 200,
+            "digestRead": "browser-response"
+          },
+          {
+            "id": "player",
+            "path": "/starport-private/games/44fca3ef-7d6d-4f09-85fd-6768cfc4ef1d/81eda954-31e7-43f1-bb43-4c0a999b02d7/5b081b08-8a75-41c7-beda-743b944c123d/assets/player.png",
+            "bytes": 108,
+            "hash": "49e894028091a6787313a2698cc540a26acdfe38a007c87f14f58139bcad47af",
+            "status": 200,
+            "digestRead": "browser-response"
+          }
+        ],
+        "unsignedStatus": 403,
+        "outcome": {
+          "result": "lost",
+          "reason": "timeout",
+          "score": 0,
+          "hp": 3,
+          "elapsedMs": 30000
+        },
+        "events": [
+          {
+            "seq": 1,
+            "stage": "plan",
+            "role": "system",
+            "outcome": "queued",
+            "elapsedMs": 0
+          },
+          {
+            "seq": 2,
+            "stage": "plan",
+            "role": "planner",
+            "outcome": "started",
+            "elapsedMs": 0
+          },
+          {
+            "seq": 3,
+            "stage": "plan",
+            "role": "planner",
+            "outcome": "ok",
+            "elapsedMs": 542
+          },
+          {
+            "seq": 4,
+            "stage": "build",
+            "role": "builder",
+            "outcome": "started",
+            "elapsedMs": 0
+          },
+          {
+            "seq": 5,
+            "stage": "build",
+            "role": "builder",
+            "outcome": "ok",
+            "elapsedMs": 3
+          },
+          {
+            "seq": 6,
+            "stage": "validate",
+            "role": "worker",
+            "outcome": "started",
+            "elapsedMs": 0
+          },
+          {
+            "seq": 7,
+            "stage": "validate",
+            "role": "worker",
+            "outcome": "ok",
+            "elapsedMs": 4
+          },
+          {
+            "seq": 8,
+            "stage": "store",
+            "role": "worker",
+            "outcome": "started",
+            "elapsedMs": 0
+          },
+          {
+            "seq": 9,
+            "stage": "store",
+            "role": "worker",
+            "outcome": "ok",
+            "elapsedMs": 2026
+          },
+          {
+            "seq": 10,
+            "stage": "done",
+            "role": "worker",
+            "outcome": "ok",
+            "elapsedMs": 0
+          }
+        ],
+        "duplicateCreateSameJob": true,
+        "duplicatePublishSameTimestamp": true,
+        "crossAccountDenied": true,
+        "draftAbsentForAnonymous": true,
+        "taskRestoredOnReload": true,
+        "plannerAndBuilderSummariesRendered": true
+      },
+      {
+        "jobId": "a8597788-ae00-43da-874d-e3c93210e3d9",
+        "gameId": "4ab59a92-1b33-4e36-b017-94efff50efca",
+        "versionId": "8aaff790-dd8a-4cf8-bcbd-428026c33004",
+        "publishedAt": "2026-12-07T08:41:02.906Z",
+        "rules": {
+          "when": "surviveUntilEnd"
+        },
+        "durationSec": 30,
+        "previewTicketRead": "browser-response",
+        "publishedTicketRead": "browser-response",
+        "previewObjectPaths": [
+          {
+            "id": "manifest",
+            "path": "/starport-private/games/4ab59a92-1b33-4e36-b017-94efff50efca/8aaff790-dd8a-4cf8-bcbd-428026c33004/8452ee60-9bbe-4f5c-acb3-c9e91ccae32e/manifest.json",
+            "bytes": 454,
+            "hash": "6e91a33e6ca2d496522ab30d35d9c36f99fa265f6daca0c82a4fea0719ace9da",
+            "status": 200,
+            "digestRead": "browser-response"
+          },
+          {
+            "id": "spec",
+            "path": "/starport-private/games/4ab59a92-1b33-4e36-b017-94efff50efca/8aaff790-dd8a-4cf8-bcbd-428026c33004/8452ee60-9bbe-4f5c-acb3-c9e91ccae32e/game.json",
+            "bytes": 414,
+            "hash": "810eacc1302d16cbee244e9959378681f8ae9fdcbf3b1238e4553e76e252b47d",
+            "status": 200,
+            "digestRead": "browser-response"
+          },
+          {
+            "id": "cover",
+            "path": "/starport-private/games/4ab59a92-1b33-4e36-b017-94efff50efca/8aaff790-dd8a-4cf8-bcbd-428026c33004/8452ee60-9bbe-4f5c-acb3-c9e91ccae32e/cover.png",
+            "bytes": 11694,
+            "hash": "6f443844417cd4c5319b7e9237e65af5449cece5d88304d327ea3fa965bc0a1a",
+            "status": 200,
+            "digestRead": "browser-response"
+          }
+        ],
+        "publishedObjectPaths": [
+          {
+            "id": "manifest",
+            "path": "/starport-private/games/4ab59a92-1b33-4e36-b017-94efff50efca/8aaff790-dd8a-4cf8-bcbd-428026c33004/8452ee60-9bbe-4f5c-acb3-c9e91ccae32e/manifest.json",
+            "bytes": 454,
+            "hash": "6e91a33e6ca2d496522ab30d35d9c36f99fa265f6daca0c82a4fea0719ace9da",
+            "status": 200,
+            "digestRead": "browser-response"
+          },
+          {
+            "id": "spec",
+            "path": "/starport-private/games/4ab59a92-1b33-4e36-b017-94efff50efca/8aaff790-dd8a-4cf8-bcbd-428026c33004/8452ee60-9bbe-4f5c-acb3-c9e91ccae32e/game.json",
+            "bytes": 414,
+            "hash": "810eacc1302d16cbee244e9959378681f8ae9fdcbf3b1238e4553e76e252b47d",
+            "status": 200,
+            "digestRead": "separate-http-check"
+          },
+          {
+            "id": "cover",
+            "path": "/starport-private/games/4ab59a92-1b33-4e36-b017-94efff50efca/8aaff790-dd8a-4cf8-bcbd-428026c33004/8452ee60-9bbe-4f5c-acb3-c9e91ccae32e/cover.png",
+            "bytes": 11694,
+            "hash": "6f443844417cd4c5319b7e9237e65af5449cece5d88304d327ea3fa965bc0a1a",
+            "status": 200,
+            "digestRead": "browser-response"
+          }
+        ],
+        "unsignedStatus": 403,
+        "outcome": {
+          "result": "won",
+          "reason": "survived",
+          "score": 0,
+          "hp": 3,
+          "elapsedMs": 30000
+        },
+        "events": [
+          {
+            "seq": 1,
+            "stage": "plan",
+            "role": "system",
+            "outcome": "queued",
+            "elapsedMs": 0
+          },
+          {
+            "seq": 2,
+            "stage": "plan",
+            "role": "planner",
+            "outcome": "started",
+            "elapsedMs": 0
+          },
+          {
+            "seq": 3,
+            "stage": "plan",
+            "role": "planner",
+            "outcome": "ok",
+            "elapsedMs": 40
+          },
+          {
+            "seq": 4,
+            "stage": "build",
+            "role": "builder",
+            "outcome": "started",
+            "elapsedMs": 0
+          },
+          {
+            "seq": 5,
+            "stage": "build",
+            "role": "builder",
+            "outcome": "ok",
+            "elapsedMs": 1
+          },
+          {
+            "seq": 6,
+            "stage": "validate",
+            "role": "worker",
+            "outcome": "started",
+            "elapsedMs": 0
+          },
+          {
+            "seq": 7,
+            "stage": "validate",
+            "role": "worker",
+            "outcome": "ok",
+            "elapsedMs": 1
+          },
+          {
+            "seq": 8,
+            "stage": "store",
+            "role": "worker",
+            "outcome": "started",
+            "elapsedMs": 0
+          },
+          {
+            "seq": 9,
+            "stage": "store",
+            "role": "worker",
+            "outcome": "ok",
+            "elapsedMs": 857
+          },
+          {
+            "seq": 10,
+            "stage": "done",
+            "role": "worker",
+            "outcome": "ok",
+            "elapsedMs": 0
+          }
+        ],
+        "duplicateCreateSameJob": true,
+        "duplicatePublishSameTimestamp": true,
+        "crossAccountDenied": true,
+        "draftAbsentForAnonymous": true,
+        "taskRestoredOnReload": true,
+        "plannerAndBuilderSummariesRendered": true
+      }
+    ],
+    "initialPublic": [
+      {
+        "gameId": "4488bc1a-68f0-4f72-93e9-46eb6bb99c94",
+        "versionId": "16cbec09-f879-404a-8c99-dec7735171c0"
+      },
+      {
+        "gameId": "curated-magnetic-corridor",
+        "versionId": "curated-magnetic-corridor-v1"
+      },
+      {
+        "gameId": "curated-starlight",
+        "versionId": "curated-starlight-v1"
+      }
+    ],
+    "seedPlay": [
+      {
+        "gameId": "4488bc1a-68f0-4f72-93e9-46eb6bb99c94",
+        "versionId": "16cbec09-f879-404a-8c99-dec7735171c0",
+        "title": "星环快递",
+        "coverDecoded": true,
+        "movement": {
+          "initialY": 266,
+          "movedY": 216
+        },
+        "rules": {
+          "when": "scoreAtLeast",
+          "value": 7
+        },
+        "durationSec": 25,
+        "ticketRead": "separate-http-check",
+        "publishedObjectPaths": [
+          {
+            "id": "manifest",
+            "path": "/starport-private/games/4488bc1a-68f0-4f72-93e9-46eb6bb99c94/16cbec09-f879-404a-8c99-dec7735171c0/72c3a213-85f4-4da3-a0ae-58ced6688073/manifest.json",
+            "bytes": 454,
+            "hash": "86da7e411333352b99f0cb733f05d525b66e984d40b60d98ffadf6d78aec729e",
+            "status": 200,
+            "digestRead": "browser-response"
+          },
+          {
+            "id": "spec",
+            "path": "/starport-private/games/4488bc1a-68f0-4f72-93e9-46eb6bb99c94/16cbec09-f879-404a-8c99-dec7735171c0/72c3a213-85f4-4da3-a0ae-58ced6688073/game.json",
+            "bytes": 540,
+            "hash": "216601f8f1879bab08ab18a5ad1def01f6889092109cf960b5b04ce4560a71b4",
+            "status": 200,
+            "digestRead": "browser-response"
+          },
+          {
+            "id": "cover",
+            "path": "/starport-private/games/4488bc1a-68f0-4f72-93e9-46eb6bb99c94/16cbec09-f879-404a-8c99-dec7735171c0/72c3a213-85f4-4da3-a0ae-58ced6688073/cover.png",
+            "bytes": 11206,
+            "hash": "6c3176bfeee0a505ab2d09d37959ff2b941f95d0bc429cad9480eaa05f6e8576",
+            "status": 200,
+            "digestRead": "browser-response"
+          }
+        ]
+      },
+      {
+        "gameId": "curated-magnetic-corridor",
+        "versionId": "curated-magnetic-corridor-v1",
+        "title": "磁暴回廊",
+        "coverDecoded": true,
+        "movement": {
+          "initialY": 266,
+          "movedY": 186
+        },
+        "rules": {
+          "when": "surviveUntilEnd"
+        },
+        "durationSec": 30,
+        "ticketRead": "browser-response",
+        "publishedObjectPaths": [
+          {
+            "id": "manifest",
+            "path": "/starport-private/games/curated-magnetic-corridor/curated-magnetic-corridor-v1/545794a8-d466-4ff9-bacf-167df2c0950b/manifest.json",
+            "bytes": 446,
+            "hash": "eee864a3103f722bb870c5a8928c3783056be8310bde992bad9fd2f9e0892fa3",
+            "status": 200,
+            "digestRead": "browser-response"
+          },
+          {
+            "id": "spec",
+            "path": "/starport-private/games/curated-magnetic-corridor/curated-magnetic-corridor-v1/545794a8-d466-4ff9-bacf-167df2c0950b/game.json",
+            "bytes": 613,
+            "hash": "0f1acf9a363481544e95f756d07bc74fa7abadf1c5825dde551d31182709dcf9",
+            "status": 200,
+            "digestRead": "browser-response"
+          },
+          {
+            "id": "cover",
+            "path": "/starport-private/games/curated-magnetic-corridor/curated-magnetic-corridor-v1/545794a8-d466-4ff9-bacf-167df2c0950b/cover.png",
+            "bytes": 49498,
+            "hash": "167ce3d3a5f05bc30691068bc859107315a0408a013a49b114b39e3e9df7449f",
+            "status": 200,
+            "digestRead": "separate-http-check"
+          }
+        ]
+      },
+      {
+        "gameId": "curated-starlight",
+        "versionId": "curated-starlight-v1",
+        "title": "星港拾光",
+        "coverDecoded": true,
+        "movement": {
+          "initialY": 266,
+          "movedY": 156
+        },
+        "rules": {
+          "when": "scoreAtLeast",
+          "value": 5
+        },
+        "durationSec": 30,
+        "ticketRead": "browser-response",
+        "publishedObjectPaths": [
+          {
+            "id": "manifest",
+            "path": "/starport-private/games/curated-starlight/curated-starlight-v1/2a19c5af-1eaf-413d-ad29-a991b104849c/manifest.json",
+            "bytes": 438,
+            "hash": "e8af83db110f4b1e3ca5b32212518904ef5f1367490c533c997c2310179de098",
+            "status": 200,
+            "digestRead": "browser-response"
+          },
+          {
+            "id": "spec",
+            "path": "/starport-private/games/curated-starlight/curated-starlight-v1/2a19c5af-1eaf-413d-ad29-a991b104849c/game.json",
+            "bytes": 577,
+            "hash": "928612f340c35ceacc172d122cd30e63f423813de1d13ed65ced9299da989cdf",
+            "status": 200,
+            "digestRead": "browser-response"
+          },
+          {
+            "id": "cover",
+            "path": "/starport-private/games/curated-starlight/curated-starlight-v1/2a19c5af-1eaf-413d-ad29-a991b104849c/cover.png",
+            "bytes": 56339,
+            "hash": "16cb34a78d7748b79bd05eb1729b19e85656f090791685282c3f6514a0e8e5de",
+            "status": 200,
+            "digestRead": "browser-response"
+          }
+        ]
+      }
+    ],
+    "invalidImage": {
+      "wrongFormat": 415,
+      "oversized": 413,
+      "anonymousUpload": 401
+    }
+  },
+  "trace": [
+    {
+      "jobId": "f908aab7-d8d6-45bb-9a59-a98ad971970d",
+      "versionId": "81eda954-31e7-43f1-bb43-4c0a999b02d7",
+      "web": "GET /api/games/44fca3ef-7d6d-4f09-85fd-6768cfc4ef1d/play 200",
+      "api": {
+        "enqueued": "req-2k",
+        "published": "req-36"
+      },
+      "workerEvents": [
+        {
+          "event": "job_claimed",
+          "mode": "demo"
+        },
+        {
+          "event": "job_succeeded",
+          "mode": "demo"
+        }
+      ]
+    },
+    {
+      "jobId": "a8597788-ae00-43da-874d-e3c93210e3d9",
+      "versionId": "8aaff790-dd8a-4cf8-bcbd-428026c33004",
+      "web": "GET /api/games/4ab59a92-1b33-4e36-b017-94efff50efca/play 200",
+      "api": {
+        "enqueued": "req-3p",
+        "published": "req-47"
+      },
+      "workerEvents": [
+        {
+          "event": "job_claimed",
+          "mode": "demo"
+        },
+        {
+          "event": "job_succeeded",
+          "mode": "demo"
+        }
+      ]
+    }
+  ]
+}

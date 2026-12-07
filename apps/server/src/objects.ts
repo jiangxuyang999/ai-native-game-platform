@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { addAbortSignal } from 'node:stream';
 import type { Readable } from 'node:stream';
 import {
   CreateBucketCommand, GetObjectCommand, HeadBucketCommand, PutBucketCorsCommand, PutObjectCommand, S3Client,
@@ -85,6 +86,36 @@ export async function readObjectDigest(key: string, limit: number): Promise<{ by
       hash.update(chunk);
     }
     return { bytes, sha256: hash.digest('hex'), mime: response.ContentType };
+  } finally {
+    body.destroy();
+  }
+}
+
+/** Return exactly the bytes checked by the caller; never buffer an unbounded S3 body. */
+export async function readObjectBytes(key: string, maxBytes: number): Promise<{ data: Uint8Array; mime?: string }> {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) throw new RangeError('Invalid object byte limit');
+  const { abortSignal } = timeout();
+  const { Body, ContentLength, ContentType } = await store.send(new GetObjectCommand({ Bucket: bucket, Key: key }), { abortSignal });
+  const body = Body as Readable | undefined;
+  if (!body) throw new Error('Object has no body');
+
+  try {
+    abortSignal.throwIfAborted();
+    if (ContentLength !== undefined && (!Number.isSafeInteger(ContentLength) || ContentLength < 0 || ContentLength > maxBytes)) {
+      throw new Error('Object exceeds known length');
+    }
+    // A completed SDK request can still have an incoming body. Keep the same deadline on that stream.
+    addAbortSignal(abortSignal, body);
+    const data = new Uint8Array(ContentLength ?? maxBytes);
+    let length = 0;
+    for await (const chunk of body as AsyncIterable<Uint8Array>) {
+      if (!(chunk instanceof Uint8Array) || chunk.byteLength > data.byteLength - length) throw new Error('Object exceeds known length');
+      data.set(chunk, length);
+      length += chunk.byteLength;
+    }
+    abortSignal.throwIfAborted();
+    if (ContentLength !== undefined && length !== ContentLength) throw new Error('Incomplete object');
+    return { data: data.subarray(0, length), mime: ContentType };
   } finally {
     body.destroy();
   }

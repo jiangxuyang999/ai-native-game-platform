@@ -191,3 +191,121 @@ export const collectSample = {
   } satisfies GameSpec,
   cover: renderCover(),
 };
+
+function renderSurvivalCover(): Uint8Array {
+  const width = 640, height = 360, stride = width * 3 + 1;
+  const rows = Buffer.alloc(stride * height);
+  const vanishingX = 432, vanishingY = 138;
+  const glow = (n: number) => Math.max(0, 1 - Math.abs(n)) ** 2;
+  // A copper-lit passage between violet shadows, narrowing to the far side of the storm.
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const dx = x - vanishingX, dy = y - vanishingY;
+    const ring = Math.hypot(dx / 1.35, dy + dx * 0.26);
+    const corona = glow((ring - 107) / 66) * (0.34 + 0.66 * glow((x - 381) / 261));
+    const haze = glow(dx / 396) * glow(dy / 285);
+    const band = glow((Math.abs(dy + dx * 0.17) - Math.abs(dx) * 0.22) / 26);
+    const offset = y * stride + 1 + x * 3;
+    rows[offset] = 17 + 76 * corona + 22 * haze + 9 * band;
+    rows[offset + 1] = 12 + 31 * corona + 10 * haze + 7 * band;
+    rows[offset + 2] = 29 + 20 * corona + 38 * haze + 24 * band;
+  }
+  function paint(x: number, y: number, color: number): void {
+    const offset = y * stride + 1 + x * 3;
+    rows[offset] = (color >>> 16) & 255;
+    rows[offset + 1] = (color >>> 8) & 255;
+    rows[offset + 2] = color & 255;
+  }
+  function facet(points: readonly Point[], color: number): void {
+    const top = Math.max(0, Math.floor(Math.min(...points.map((p) => p[1]))));
+    const bottom = Math.min(height, Math.ceil(Math.max(...points.map((p) => p[1]))));
+    for (let y = top; y < bottom; y++) {
+      const cuts: number[] = [], scan = y + 0.5;
+      for (let i = 0; i < points.length; i++) {
+        const [ax, ay] = points[i]!, [bx, by] = points[(i + 1) % points.length]!;
+        if ((ay > scan) !== (by > scan)) cuts.push(ax + (bx - ax) * (scan - ay) / (by - ay));
+      }
+      cuts.sort((a, b) => a - b);
+      for (let i = 0; i + 1 < cuts.length; i += 2) {
+        for (let x = Math.max(0, Math.ceil(cuts[i]! - 0.5)); x < Math.min(width, cuts[i + 1]! - 0.5); x++) paint(x, y, color);
+      }
+    }
+  }
+
+  let seed = 0xd72586a1;
+  const rand = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
+  for (let i = 0; i < 112; i++) {
+    const x = Math.floor(rand() * width), y = Math.floor(rand() * height);
+    paint(x, y, i % 7 === 0 ? 0xf9b881 : 0x81576f);
+    if (i % 9 === 0) facet([[x, y], [x + 1, y + 1], [x + (x - vanishingX) * 0.085, y + (y - vanishingY) * 0.085]], 0x975b69);
+  }
+  function rock(x: number, y: number, r: number, turn: number, lit: boolean): void {
+    const c = Math.cos(turn), s = Math.sin(turn);
+    const shape = (points: readonly Point[], color: number) => facet(points.map(([a, b]) => [x + r * (a * c - b * s), y + r * (a * s + b * c)]), color);
+    shape([[-1, -0.04], [-0.28, -0.83], [0.73, -0.61], [1, 0.23], [0.34, 0.78], [-0.7, 0.52]], lit ? 0x543145 : 0x422a44);
+    shape([[-1, -0.04], [-0.28, -0.83], [0.73, -0.61], [0.37, -0.32], [-0.43, -0.15]], lit ? 0xbe7355 : 0x7b4b64);
+    shape([[-0.43, -0.15], [0.37, -0.32], [0.22, 0.13], [0.34, 0.78], [-0.7, 0.52]], lit ? 0x79465a : 0x603851);
+    shape([[-0.28, -0.83], [0.73, -0.61], [0.32, -0.6], [-0.24, -0.69], [-0.71, -0.35]], lit ? 0xe49a65 : 0xa06877);
+  }
+  for (const [x, y, r, turn] of [[463, 120, 10, -0.4], [407, 81, 17, 0.2], [526, 61, 35, 0.22],
+    [546, 207, 25, -0.45], [79, 76, 34, 0.34], [150, 122, 21, 1.24], [496, 155, 12, 0.4], [444, 196, 16, -0.15]] as const) {
+    rock(x, y, r, turn, false);
+  }
+  rock(27, 295, 103, -0.22, true);
+  rock(621, 301, 101, 0.29, true);
+  rock(518, 357, 41, -0.52, true);
+  rock(240, 4, 51, 0.3, true);
+  // The courier cuts diagonally across the frame; the exhaust traces its last turn.
+  facet([[265, 229], [285, 239], [154, 308], [216, 260], [167, 266]], 0x69405c);
+  facet([[264, 234], [277, 236], [192, 284]], 0xed8353);
+  facet([[260, 205], [345, 158], [374, 157], [350, 179], [298, 217], [288, 259], [269, 258],
+    [263, 233], [232, 218], [221, 194]], 0x392e4e);
+  facet([[221, 194], [260, 205], [345, 158], [374, 157], [311, 193], [263, 224], [234, 216]], 0xe0c0ae);
+  facet([[263, 224], [311, 193], [374, 157], [350, 179], [298, 217], [288, 259], [269, 258]], 0x876a86);
+  facet([[276, 214], [293, 192], [330, 175], [324, 186], [292, 208]], 0x352841);
+  facet([[291, 201], [300, 191], [324, 181], [319, 187], [297, 200]], 0xffb075);
+  facet([[264, 224], [272, 231], [258, 240], [250, 233]], 0xffd592);
+
+  // Sub-filter the final raster. No source images, randomness from the host, or metadata.
+  for (let y = 0; y < height; y++) {
+    const row = y * stride;
+    for (let i = stride - 1; i > 3; i--) rows[row + i] = rows[row + i]! - rows[row + i - 3]!;
+    rows[row] = 1;
+  }
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8;
+  header[9] = 2;
+  return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), pngChunk('IHDR', header),
+    pngChunk('IDAT', deflateSync(rows)), pngChunk('IEND', Buffer.alloc(0))]);
+}
+
+const survivalTitle = '磁暴回廊';
+const survivalInstructions = '用方向键操纵快递艇，留意斜漂残骸和直落陨石。每次碰撞损失 1 点生命；保住 3 点生命中的至少 1 点，坚持 30 秒即可获胜。';
+
+export const survivalSample = {
+  gameId: 'curated-magnetic-corridor',
+  versionId: 'curated-magnetic-corridor-v1',
+  title: survivalTitle,
+  summary: '磁暴卷起了货运航线上的残骸。读准两种来势，从碎片之间穿过，撑到风暴过去。',
+  tags: ['街机', '生存', '躲避'],
+  instructions: survivalInstructions,
+  spec: {
+    schema: 'arcade.game/1',
+    title: survivalTitle,
+    instructions: survivalInstructions,
+    durationSec: 30,
+    player: { move: 'arrows', speed: 5, hp: 3 },
+    entities: [
+      { id: 'debris', kind: 'hazard', motion: 'drift', everyMs: 1440 },
+      { id: 'rock', kind: 'hazard', motion: 'fall', everyMs: 2060 },
+    ],
+    onTouch: [
+      { entity: 'debris', op: 'damage', amount: 1, consume: true },
+      { entity: 'rock', op: 'damage', amount: 1, consume: true },
+    ],
+    win: { when: 'surviveUntilEnd' },
+    lose: ['hpZero'],
+  } satisfies GameSpec,
+  cover: renderSurvivalCover(),
+};

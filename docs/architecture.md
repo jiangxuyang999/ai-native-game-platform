@@ -26,7 +26,7 @@ flowchart LR
 | 层 | 本版选什么 | 为什么选 / 为什么先不选替代方案 |
 | --- | --- | --- |
 | 前端 | React + TypeScript + Vite；Nginx 提供静态页面和同源 `/api` 代理 | Home、Auth、Create、Play 以浏览器交互为主，没有要求服务端渲染。和 API、Worker 共用 `packages/contracts`，不用在三处重新定义 Job 和游戏版本字段。本版不另上 Next.js 服务端。 |
-| 后端 | Node.js + TypeScript + Fastify；用项目维护的 JSON Schema 做校验 | API 负责授权、入队、预览和发布，长任务交独立 Worker。比起同时维护 Java/Python 服务和 TS 前端，这次优先共用游戏规则与校验；不是基于未经测试的性能排名。schema 属于代码库；用户和模型只能给**数据**。游戏规则拒绝未知指令/字段，不靠自动删改当作通过。 |
+| 后端 | Node.js + TypeScript + Fastify；遵循项目受限规则协议，手写严格运行时白名单校验 | API 负责授权、入队、预览和发布，长任务交独立 Worker。比起同时维护 Java/Python 服务和 TS 前端，这次优先共用游戏规则与校验；不是基于未经测试的性能排名。schema 属于代码库；用户和模型只能给**数据**。游戏规则拒绝未知指令/字段，不靠自动删改当作通过。 |
 | 数据库与任务调度 | PostgreSQL；实现默认用 `pg`、参数化 SQL、版本化迁移，单个 Node Worker（并发 1） | 用户、任务、阶段事件、版本与发布指针是关联数据。Worker 用短事务认领，必要时跳过已锁任务；调用模型和传文件不持 DB 锁。前端约每秒轮询到终态。不额外维护 Redis/Kafka/消息队列，吞吐量成瓶颈后再评估。 |
 | 对象存储 | SeaweedFS 单节点私有 S3 桶，服务端 `put/get/head/signRead` 适配器 | 本地 Compose 能提供实际对象服务，评审不必持云账号。规则、manifest、图片由浏览器通过短效 HTTP 地址读取，不能换成 `file://`。MinIO 也是备选，但不同时维护两套；换 OSS 时适配签名、endpoint 和 CORS 并重跑浏览器测试，不声称仅改地址就已兼容。 |
 | Agent 框架 | 不引入通用框架，用 TypeScript 有限状态机编排 Planner → Builder → 确定性校验/打包，最多一次反馈修复 | 两个语义角色各有独立输入、输出和日志，可用同一模型。不把校验器叫作第三个智能体。只有在需要多分支、人工审批或复杂断点续跑时再考虑 LangGraph。 |
@@ -37,7 +37,7 @@ flowchart LR
 
 **还没定死的只有实施细节：** Sol 在 M0 实测并锁定基础镜像和依赖，后续新增库随里程碑写入锁文件；实际 `live` 服务、模型 ID 和运行结果只按真实授权/测试填写。M0 最先证实的假设是：签名地址从浏览器能读到私有对象，未签名请求被拒绝；容器里能读不算浏览器验收。
 
-**Compose 拓扑**：`web`（默认回环 8080）、`api`、`worker`、`db`、`objects`（默认回环 8333），以及一次性 `init`（迁移、建桶/CORS、curated 样例）。API 与 Worker 共用镜像；`init` 等 DB 和 S3 健康，API/Worker 等 `init` 完成。M2 另接一次性 `seed`，等 API/Worker 就绪后走真正的 Create。当前启动命令及实测场景见 [README](../README.md)。
+**Compose 拓扑**：`web`（默认回环 8080）、`api`、`worker`、`db`、`objects`（默认回环 8333），以及一次性 `init`（迁移、建桶/CORS、curated 样例）。API 与 Worker 共用镜像；`init` 等 DB 和 S3 健康，API/Worker 等 `init` 完成。一次性 `seed` 等 API/Worker 就绪，使用保留账号的短效会话和固定幂等键，走正常 Create Job 和发布 API，始终使用 `demo`。Web 等 `seed` 成功退出；重建时不覆盖已有样例。当前启动命令及实测场景见 [README](../README.md)。
 
 **四个界面只围绕演示动作设计：** Home 的首屏让玩家直接选中卡片开始，不先逼登录；Auth 登录后回到原目标 Create；Create 同屏看到「创意与素材 → 当前步骤 → 预览与发布」，生成中保留输入，失败能看原因；Play 首屏有操作提示、得分/时间和重开/返回，视觉首先服务于可玩性。两天内不用独立编辑器，也不把原题或架构图当成首页。
 
@@ -55,7 +55,7 @@ flowchart LR
 
 `ModelPort` 只暴露 `plan(input)` 与 `build(plan, feedback?)`，两个结果都验证 schema。`live` 选择经授权的服务及其支持的协议，服务端读取专用配置，关闭隐式自动重试；缺配置清楚报错，不能借用开发账号。`demo` 可以覆盖种子和断网演示，不要把默认可跑与真模型已跑混为一谈。一般用户不能经 API 任意切供应商或覆盖额度；种子专用 demo 入口只在受信引导流程内可用。提交前若有合规运行时凭据，优先用一条全新的创意做 live 取证，而不是把时间花在附加页面。
 
-**素材必须有作用。** V1 支持 PNG/JPEG，创作者指定它作为玩家角色图；Worker 引用校验/重编码后的素材，预览和发布的角色都用它。没有视觉理解时，不宣称模型识别了画面。
+**素材必须有作用。** V1 支持单帧 PNG/JPEG，Busboy 读取单一受限文件，Sharp 解码为像素、去元数据后存最宽或最高 512px 的 PNG。Worker 查 owner、对象键、MIME、长度和摘要；预览和发布的角色使用这个版本内的副本，而不直读私人素材地址。没有视觉理解时，不宣称模型识别了画面。
 
 ## 3. Play 的信任边界
 

@@ -31,12 +31,14 @@ function requestDigest(request: FastifyRequest): Buffer | null {
   return token && TOKEN_PATTERN.test(token) ? digest(token) : null;
 }
 
-export async function createSession(userId: string, executor: Pick<PoolClient, 'query'> = db): Promise<string> {
+export async function createSession(userId: string, executor: Pick<PoolClient, 'query'> = db,
+  lifetimeSec = SESSION_SECONDS): Promise<string> {
+  if (!Number.isInteger(lifetimeSec) || lifetimeSec < 1 || lifetimeSec > SESSION_SECONDS) throw new Error('Invalid session lifetime');
   const token = randomBytes(32).toString('base64url');
   await executor.query(`
     INSERT INTO sessions (token_hash, user_id, expires_at)
     VALUES ($1, $2, CURRENT_TIMESTAMP + $3::integer * interval '1 second')
-  `, [digest(token), userId, SESSION_SECONDS]);
+  `, [digest(token), userId, lifetimeSec]);
   return token;
 }
 
@@ -45,6 +47,16 @@ export async function revokeSession(request: FastifyRequest): Promise<void> {
   if (hash) await db.query(`
     UPDATE sessions SET revoked_at = CURRENT_TIMESTAMP WHERE token_hash = $1 AND revoked_at IS NULL
   `, [hash]);
+}
+
+/** Build the request value for internal callers with a short-lived, directly issued session. */
+export function internalSessionHeader(token: string): string {
+  if (!TOKEN_PATTERN.test(token)) throw new Error('Invalid internal session token');
+  return `${COOKIE_NAME}=${token}`;
+}
+
+export async function clearInternalSession(userId: string, token: string): Promise<void> {
+  await db.query('DELETE FROM sessions WHERE user_id = $1 AND token_hash = $2', [userId, digest(token)]);
 }
 
 export function setSessionCookie(reply: FastifyReply, token: string | null, secure: boolean): void {

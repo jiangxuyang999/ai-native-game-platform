@@ -55,3 +55,28 @@ export interface ArtifactManifest {
   entry: 'spec';
   files: ArtifactFile[];
 }
+
+export type GenerationMode = 'demo' | 'live';
+export type JobStatus = 'pending' | 'running' | 'succeeded' | 'failed';
+export type JobStage = 'plan' | 'build' | 'validate' | 'repair' | 'store' | 'done';
+export interface JobEvent {
+  seq: number;
+  stage: JobStage;
+  role: string;
+  outcome: string;
+  summary: string;
+  elapsedMs: number;
+  inputSummary?: Record<string, unknown>;
+  outputSummary?: Record<string, unknown>;
+}
+export interface SubmitJobInput { prompt: string; assets: Array<{ id: string; slot: 'player' }> }
+export interface SubmitJobResult { jobId: string; status: JobStatus }
+export interface JobDetails extends SubmitJobResult {
+  stage: JobStage;
+  mode: GenerationMode;
+  events: JobEvent[];
+  gameId?: string;
+  versionId?: string;
+  error?: { code: string; message: string };
+}
+export interface PublishResult { gameId: string; versionId: string; publishedAt: string }

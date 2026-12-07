@@ -1,6 +1,6 @@
 # 星港游戏工坊 · AI Native 互动游戏平台
 
-**当前：M0、M1 已通过，M2 开始做创作与发布。** Linux Compose + Chromium 已验证邮箱会话、首款游戏「星港拾光」的匿名 Play，以及 M1 隔离空数据启动、重复初始化不重复入库。本机 Windows 到 QEMU 客机的直连接入未通过。见 [M0 证据](docs/evidence/m0.md) 与 [M1 证据](docs/evidence/m1.md)。
+**当前：M0–M2 已通过，进入 M3 最终回归和交付。** Linux Compose + Chromium 已从空数据启动三款样例并逐款操作；两种新创意走通生成、私有预览、发布、匿名 Play，且上传的角色图实际绘入画布。本机 Windows 到 QEMU 客机的直连接入未通过。见 [M0](docs/evidence/m0.md)、[M1](docs/evidence/m1.md)、[M2](docs/evidence/m2.md) 的实测证据。
 
 ## 启动和复验
 
@@ -13,7 +13,19 @@ docker compose up --build -d
 docker compose ps -a
 ```
 
-浏览器入口 `http://127.0.0.1:8080`。M0 存储诊断在 `/diagnostics`，打开后点击「运行对象存储探针」。浏览器应直接从 `127.0.0.1:8333` 读取标记 JSON：签名请求 `200`，同路径无签名直读 `403`。如页面因 CORS 不显示失败请求的状态，用下方脚本核对，不要截下地址的查询参数。
+浏览器入口 `http://127.0.0.1:8080`。在运行 Compose 的同一环境打开；`docker version` 必须有 Server 输出。五个长期服务应为 `healthy`，一次性 `init`（迁移、私有桶、策划样例）和 `seed`（经过真实工作流生成并发布的样例）应退出 `0`。无需手工建库或上传样例。
+
+**用一条自己的创意试跑：**「创作台」注册并登录 → 写下「30 秒内收集 5 颗星，撞到碎片扣 1 点生命」，可选上传 PNG/JPEG 角色图（至多 2 MiB）→ 生成游戏草稿 → 展开时间线的角色摘要 → 私有试玩 → 返回并发布。再用未登录窗口从广场打开这个版本。换成「躲开碎片，坚持 30 秒即胜」可比较两种规则。点击画布并按方向键开始。
+
+| 从空数据启动时准备的样例 | 玩法 | 来源 |
+| --- | --- | --- |
+| 星港拾光 | 躲开掉落碎片，30 秒内集 5 颗星 | 策划样例 `curated-starlight-v1` |
+| 磁暴回廊 | 避开斜漂残骸和直落陨石，坚持 30 秒 | 策划样例 `curated-magnetic-corridor-v1` |
+| 星环快递 | 25 秒内集 7 颗星，撞击扣 1 点生命 | Compose 的 `seed` 经正常 Create API/Worker 生成并发布，DB 中有来源任务；本机复验的 ID 每套新数据独立生成 |
+
+**默认 `demo`，启动不需要模型 Key。** 只有 Planner/Builder 的模型响应由受限解析器模拟，其他链路用实际数据库、私有对象存储和浏览器。支持两类 2D 玩法、时间、收集目标、碰撞、生命和角色图引用；范围外给错误提示，不声称能生成任意玩法或理解图片。真实接入由 Worker 的专用配置控制，具体字段见 [环境变量示例](.env.example)；真实模型未测，不用开发密钥兜底。
+
+M0 存储诊断在 `/diagnostics`；点击探针后，浏览器直接从 `127.0.0.1:8333` 读取标记 JSON（带签名 `200`，无签名同路径 `403`）。做网络截图时，只保留对象路径，遮盖查询参数。
 
 ```sh
 npm ci
@@ -24,9 +36,12 @@ npm run verify:m0
 npm run verify:auth
 npm run verify:play
 npm run verify:play-fixtures
+npm run verify:create         # 会新建两款测试游戏并在本地发布；仅对测试数据运行
+npm run verify:create-fixture # 独立浏览器夹具，不代替真实 Compose
+npm run verify:cold           # 自建隔离测试栈和数据，验证后停栈，保留本地证据
 ```
 
-Windows 浏览器复验默认用已安装的 Edge；可设 `BROWSER_CHANNEL=chrome` 或 `BROWSER_EXECUTABLE`。在 Linux 上可将 `BROWSER_EXECUTABLE` 设为实际安装的 Chromium 可执行文件路径；低速虚拟机复验可设 `TEST_BROWSER_TIMEOUT_MS=90000`，只影响测试等待，不增加签名有效期。端口冲突时在 `.env` 中改 `WEB_PORT` / `OBJECT_PORT`，同时给脚本设置 `TEST_WEB_ORIGIN` / `TEST_OBJECT_ORIGIN`。初始化不会覆盖 `.env`，若目标 PostgreSQL 已初始化但 `.env` 丢失，脚本会拒绝生成一套不匹配的凭据；数据与 npm 缓存分别放 `.local/data/`、`.local/npm-cache/`，两个公开端口仅监听回环地址。`docker compose down` 停服务，不删除项目数据。`verify:auth` 会在选定的本地测试站点创建随机测试账号；`verify:play` 使用真实 Compose 服务；`verify:play-fixtures` 使用独立回环 HTTP 夹具验证坏产物拒载，不能代替真实对象服务。
+Windows 浏览器复验默认用已安装的 Edge；可设 `BROWSER_CHANNEL=chrome` 或 `BROWSER_EXECUTABLE`。在 Linux 上可将 `BROWSER_EXECUTABLE` 设为实际安装的 Chromium 可执行文件路径；低速虚拟机复验可设 `TEST_BROWSER_TIMEOUT_MS=90000`，只影响测试等待，不增加签名有效期。端口冲突时在 `.env` 中改 `WEB_PORT` / `OBJECT_PORT`，同时给脚本设置 `TEST_WEB_ORIGIN` / `TEST_OBJECT_ORIGIN`。初始化不会覆盖 `.env`，若目标 PostgreSQL 已初始化但 `.env` 丢失，脚本会拒绝生成一套不匹配的凭据；数据与 npm 缓存分别放 `.local/data/`、`.local/npm-cache/`，两个公开端口仅监听回环地址。`docker compose down` 停服务，不删除项目数据。`verify:auth` 会在选定的本地测试站点创建随机测试账号；`verify:play` 使用真实 Compose 服务；`verify:play-fixtures` 使用独立回环 HTTP 夹具验证坏产物拒载，不能代替真实对象服务。`verify:cold` 用唯一 Compose 项目和新 `.env`，默认隔离端口 18085 / 18335（可设 `VERIFY_COLD_WEB_PORT` / `VERIFY_COLD_OBJECT_PORT`）；不清已有数据，固定 `demo`，保留 `.local/verify-cold-*/` 内的证据。
 
 ## 项目导航
 

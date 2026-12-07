@@ -1,5 +1,5 @@
 import { db } from './db.ts';
-import { collectSample } from './curated.ts';
+import type { collectSample, survivalSample } from './curated.ts';
 import { stageArtifact, verifyStoredArtifact } from './game-artifact.ts';
 import type { StoredArtifact } from './game-artifact.ts';
 
@@ -7,8 +7,9 @@ const ownerId = '65d40f74-04fc-48b7-b892-42a7702f09c1';
 
 // Curated is a trusted, authored seed, not a fallback or a claimed Create result.
 // Only publish after writing and re-reading the complete collection from S3.
-export async function seedCurated(): Promise<{ gameId: string; versionId: string; seeded: boolean }> {
-  const sample = collectSample;
+export async function seedCurated(sample: typeof collectSample | typeof survivalSample): Promise<{
+  gameId: string; versionId: string; seeded: boolean;
+}> {
   const client = await db.connect();
   try {
     await client.query('BEGIN');

@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | `POST /api/auth/register`、`POST /api/auth/login` | `{email,password}` → 用户摘要与会话 Cookie；分别 201、200 | 邮箱规范化；错误可读，登录不泄露某邮箱的存在性。 |
 | `GET /api/auth/me`、`POST /api/auth/logout` | 当前用户或 401；退出撤销服务端会话并返回 204 | 刷新应保留有效会话，退出后 Create 受保护。 |
-| `POST /api/assets` | multipart `file` → 201 `{assetId,kind,width,height}` | 已登录、PNG/JPEG、≤2 MiB、像素总量 ≤4096×4096；不信扩展名。出错 413/415/422。 |
+| `POST /api/assets` | multipart `file` → 201 `{assetId,kind,width,height}` | 已登录、单帧 PNG/JPEG、≤2 MiB、宽高各 ≤4096；不信扩展名。解码为像素后重编码至最长边 512 的 PNG；回执宽高为存储尺寸。出错 413/415/422。 |
 | `POST /api/jobs` | `{prompt,assets:[{id,slot:"player"}]}` → 202 `{jobId,status:"pending"}` | 已登录，最多 1 张角色图，没图用可信内置基础图形；不得引用他人素材。必送 `Idempotency-Key`，同用户同键同请求返回已有任务，正文冲突 409。 |
 | `GET /api/jobs/:jobId` | `{jobId,status,stage,mode,events,gameId?,versionId?,error?}` | 仅 owner；事件含 `seq,stage,outcome,summary,elapsedMs`，递增可轮询，既有失败也有成功。 |
 | `GET /api/versions/:versionId/preview` | 200 `PlayDescriptor` | 成功草稿，仅 owner；未可用版本不签发读取地址。 |
@@ -47,14 +47,14 @@ erDiagram
 
 任务对素材的引用可为空；只有成功 Create 任务产生版本，curated 版本没有来源任务。`games.published_version_id` 从**本游戏**的版本中选一个公开；新草稿不能影响已公开版本。
 
-**Job 状态与阶段是两维**：`pending → running → succeeded|failed`；阶段为 `plan → build → validate → (repair → validate)? → store → done`。事件序号和状态入库；修复不另造假任务。Job 成功只表示已产生草稿，绝不隐式发布。数据库和对象写入成功后才 `succeeded`。用户重试失败任务用新幂等键创建新 Job，并可记录来源 ID；不要把失败历史抹掉。
+**Job 状态与阶段是两维**：`pending → running → succeeded|failed`；阶段为 `plan → build → validate → (repair → validate)? → store → done`。事件序号和状态入库；修复不另造假任务。Job 成功只表示已产生草稿，绝不隐式发布。数据库和对象写入成功后才 `succeeded`。用户重试已经终态失败的任务用新幂等键创建新 Job，不改写失败历史。未取得提交回执则在原页面用原键和原输入确认。每个 Create 任务目前只产生该游戏的第一版，不提供覆盖另一版本的编辑器。
 
 ## 3. 稳定的产物边界
 
 每个版本对应私有的不可变对象集合，示例键 `games/<gameId>/<versionId>/<artifactAttemptId>/manifest.json`、同前缀 `game.json`、`cover.png` 及可选 `assets/player.png`。`artifactAttemptId` 是可见的产物尝试编号，不是 Worker/DB 内部认领标记 `run_token`。外部只认 `versionId`；对象存储目录不能装可执行脚本。DB 仅在完整写入、核对摘要后登记这一组对象。
 
 - `manifest.json`：`{format:"arcade.manifest/1",versionId,runtime:"arcade.canvas/1",entry:"spec",files:[{id,path,kind,mime,bytes,sha256}]}`；`kind` 限 `rules|image`，路径为当前集合内相对路径，拒绝其他 scheme/绝对地址/回退目录，多余字段或未知版本拒载。`files` 含 `spec` 与 `cover`，引用角色图时含 `player`。图片已重编码为 PNG。
-- `PlayDescriptor`：`{gameId,versionId,manifest:{url,bytes,sha256},downloads:{[fileId]:{url,bytes,sha256}},expiresAt}`；API 根据授权范围内的 DB index 签发，短效 GET（设计值 5 分钟），主页面核对 manifest 与 index、实际字节与 hash。不可拼任意 URL，也不可把 descriptor 直接交给 iframe。发布后生成新签名不影响版本或摘要。
+- `PlayDescriptor`：`{gameId,versionId,manifest:{url,bytes,sha256},downloads:{[fileId]:{url,bytes,sha256}},expiresAt}`；API 根据授权范围内的 DB index 签发，短效 GET（5 分钟），主页面核对 manifest 与 index、实际字节与 hash。不可拼任意 URL，也不可把 descriptor 直接交给 iframe。发布后生成新签名不影响版本或摘要。
 - `GamePlan`：`{title,goal,controls,entities,ruleIntents,instructions,assetSlots}`，Planner 负责把创意变成结构化意图并标明实际素材引用。Builder 再转成规则程序；打包器负责对输入中的 assetId 解析成 manifest 的逻辑文件 ID，模型不选存储路径。
 
 **`game.json` / `GameSpec` 示例（合约样本，不是内置游戏或现成模板）：**

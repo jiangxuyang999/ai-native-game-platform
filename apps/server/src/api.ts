@@ -2,8 +2,11 @@ import Fastify from 'fastify';
 import { storageProbe } from '@starport/contracts';
 import { log } from './config.ts';
 import { registerCatalogRoutes } from './catalog.ts';
+import { registerAssetRoutes } from './assets/index.ts';
 import { registerAuthRoutes, trustedWriteOrigin } from './auth/index.ts';
 import { db } from './db.ts';
+import { registerJobRoutes } from './jobs/routes.ts';
+import { registerVersionRoutes } from './jobs/versions.ts';
 import { checkBucket, probeUnsignedUrl, signRead } from './objects.ts';
 
 const api = Fastify({ logger: false, bodyLimit: 64 * 1024 });
@@ -44,6 +47,9 @@ api.get('/api/diagnostics/storage', async () => ({
 
 registerCatalogRoutes(api);
 registerAuthRoutes(api);
+registerAssetRoutes(api);
+registerJobRoutes(api);
+registerVersionRoutes(api);
 
 await api.listen({ host: process.env.API_BIND ?? '0.0.0.0', port: Number(process.env.API_PORT ?? 3000) });
 log('api', 'listening');
