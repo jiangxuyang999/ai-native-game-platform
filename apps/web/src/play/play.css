@@ -39,3 +39,6 @@
 @media (max-width: 42rem) { .m1-play__deck { grid-template-columns: minmax(0, 1fr); } }
 
 .m1-play__viewport--stage { aspect-ratio: 8 / 5; }
+
+.m1-play__viewport--defense { position: relative; box-sizing: content-box; padding-bottom: 108px; }
+.m1-play__viewport--defense iframe { position: absolute; inset: 0; }

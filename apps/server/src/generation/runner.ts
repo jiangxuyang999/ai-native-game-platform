@@ -6,9 +6,8 @@ import { GameSpecError } from '../../../../packages/runtime/src/index.ts';
 import type { GameSpec } from '../../../../packages/runtime/src/index.ts';
 import type { stageArtifact } from '../game-artifact.ts';
 import { renderGenerationCover } from './cover.ts';
-import { adventureGoalText, buildStage, planStage } from './stage.ts';
+import { buildFamily, certifyFamily, describeFamily, planFamily, summarizeFamilyDraft, summarizeFamilyPlan } from './family.ts';
 import { proposeGenre } from '../../../../packages/runtime/src/stage/intent.ts';
-import { validateAdventureSpec } from '../../../../packages/runtime/src/stage/spec.ts';
 import { demoModel } from './demo.ts';
 import { GenerationError, validateBuild, validatePlan } from './model.ts';
 import type { AssetSlot, GamePlan, ModelFeedback, ModelPort } from './model.ts';
@@ -124,24 +123,21 @@ async function processClaim(deps: WorkerDeps, job: ClaimedJob, signal: AbortSign
     if (job.mode === 'demo' && !deps.demo && (proposed.genre !== 'arcade' || proposed.error)) {
       const plan = await modelStep({ stage:'plan', role:'planner', outcome:'started', summary:'识别主玩法、题材和不能改变的规则。',
         input:{ mode:'demo', promptChars:[...job.prompt].length, assetSlots, ...(prefs.genre ? { selected:prefs.genre } : {}) } },
-      async () => planStage(job.prompt,prefs,Boolean(player)), p => ({ genre:'adventure', source:p.source, biome:p.biome, goal:p.goal,
-        style:p.style, difficulty:p.difficulty, deadline:p.deadline, combat:p.combat }));
-      const candidate = await modelStep({ stage:'build',role:'builder',outcome:'started',summary:'组合地图、路径、遭遇与结算。',input:{ genre:'adventure',goal:plan.goal } },
-        async () => buildStage(plan), value => ({ rooms:value.rooms.length, goals:value.rooms.map(room=>room.goal), imageRef:Boolean(player) }));
-      await record({ stage:'validate',role:'worker',outcome:'started',summary:'核对边界、路线可达性与素材槽。' });
+      async () => planFamily(job.prompt,prefs,Boolean(player)), summarizeFamilyPlan);
+      const candidate = await modelStep({ stage:'build',role:'builder',outcome:'started',summary:'按玩法族组装地图、关卡规则与结算。',input:summarizeFamilyPlan(plan) },
+        async () => buildFamily(plan), summarizeFamilyDraft);
+      await record({ stage:'validate',role:'worker',outcome:'started',summary:'检查本玩法的可完成性、数据上限与素材槽。' });
       const check = performance.now();
-      let spec;
-      try { spec=validateAdventureSpec(candidate); } catch { throw new GenerationError('INVALID_GAME_SPEC'); }
-      await record({ stage:'validate',role:'worker',outcome:'ok',summary:'地点可达，规则与资源引用已通过。',
-        output:{ rooms:spec.rooms.length, assets:assetSlots },elapsedMs:elapsed(check) });
+      const {spec,proof}=certifyFamily(candidate);
+      await record({ stage:'validate',role:'worker',outcome:'ok',summary:'规则、可完成性与资源引用已通过检查。',
+        output:{ rooms:spec.rooms.length, assets:assetSlots,...proof },elapsedMs:elapsed(check) });
       const gameId=randomUUID(),versionId=randomUUID();
       await record({ stage:'store',role:'worker',outcome:'started',summary:'写入私有版本产物并核对摘要。' });
       const start = performance.now();
       const staged = await deps.stageArtifact({ gameId,versionId,spec,cover:renderGenerationCover(spec),player })
         .catch(() => { throw new GenerationError('ARTIFACT_STORE_FAILED'); });
       signal.throwIfAborted();
-      if (!await completeJob(pool,job,{ gameId,versionId,index:staged.index,title:spec.title,summary:adventureGoalText(spec.rooms[0]!),
-        tags:['探索 RPG','可试玩首章','本地演示'],instructions:spec.instructions },elapsed(start))) throw new LostLease();
+      if (!await completeJob(pool,job,{ gameId,versionId,index:staged.index,title:spec.title,...describeFamily(spec),instructions:spec.instructions },elapsed(start))) throw new LostLease();
       deps.report?.('job_succeeded',{ jobId:job.id, mode:job.mode, gameId,versionId });
       return;
     }

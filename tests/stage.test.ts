@@ -49,11 +49,11 @@ test('seeded terrain keeps goals reachable across all six settings with the firs
 });
 
 test('unavailable game kinds are not silently converted and cannot reach a different runner', () => {
-  const requested = proposeGenre('在港口放置防御塔。');
-  assert.deepEqual(requested, { genre: 'defense', source: 'inferred', error: 'unsupported' });
-  const spec = { ...escort(), rooms: [{ kind: 'defense', name: '补给防线', cargo: '药箱', laneRows: [3, 6], budget: 7,
-    protect: [1, 2], waves: [{ north: 2, south: 3, heavy: false }, { north: 4, south: 2, heavy: true }] }] };
-  assert.equal(validateStageSpec(spec).rooms[0]!.kind, 'defense');
+  const requested = proposeGenre('在港口调查证物和口供。');
+  assert.deepEqual(requested, { genre: 'mystery', source: 'inferred', error: 'unsupported' });
+  const spec = { ...escort(), rooms: [{ kind: 'mystery', name: '补给站旧案', clockDelta: 3, stamp: 698, departure: 697,
+    subject: '药箱', journal: '航运日志', witness: '值班员' }] };
+  assert.equal(validateStageSpec(spec).rooms[0]!.kind, 'mystery');
   assert.throws(() => validatePlaySpec(spec), /runnerUnavailable/u);
 });
 

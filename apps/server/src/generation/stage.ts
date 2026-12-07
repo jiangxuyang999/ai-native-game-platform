@@ -17,11 +17,13 @@ export const styleColors: Record<GameStyle, readonly [string,string,string,strin
   ember:['#231d2c','#574057','#ffa281','#ffdb83'], indigo:['#12192b','#36516a','#a0d2ff','#ffe0a0'],
 };
 export const seedOf = (s: string) => [...s].reduce((n,c) => Math.imul(n ^ c.codePointAt(0)!, 16777619) >>> 0, 2166136261);
-function biomeOf(text: string): Biome {
+export const styleForBiome = (biome:Biome) => settings[biome].style;
+export function biomeOf(text: string): Biome {
   if (/雪|冰|寒|冻/u.test(text)) return 'snow';
   if (/沙漠|荒漠|沙丘|戈壁|绿洲/u.test(text)) return 'desert';
   if (/废墟|遗迹|洞穴|古堡|矿洞|墓|地下|神殿/u.test(text)) return 'ruins';
   if (/森林|林地|丛林|巡林|树屋|蘑菇|花园/u.test(text)) return 'forest';
+  if (/港口|海港|潮门|码头|船坞|海湾/u.test(text)) return 'harbor';
   if (/山|村|药|桥|诊所|田/u.test(text)) return 'village';
   return 'harbor';
 }
@@ -33,7 +35,7 @@ function objectiveOf(text: string): AdventureGoal {
   if (/修复|复电|点亮|供电|找|启动|寻|搜/u.test(text)) return 'restore';
   return 'escort';
 }
-const firstClause = (text: string) => text.split(/[。！？，,：:；;\n]/u)[0]!.trim().replace(/[\p{Cc}\p{Cf}\p{Cs}]/gu,'').slice(0,28);
+export const firstClause = (text: string) => text.split(/[。！？，,：:；;\n]/u)[0]!.trim().replace(/[\p{Cc}\p{Cf}\p{Cs}]/gu,'').slice(0,28);
 export const adventureGoalText = (r: Adventure) => ({
   escort:`接上${r.guideName}，两人抵达${r.exitName}。不必消灭敌人。`, deliver:`取${r.itemName}送到${r.exitName}。独自交付也有效。`,
   clear:`清除场上的威胁，再到${r.exitName}报到。`, restore:`在补给点取${r.itemName}，到${r.exitName}恢复设备。`,

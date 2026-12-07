@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { isStage } from '../../../../packages/runtime/src/stage/spec.ts';
+import { isDefense, isStage } from '../../../../packages/runtime/src/stage/spec.ts';
 import type { PlayStats } from './runner-protocol.ts';
 import { loadPlayArtifact, PlayFailure, playErrors } from './load-artifact.ts';
 import type { PlayArtifact, PlayErrorCode, PlaySelection } from './load-artifact.ts';
@@ -120,6 +120,7 @@ function RunnerPanel({ artifact, trace, onRetry, onRestart }: { artifact: PlayAr
   }, [artifact, trace]);
   const spec=artifact.spec;
   const stage=isStage(spec);
+  const defense=stage&&isDefense(spec);
   const stats = 'stats' in run ? run.stats : undefined;
   const outcome = run.kind === 'ended' ? run.stats.reason : null;
   return <div className="m1-play__deck">
@@ -127,18 +128,23 @@ function RunnerPanel({ artifact, trace, onRetry, onRestart }: { artifact: PlayAr
       <div className="m1-play__stagebar"><Status state={run.kind === 'failed' ? 'error' : run.kind} />
         {stats && <button type="button" className="m1-play__small" data-testid="play-restart" onClick={onRestart}>重开本局</button>}
       </div>
-      <div className={`m1-play__viewport${stage?' m1-play__viewport--stage':''}`} ref={mountPoint} hidden={run.kind === 'failed'} />
+      <div className={`m1-play__viewport${stage?' m1-play__viewport--stage':''}${defense?' m1-play__viewport--defense':''}`} ref={mountPoint} hidden={run.kind === 'failed'} />
       {run.kind === 'initializing' && <p className="m1-play__hint">首帧绘制完成后即可操作。</p>}
       {run.kind === 'failed' && <div className="m1-play__deck-error"><Failure code="RUNNER" onRetry={onRetry} /></div>}
-      {run.kind === 'ready' && <p className="m1-play__hint">{stage?'点击场景寻路，或聚焦画布后按方向键开始。':'点击画布或按 Tab 聚焦，再按方向键开始。'}</p>}
-      {outcome && <p className="m1-play__outcome" role="status" data-testid="play-outcome" data-result={stats?.result}>{outcomeLabels[outcome]}</p>}
+      {run.kind === 'ready' && <p className="m1-play__hint">{defense?'点击灯座，布置塔，再启动波次。中继支援可在交战中切换。':stage?'点击场景寻路，或聚焦画布后按方向键开始。':'点击画布或按 Tab 聚焦，再按方向键开始。'}</p>}
+      {outcome && <p className="m1-play__outcome" role="status" data-testid="play-outcome" data-result={stats?.result}>{defense&&outcome==='hpZero'?'任务失败 · 一条轨道的护壳已耗尽':outcomeLabels[outcome]}</p>}
     </div>
     <aside className="m1-play__brief" aria-label="任务简报">
       <h2>任务简报</h2><p className="m1-play__instructions">{artifact.spec.instructions}</p>
-      <p className="m1-play__keys" aria-label="方向键移动"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> 移动</p>
+      {defense?<p className="m1-play__keys">方向键选槽 · <kbd>1</kbd> / <kbd>2</kbd> 选塔 · <kbd>Enter</kbd> 布塔 · <kbd>R</kbd> 转线</p>:<p className="m1-play__keys" aria-label="方向键移动"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> 移动</p>}
       {stats && <dl className="m1-play__hud" data-testid="play-state" data-x={stats.x} data-y={stats.y} data-hp={stats.hp}
-        data-chapter={'chapter' in stats ? stats.chapter : undefined} data-event={'event' in stats ? stats.event : undefined} data-score={stats.score} data-elapsed-ms={stats.elapsedMs} data-result={stats.result} data-reason={stats.reason ?? ''}>
-        {stage && 'chapter' in stats ? <><dt>区域</dt><dd>{stats.chapter} / {spec.rooms.length}</dd><dt>体力</dt><dd>{stats.hp}</dd><dt>击退</dt><dd>{stats.score}</dd></> : !stage ? <>
+        data-chapter={'chapter' in stats ? stats.chapter : undefined} data-event={'event' in stats ? stats.event : undefined} data-score={stats.score}
+        data-defense-phase={'defense' in stats?stats.defense.phase:undefined} data-defense-wave={'defense' in stats?stats.defense.wave:undefined}
+        data-defense-shields={'defense' in stats?stats.defense.shields.join('/'):undefined} data-defense-leaks={'defense' in stats?stats.defense.leaks.join('/'):undefined}
+        data-defense-credits={'defense' in stats?stats.defense.credits:undefined} data-defense-towers={'defense' in stats?stats.defense.towers:undefined}
+        data-defense-relay={'defense' in stats?stats.defense.relay:undefined} data-defense-event-lane={'defense' in stats?stats.defense.eventLane:undefined} data-elapsed-ms={stats.elapsedMs} data-result={stats.result} data-reason={stats.reason ?? ''}>
+        {'defense' in stats ? <><dt>防区</dt><dd>{stats.chapter} / {stage?spec.rooms.length:0}</dd><dt>上轨 / 下轨护壳</dt><dd>{stats.defense.shields.join(' / ')}</dd>
+          <dt>中继支援</dt><dd>{stats.defense.relay===0?'上轨':'下轨'}</dd><dt>拦截</dt><dd>{stats.score}</dd></> : stage && 'chapter' in stats ? <><dt>区域</dt><dd>{stats.chapter} / {spec.rooms.length}</dd><dt>体力</dt><dd>{stats.hp}</dd><dt>击退</dt><dd>{stats.score}</dd></> : !stage ? <>
           <dt>积分</dt><dd>{stats.score}{spec.win.when === 'scoreAtLeast' ? ` / ${spec.win.value}` : ''}</dd>
           <dt>生命</dt><dd>{stats.hp} / {spec.player.hp}</dd>
           <dt>剩余时间</dt><dd>{Math.max(0, Math.ceil(spec.durationSec - stats.elapsedMs / 1000))} 秒</dd>

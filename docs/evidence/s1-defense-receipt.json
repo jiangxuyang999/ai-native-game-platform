@@ -1,0 +1,74 @@
+{
+  "mode": "demo",
+  "scope": "native browser inputs against local real services; synthetic prompts",
+  "runs": [
+    {
+      "jobId": "9f064c31-d448-4559-a711-f2ab7240cdd4",
+      "gameId": "9c49a8aa-8ef2-4645-8926-5543b3ae3ea3",
+      "versionId": "810a6337-74fd-40cd-9164-2e9c886823b5",
+      "biome": "harbor",
+      "rooms": 1,
+      "protect": [
+        1,
+        3
+      ],
+      "simulatedTicks": 103,
+      "outcome": {
+        "result": "playing",
+        "shields": "1/2",
+        "leaks": "0/1",
+        "completeAfterRewire": true
+      },
+      "remote": [
+        "cover.png",
+        "game.json",
+        "manifest.json"
+      ]
+    },
+    {
+      "jobId": "2d7edb34-bda3-442b-9198-51d20db65335",
+      "gameId": "b77fe9f2-306d-438c-9ca6-e86b57d5cc26",
+      "versionId": "5fdf2c8e-8c2d-48ec-a95f-1db3dceed332",
+      "biome": "harbor",
+      "rooms": 1,
+      "protect": [
+        3,
+        1
+      ],
+      "simulatedTicks": 92,
+      "outcome": {
+        "result": "lost",
+        "shields": "3/0",
+        "leaks": "0/1"
+      },
+      "remote": [
+        "cover.png",
+        "game.json",
+        "manifest.json"
+      ]
+    },
+    {
+      "jobId": "7233d6f3-b96a-4743-bc21-ae6492aebb0a",
+      "gameId": "845998fa-865d-4735-ac4e-6c689b1ea2c6",
+      "versionId": "306de6e6-a38f-4e90-82c6-436af7900556",
+      "biome": "forest",
+      "rooms": 2,
+      "protect": [
+        1,
+        1
+      ],
+      "simulatedTicks": 249,
+      "outcome": {
+        "result": "won",
+        "chapter": 2,
+        "intercepts": 20,
+        "touch": true
+      },
+      "remote": [
+        "cover.png",
+        "game.json",
+        "manifest.json"
+      ]
+    }
+  ]
+}

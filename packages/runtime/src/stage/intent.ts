@@ -2,7 +2,7 @@ import type { GameGenre, GamePreferences } from '@starport/contracts';
 
 export type GenreDecision = { genre:GameGenre; source:'selected'|'stated'|'inferred'|'default'; error?:'conflict'|'unsupported' };
 // Keep the intent vocabulary wider than the families that can actually be built and played.
-export const creatableGenres: readonly GameGenre[] = ['arcade','adventure'];
+export const creatableGenres: readonly GameGenre[] = ['arcade','adventure','defense'];
 export const genreLabels:Record<GameGenre,string> = {arcade:'街机挑战',adventure:'俯视探索 RPG',defense:'布塔守线',mystery:'找线索破案',puzzle:'推箱解谜'};
 export function splitIdea(text:string) {
   const normalized=text.normalize('NFKC').trim();
@@ -17,7 +17,7 @@ export function proposeGenre(prompt:string,prefs:GamePreferences={}):GenreDecisi
     adventure:/\bRPG\b|角色扮演|俯视探索|动作冒险/iu, defense:/塔防/u,mystery:/推理游戏|互动调查/u,puzzle:/推箱|仓库谜题/u})[g].test(terms));
   const arcade=/[0-9零〇一二两三四五六七八九十]+\s*秒/u.test(terms)&&/(?:收集|集齐|拾取|捡|取|拿).{0,12}星|(?:躲|闪避|避开).{0,16}(?:碎片|陨石|障碍)|(?:坚持|生存|存活|撑过).{0,14}秒/u.test(terms);
   const mechanical:GameGenre[]=[];
-  if(/布塔|防御塔|布防|怪物波次|守住两路/u.test(terms))mechanical.push('defense');
+  if(/布塔|防御塔|布防|怪物波次|守住两路|来波|守住.{0,6}(?:轨|线)|[二两三四五六2-6]\s*波.{0,8}(?:敌人|杂波|敌袭)/u.test(terms))mechanical.push('defense');
   if(/查案|查证物|证据|物证|推理|时刻表|口供/u.test(terms))mechanical.push('mystery');
   if(/把.{0,8}推(?:到|进|上).{0,7}(?:标记|槽|方格|位置)/u.test(terms))mechanical.push('puzzle');
   if(arcade)mechanical.push('arcade');

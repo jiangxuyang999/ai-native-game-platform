@@ -79,7 +79,11 @@ try {
   server=await preview({root:join(root,'apps/web'),configFile:false,preview:{host:'127.0.0.1',port:webPort,strictPort:true,proxy:{'/api':{target:`http://127.0.0.1:${apiPort}`}}}});
   await waitHttp(`${web}/api/health`,[200]);
   await waitHttp(`http://127.0.0.1:${workerPort}/health`,[200]);
-  const runs=process.env.STAGE_VERIFY_LEGACY==='1'?['verify-stage.mjs','verify-m2-create.mjs']:['verify-stage.mjs'];
+  const suites={'rpg':'verify-stage.mjs','defense':'verify-defense.mjs'};
+  const selected=process.env.STAGE_VERIFY_SUITE;
+  assert.ok(!selected||Object.hasOwn(suites,selected),'Unknown browser verification suite');
+  const runs=selected?[suites[selected]]:Object.values(suites);
+  if(process.env.STAGE_VERIFY_LEGACY==='1')runs.push('verify-m2-create.mjs');
   for(const script of runs) {
     const result=await processAt(script,process.execPath,[join(root,'scripts',script)],{...env,TEST_WEB_ORIGIN:web,TEST_OBJECT_ORIGIN:object,
       STAGE_EVIDENCE_DIR:folder,BROWSER_CHANNEL:process.env.BROWSER_CHANNEL??'msedge', BROWSER_EXECUTABLE:process.env.BROWSER_EXECUTABLE??''},root);

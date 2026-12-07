@@ -14,7 +14,7 @@ export type Adventure = {
   kind: 'adventure'; name: string; terrain: string[]; start: Cell; exit: Cell; cache: Cell; guide: Cell;
   guideName: string; itemName: string; exitName: string; foes: Foe[]; goal: AdventureGoal; deadline: number;
 };
-export type Defense = { kind:'defense'; name:string; laneRows:[number,number]; budget:number; protect:[number,number];
+export type Defense = { kind:'defense'; name:string; laneRows:[number,number]; bays:[number[],number[]]; budget:number; protect:[number,number];
   waves:{north:number;south:number;heavy:boolean}[]; cargo:string };
 export type Mystery = { kind:'mystery'; name:string; clockDelta:number; stamp:number; departure:number; subject:string; journal:string; witness:string };
 export type Puzzle = { kind:'puzzle'; name:string; terrain:string[]; start:Cell; crates:Cell[]; sockets:Cell[]; cargo:string };
@@ -24,10 +24,13 @@ export type StageSpec = {
   style: GameStyle; difficulty: GameDifficulty; player: { imageRef?: 'player' }; rooms: StageRoom[];
 };
 export type AdventureSpec = Omit<StageSpec,'rooms'> & { rooms:Adventure[] };
-// Only installed runners are playable. Room validators can be completed before the corresponding runner is enabled.
-export type PlaySpec = GameSpec | AdventureSpec;
+export type DefenseSpec = Omit<StageSpec,'rooms'> & { rooms:Defense[] };
+// Room validators may precede a runner, but only installed families are playable.
+export type PlayableStageSpec = AdventureSpec | DefenseSpec;
+export type PlaySpec = GameSpec | PlayableStageSpec;
 export const isAdventure = (spec:StageSpec): spec is AdventureSpec => spec.rooms.length > 0 && spec.rooms.every(room => room.kind === 'adventure');
-export const isStage = (spec: PlaySpec): spec is AdventureSpec => spec.schema === stageSchema;
+export const isDefense = (spec:StageSpec): spec is DefenseSpec => spec.rooms.length > 0 && spec.rooms.every(room => room.kind === 'defense');
+export const isStage = (spec: PlaySpec): spec is PlayableStageSpec => spec.schema === stageSchema;
 
 export function bad(key: string): never { throw new GameSpecError(`stage.${key}`); }
 export function fields(raw: unknown, key: string, required: readonly string[], optional: readonly string[] = []): Record<string, unknown> {
@@ -121,13 +124,15 @@ function terrainOf(raw:unknown):string[] {
   });
 }
 function defense(raw:unknown):Defense {
-  const r=fields(raw,'defense',['kind','name','laneRows','budget','protect','waves','cargo']);
-  const a=array(r.laneRows,'laneRows',2,2), b=array(r.protect,'protect',2,2);
+  const r=fields(raw,'defense',['kind','name','laneRows','bays','budget','protect','waves','cargo']);
+  const a=array(r.laneRows,'laneRows',2,2), b=array(r.protect,'protect',2,2), rawBays=array(r.bays,'defenseBays',2,2);
+  const bays=rawBays.map(lane=>array(lane,'defenseLaneBays',3,4).map(x=>integer(x,'defenseBay',2,13)));
+  if (bays.some(lane => lane.some((x,i)=>i>0 && x-lane[i-1]!<2))) bad('defenseBayOrder');
   const waves=array(r.waves,'waves',2,6).map(value=>{const w=fields(value,'wave',['north','south','heavy']);
     if(typeof w.heavy!=='boolean') bad('wave.heavy');
     return {north:integer(w.north,'wave.north',1,12),south:integer(w.south,'wave.south',1,12),heavy:w.heavy};});
   return {kind:'defense',name:label(r.name,'name',40),laneRows:[integer(a[0],'northRow',2,4),integer(a[1],'southRow',6,8)],
-    budget:integer(r.budget,'budget',4,18),protect:[integer(b[0],'protect',1,3),integer(b[1],'protect',1,3)],waves,cargo:label(r.cargo,'cargo',22)};
+    bays:[bays[0]!,bays[1]!],budget:integer(r.budget,'budget',4,18),protect:[integer(b[0],'protect',1,3),integer(b[1],'protect',1,3)],waves,cargo:label(r.cargo,'cargo',22)};
 }
 function mystery(raw:unknown):Mystery {
   const r=fields(raw,'mystery',['kind','name','clockDelta','stamp','departure','subject','journal','witness']);
@@ -191,7 +196,13 @@ export function validateAdventureSpec(raw: unknown): AdventureSpec {
   return spec;
 }
 
+export function validatePlayableStageSpec(raw: unknown): PlayableStageSpec {
+  const spec = validateStageSpec(raw);
+  if (!isAdventure(spec) && !isDefense(spec)) bad('runnerUnavailable');
+  return spec;
+}
+
 export function validatePlaySpec(raw: unknown): PlaySpec {
   const schema: unknown = raw && typeof raw === 'object' ? Object.getOwnPropertyDescriptor(raw, 'schema')?.value : undefined;
-  return schema === stageSchema ? validateAdventureSpec(raw) : validateGameSpec(raw);
+  return schema === stageSchema ? validatePlayableStageSpec(raw) : validateGameSpec(raw);
 }

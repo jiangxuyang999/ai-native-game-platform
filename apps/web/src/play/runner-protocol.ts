@@ -1,8 +1,10 @@
 import { arena, runtimeLimits } from '../../../../packages/runtime/src/index.ts';
 import { adventureLife, stageEvents } from '../../../../packages/runtime/src/stage/adventure.ts';
 import type { StageStats } from '../../../../packages/runtime/src/stage/adventure.ts';
-import { isStage, stageSize } from '../../../../packages/runtime/src/stage/spec.ts';
-import type { PlaySpec } from '../../../../packages/runtime/src/stage/spec.ts';
+import { defenseEvents, maxDefenseCredits } from '../../../../packages/runtime/src/stage/defense.ts';
+import type { DefenseStats } from '../../../../packages/runtime/src/stage/defense.ts';
+import { isDefense, isStage, stageSize } from '../../../../packages/runtime/src/stage/spec.ts';
+import type { DefenseSpec, PlaySpec } from '../../../../packages/runtime/src/stage/spec.ts';
 import type { GameStats } from '../../../../packages/runtime/src/index.ts';
 
 export const runnerProtocol = 'starport.play/1';
@@ -25,9 +27,34 @@ function inRange(value: unknown, min: number, max: number): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
 }
 
-export type PlayStats = GameStats | StageStats;
+export type PlayStats = GameStats | StageStats | DefenseStats;
+function defenseReport(value: unknown,spec:DefenseSpec):value is DefenseStats {
+  if(!exact(value,['x','y','hp','score','elapsedMs','result','reason','chapter','event','defense']) ||
+     !inRange(value.chapter,1,spec.rooms.length)||!Number.isSafeInteger(value.chapter)||
+     !inRange(value.elapsedMs,0,stageSize.maxSeconds*1000+34)||!Number.isSafeInteger(value.elapsedMs)||
+     !inRange(value.score,0, spec.rooms.reduce((n,r)=>n+r.waves.reduce((m,w)=>m+w.north+w.south,0),0))||!Number.isSafeInteger(value.score)||
+     !defenseEvents.some(event=>event===value.event)) return false;
+  const d=value.defense,r=spec.rooms[value.chapter-1]!;
+  if(!exact(d,['wave','phase','shields','leaks','credits','relay','towers','eventLane'])||
+     (d.relay!==0&&d.relay!==1)||(d.eventLane!==null&&d.eventLane!==0&&d.eventLane!==1)||
+     !inRange(d.wave,1,r.waves.length)||!Number.isSafeInteger(d.wave)||
+     !inRange(d.credits,0,maxDefenseCredits)||!Number.isSafeInteger(d.credits)||
+     !inRange(d.towers,0,r.bays[0].length+r.bays[1].length)||!Number.isSafeInteger(d.towers)||
+     (d.phase!=='setup'&&d.phase!=='wave'&&d.phase!=='cleared')||
+     (d.phase==='cleared'&&d.wave!==r.waves.length)) return false;
+  const lane=value.y===r.laneRows[0]?0:value.y===r.laneRows[1]?1:null;
+  if(lane===null||!r.bays[lane].some(x=>x===value.x)||!Array.isArray(d.shields)||d.shields.length!==2||!Array.isArray(d.leaks)||d.leaks.length!==2)return false;
+  const leaks=d.leaks as unknown[],shields=d.shields as unknown[];
+  for(const lane of [0,1] as const){const lost=leaks[lane];if(!inRange(lost,0,72)||!Number.isSafeInteger(lost)||shields[lane]!==Math.max(0,r.protect[lane]-lost))return false;}
+  const min=Math.min(shields[0] as number,shields[1] as number);
+  if(value.hp!==min)return false;
+  return value.result==='playing' ? min>0&&value.reason===null : value.result==='won' ? min>0&&value.reason==='objective'&&
+    value.event==='complete'&&value.chapter===spec.rooms.length&&d.phase==='cleared' : value.result==='lost'&&
+    (value.reason==='hpZero'?min===0&&value.event==='breach':value.reason==='timeout'&&value.event==='timeout');
+}
 export function validStats(value: unknown, spec: PlaySpec): value is PlayStats {
   if (isStage(spec)) {
+    if (isDefense(spec)) return defenseReport(value,spec);
     if (!exact(value, ['x','y','hp','score','elapsedMs','result','reason','chapter','event'])) return false;
     if (!inRange(value.x,0,stageSize.cols) || !inRange(value.y,0,stageSize.rows) ||
         !inRange(value.hp,0,adventureLife(spec)) || !Number.isSafeInteger(value.hp) ||

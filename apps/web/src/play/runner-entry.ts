@@ -1,5 +1,7 @@
 import { startStage } from './stage-runner.ts';
-import { isStage, validatePlaySpec } from '../../../../packages/runtime/src/stage/spec.ts';
+import { startDefense } from './defense-runner.ts';
+import type { PlayStats } from './runner-protocol.ts';
+import { isDefense, isStage, validatePlaySpec } from '../../../../packages/runtime/src/stage/spec.ts';
 import { arena, arrowKeys, createEngine, gameStats, stepMs } from '../../../../packages/runtime/src/index.ts';
 import type { ActiveEntity, ArrowKey, GameState } from '../../../../packages/runtime/src/index.ts';
 import { decodePng } from './png.ts';
@@ -123,10 +125,11 @@ function bind(event: MessageEvent<unknown>) {
 
       if (isStage(spec)) {
         let next=0;
-        stopStage=startStage(canvas,ctx,spec,bitmap,(kind,stats)=>{
+        const stageReport=(kind:Report['kind'],stats:PlayStats)=>{
           const report:Report={kind, protocol:runnerProtocol, nonce, versionId, seq:next++, stats};
           port.postMessage(report);
-        },fail);
+        };
+        stopStage=isDefense(spec) ? startDefense(canvas,ctx,spec,bitmap,stageReport,fail) : startStage(canvas,ctx,spec,bitmap,stageReport,fail);
         return;
       }
       const engine = createEngine(spec);
