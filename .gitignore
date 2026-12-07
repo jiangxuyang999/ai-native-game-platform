@@ -1,0 +1,15 @@
+# Private source snapshots. Do not publish the interview prompt or capture files.
+/.local-evidence/
+/docs/笔试要求.md
+.env
+.env.*
+!.env.example
+
+# Workstation-only caches, data and unredacted test runs
+/.local/
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
