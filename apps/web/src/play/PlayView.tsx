@@ -55,7 +55,7 @@ function PlayAttempt({ gameId, versionId, objectOrigin, progressOwner, onExit, o
   return <section className="m1-play" aria-label="游玩">
     <div className="m1-play__topline">
       <button type="button" className="m1-play__exit" data-testid="play-exit" onClick={onExit}><span aria-hidden="true">←</span> 返回</button>
-      <span className="m1-play__signal"><i aria-hidden="true" /> {versionId === undefined ? '星港街机 · 远端游玩' : '星港街机 · 私有预览'}</span>
+      <span className="m1-play__signal"><i aria-hidden="true" /> {versionId === undefined ? '游戏工坊 · 远端游玩' : '游戏工坊 · 私有预览'}</span>
     </div>
     {boot.kind === 'loading' && <div className="m1-play__notice">
       <span className="m1-play__orbit" aria-hidden="true">✦</span>
@@ -179,10 +179,10 @@ function RunnerPanel({ artifact, trace, onRetry, onRestart, onResume, progress, 
           <button type="button" className="m1-play__small" data-testid="play-restart" onClick={onRestart}>{stage ? '从头重开' : '重开本局'}</button>
         </div>}
       </div>
-      <div className={`m1-play__viewport${stage?' m1-play__viewport--stage':''}${defense?' m1-play__viewport--defense':''}${mystery?' m1-play__viewport--mystery':''}`} ref={mountPoint} hidden={run.kind === 'failed'} />
+      <div className={`m1-play__viewport${stage?' m1-play__viewport--stage':''}${defense?' m1-play__viewport--defense':''}${mystery?' m1-play__viewport--mystery':''}${stage&&!mystery&&!defense?' m1-play__viewport--adventure':''}`} ref={mountPoint} hidden={run.kind === 'failed'} />
       {run.kind === 'initializing' && <p className="m1-play__hint">首帧绘制完成后即可操作。</p>}
       {run.kind === 'failed' && <div className="m1-play__deck-error"><Failure code="RUNNER" onRetry={onRetry} /></div>}
-      {run.kind === 'ready' && <p className="m1-play__hint">{mystery?'先翻开校钟签，也可用操作台直接切换现场。':defense?'点击灯座，布置塔，再启动波次。中继支援可在交战中切换。':stage?'点击场景寻路，或聚焦画布后按方向键开始。':'点击画布或按 Tab 聚焦，再按方向键开始。'}</p>}
+      {run.kind === 'ready' && <p className="m1-play__hint">{mystery?'先翻开校钟签，也可用操作台直接切换现场。':defense?'点击灯座，布置塔，再启动波次。中继支援可在交战中切换。':stage?'点可通行的地面寻路，靠近目标后按「交互」；也可用键盘。':'点击画布或按 Tab 聚焦，再按方向键开始。'}</p>}
       {stage && stats && <ProgressStatus progress={progress} requirement={mystery ? '确认物证后自动保存到本机。' : defense ? '布阵和波次之间的状态自动保存到本机。' : '进入下一区域时自动保存到本机。'} />}
       {outcome && <p className="m1-play__outcome" role="status" data-testid="play-outcome" data-result={stats?.result}>{defense&&outcome==='hpZero'?'任务失败 · 一条轨道的护壳已耗尽':outcomeLabels[outcome]}</p>}
     </div>

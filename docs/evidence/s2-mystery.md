@@ -14,4 +14,4 @@
 
 - [转动带刻度的校钟盘](s2-mystery-clock.png) · [翻开信袋核对机戳](s2-mystery-stamp.png) · [错误结论被反证](s2-mystery-contradiction.png) · [390px 调阅室](s2-mystery-mobile-ledger.png) · [脱敏回执](s2-mystery-receipt.json)
 - `npm run typecheck`、`npm run build`、`npm run test:unit`（47 项）、`npm run verify:mystery`（已有本地服务）或 Windows 原生脚本 `npm run verify:stage-native`，可用 `$env:STAGE_VERIFY_SUITE='mystery'` 单跑调查。整套原生联合回归（RPG、塔防、调查和旧街机 Create）已通过。
-- 本案没有自动存档；画面和错误提示已运行，体验优劣、案情深度和是否足以当招牌由人测。后续案件不能仅换地名和封面的钟盘。
+- 此轮没有自动存档（后续 [S4](s4-checkpoints.md) 已完成证据检查点）；画面和错误提示已运行，体验优劣、案情深度和是否足以当招牌由人测。后续案件不能仅换地名和封面的钟盘。

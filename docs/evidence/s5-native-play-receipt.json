@@ -1,0 +1,11 @@
+{
+  "launch": "npm run play:native",
+  "scope": "actual fresh Windows demo, no Docker or remote services",
+  "servedOnLoopback": true,
+  "catalog": {
+    "legacy": 3,
+    "chapters": 3
+  },
+  "rpgRemoteAction": "evade",
+  "qClosedLoopback": true
+}

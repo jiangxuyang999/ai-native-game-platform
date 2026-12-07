@@ -1,0 +1,24 @@
+{
+  "mode": "demo",
+  "scope": "actual local browser and services, no attachments, no image requests or human testers",
+  "mobile": {
+    "viewport": 390,
+    "interactionPixels": [
+      109,
+      44
+    ],
+    "waterStoppedMovement": true,
+    "farInteraction": "too-far",
+    "gateMissing": "cargo",
+    "detourAndPickupWon": true,
+    "anonymousSameVersion": true,
+    "bridgeCount": 1
+  },
+  "combat": {
+    "choice": "clear",
+    "dashEvent": "evade",
+    "defeated": 1,
+    "hpAfter": 7,
+    "anonymousSameVersion": true
+  }
+}

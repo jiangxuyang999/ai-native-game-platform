@@ -2,7 +2,8 @@ import { gridPath, onFloor, stageSize } from './spec.ts';
 import type { Adventure, AdventureSpec, Cell, Foe, StageSpec } from './spec.ts';
 
 export const stageStep = 1000/30;
-export const stageEvents = ['start','locked','escort','item','heal','hit','evade','clear-room','restored','complete','timeout','fallen'] as const;
+export const stageClearTicks = 24;
+export const stageEvents = ['start','locked','blocked-route','too-far','escort','item','heal','hit','evade','clear-room','restored','complete','timeout','fallen'] as const;
 export type StageEvent = (typeof stageEvents)[number];
 export const stageReasons = ['objective','hpZero','timeout'] as const;
 export type StageStats = { x:number; y:number; hp:number; score:number; elapsedMs:number; result:'playing'|'won'|'lost';
@@ -82,9 +83,14 @@ export function stepAdventure(spec:AdventureSpec,s:AdventureState,input:StageInp
   if (s.invincible) s.invincible--;
   if (s.strike) s.strike--;
   if (s.dash) s.dash--;
-  if (input.target && onFloor(room.terrain,Math.floor(input.target.x),Math.floor(input.target.y))) s.target=input.target;
-  if (input.dx||input.dy) s.target=undefined;
-  const direction=s.target && dist(s.hero,s.target)>.16 ? steer(room,s.hero,s.target) : [input.dx,input.dy] as const;
+  if (input.target) {
+    const goal=tile(input.target);
+    // Snap to the traversable center, not to a wall's collision margin.
+    if (gridPath(room.terrain,tile(s.hero),goal)) s.target={x:goal.x+.5,y:goal.y+.5};
+    else { s.target=undefined;notify(s,'blocked-route',60); }
+  }
+  if (input.dx||input.dy||s.target&&dist(s.hero,s.target)<=.16) s.target=undefined;
+  const direction=s.target ? steer(room,s.hero,s.target) : [input.dx,input.dy] as const;
   if (input.dash&&!s.dash) { s.dash=35;s.invincible=Math.max(s.invincible,10);notify(s,'evade',20); }
   move(room,s.hero,direction[0],direction[1],s.dash>25?.235:.125);
   if (s.following && dist(s.guide,s.hero)>.60) {
@@ -130,7 +136,7 @@ export function stepAdventure(spec:AdventureSpec,s:AdventureState,input:StageInp
     const ok = room.goal==='clear' ? s.foes.every(e=>!e.life) : room.goal==='escort' ? s.following && dist(s.guide,center(room.exit))<1.28 : s.item;
     if (!ok) notify(s,'locked');
     else if (s.part===spec.rooms.length-1) { s.result='won';s.reason='objective';notify(s,'complete'); }
-    else { s.clearTicks=24;notify(s,room.goal==='restore'?'restored':'clear-room'); }
+    else { s.clearTicks=stageClearTicks;notify(s,room.goal==='restore'?'restored':'clear-room'); }
   } else if (!s.following && dist(s.hero,s.guide)<1.02) {
     if (room.goal==='escort') { s.following=true;notify(s,'escort'); }
     else { if (s.life<s.maxLife) {s.life=Math.min(s.maxLife,s.life+2);notify(s,'heal');} else notify(s,'start'); }
@@ -138,6 +144,6 @@ export function stepAdventure(spec:AdventureSpec,s:AdventureState,input:StageInp
     s.item=true;
     if (room.goal==='escort' || room.goal==='clear') s.life=Math.min(s.maxLife,s.life+2);
     notify(s,'item');
-  }
+  } else notify(s,'too-far',60);
   return s;
 }

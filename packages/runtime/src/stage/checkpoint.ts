@@ -1,4 +1,4 @@
-import { adventureStats, initialAdventure, stageStep } from './adventure.ts';
+import { adventureStats, initialAdventure, stageClearTicks, stageStep } from './adventure.ts';
 import { defenseStats, defenseTowers, initialDefense, maxDefenseCredits } from './defense.ts';
 import type { DefenseState, Lane, TowerKind } from './defense.ts';
 import { initialMystery, mysteryPlaces, mysteryStats, trueClaim } from './mystery.ts';
@@ -29,7 +29,7 @@ export function parseCheckpoint(raw:unknown,spec:PlayableStageSpec):StageCheckpo
   const v=raw as Record<string,unknown>;
   if(!whole(v.part,0,spec.rooms.length-1)||!whole(v.tick,1,capTicks))return;
   if(v.kind==='adventure'&&isAdventure(spec)){
-    if(!exact(v,['kind','part','tick'])||v.part<1||v.tick<24*v.part)return;
+    if(!exact(v,['kind','part','tick'])||v.part<1||v.tick<stageClearTicks*v.part)return;
     return {kind:'adventure',part:v.part,tick:v.tick};
   }
   if(v.kind==='mystery'&&isMystery(spec)){

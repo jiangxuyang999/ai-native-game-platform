@@ -28,3 +28,15 @@ canvas { touch-action: none; }
 .mystery-console button:focus-visible { outline: 3px solid #f4d29a; outline-offset: -3px; }
 .mystery-console button:disabled { opacity: .7; cursor: not-allowed; }
 .mystery-console__note { padding: 1px 2px 0; color: #dfd7c8; line-height: 1.34; }
+
+.adventure-frame canvas { height: calc(100% - 108px); }
+.adventure-console { box-sizing: border-box; display: grid; grid-template-rows: 44px 1fr; gap: 6px;
+  height: 108px; padding: 8px 8px 6px; border-top: 1px solid #445e6a; background: #101e2b; color: #ecf6f3;
+  font: 650 13px system-ui, sans-serif; }
+.adventure-console__row { display: flex; gap: 6px; min-width: 0; }
+.adventure-console button { flex: 1 1 0; min-width: 0; height: 44px; padding: 2px 4px; font: inherit;
+  color: inherit; background: #203341; border: 1px solid #567384; border-radius: 6px; cursor: pointer; }
+.adventure-console button[data-testid='adventure-interact'] { background: #32574f; border-color: #7ba296; }
+.adventure-console button:focus-visible { outline: 3px solid #adf0d5; outline-offset: -3px; }
+.adventure-console button:disabled { opacity: .58; cursor: not-allowed; }
+.adventure-console__note { margin: 0; padding: 1px 2px; color: #dce8e1; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }

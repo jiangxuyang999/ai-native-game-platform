@@ -1,0 +1,29 @@
+{
+  "mode": "demo",
+  "scope": "automated real browser and local services; synthetic no-attachment A/B",
+  "run": [
+    {
+      "goal": "restore",
+      "firstRoom": "deliver",
+      "afterCargoOnly": "won",
+      "final": "won",
+      "simulationTicks": 421,
+      "zeroKillRooms": 2,
+      "sameVersionFromObjects": true
+    },
+    {
+      "goal": "escort",
+      "firstRoom": "deliver",
+      "afterCargoOnly": "locked",
+      "final": "won",
+      "simulationTicks": 365,
+      "zeroKillRooms": 2,
+      "sameVersionFromObjects": true
+    }
+  ],
+  "match": {
+    "scene": true,
+    "firstRoom": true,
+    "secondTerrain": true
+  }
+}

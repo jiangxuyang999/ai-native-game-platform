@@ -1,4 +1,6 @@
 import type { GamePreferences, GameStyle } from '@starport/contracts';
+import { proveAdventure } from '../../../../packages/runtime/src/stage/adventure-witness.ts';
+import { stageClearTicks } from '../../../../packages/runtime/src/stage/adventure.ts';
 import { proposeGenre, splitIdea } from '../../../../packages/runtime/src/stage/intent.ts';
 import { stageSchema, validateAdventureSpec } from '../../../../packages/runtime/src/stage/spec.ts';
 import type { Adventure, AdventureGoal, AdventureSpec, Biome, Cell, Foe, StageSpec } from '../../../../packages/runtime/src/stage/spec.ts';
@@ -27,13 +29,26 @@ export function biomeOf(text: string): Biome {
   if (/山|村|药|桥|诊所|田/u.test(text)) return 'village';
   return 'harbor';
 }
-function objectiveOf(text: string): AdventureGoal {
+function objectiveOf(text: string): AdventureGoal | undefined {
   const goalText = text.replace(/(?:不用|不必|无需|不需要|不要|不)护送/gu, '');
   if (/护送|(?:带|送).{0,9}(?:药师|队友|修灯员|村民|巡线员|孩子).{0,9}(?:到|进|去|安全)/u.test(goalText)) return 'escort';
   if (/(?:送|运|交付).{0,6}(?:药箱|货物|货箱|箱子|物资)|(?:药箱|货物|货箱|箱子|物资)[^。；\n]{0,8}(?:送(?:到|至|去|回|达)|运(?:到|至|回|往)|交(?:到|给|至|付))/u.test(goalText)) return 'deliver';
   if (!/不打怪|不要战斗|无战斗|不用打|不杀|零击杀/u.test(text) && /击败|清(?:掉|空|除|怪)|打败|消灭/u.test(text)) return 'clear';
   if (/修复|复电|点亮|供电|找|启动|寻|搜/u.test(text)) return 'restore';
-  return 'escort';
+}
+function goalsOf(text:string):[AdventureGoal,AdventureGoal] {
+  // A continuation must contain a second real objective, not 'pick up medicine,
+  // then go to the door' or a vague restatement of the first action.
+  const explicit=text.match(/第[一1]段\s*[:：]?\s*(.{1,114}?)\s*[。，；;,\n]+\s*第[二2]段\s*[:：]?\s*([^。；;\n]{1,114})/su);
+  const natural=text.match(/(?:^|[。；;,，\n])\s*先\s*([^。；;\n]{1,114}?)\s*[,，]?\s*(?:再|然后|接着)\s*([^。；;\n]{1,114})/u);
+  const pair=explicit??natural;
+  if(pair){
+    const first=objectiveOf(pair[1]!),second=objectiveOf(pair[2]!);
+    if(first&&second&&(explicit||first!==second))return [first,second];
+    if(explicit)throw new GenerationError('UNSUPPORTED_STAGE');
+  }
+  const goal=objectiveOf(text)??'escort';
+  return [goal,goal==='clear'?'restore':goal];
 }
 export const firstClause = (text: string) => text.split(/[。！？，,：:；;\n]/u)[0]!.trim().replace(/[\p{Cc}\p{Cf}\p{Cs}]/gu,'').slice(0,28);
 export const adventureGoalText = (r: Adventure) => ({
@@ -41,15 +56,16 @@ export const adventureGoalText = (r: Adventure) => ({
   clear:`清除场上的威胁，再到${r.exitName}报到。`, restore:`在补给点取${r.itemName}，到${r.exitName}恢复设备。`,
 })[r.goal];
 export type StagePlan = { title:string; biome:Biome; style:GameStyle; difficulty:StageSpec['difficulty']; seed:number;
-  imageRef:boolean; source:string; goal:AdventureGoal; combat:boolean; brokenBridge:boolean; deadline:number; item:string; guide:string; exit:string };
+  imageRef:boolean; source:string; goal:AdventureGoal; nextGoal:AdventureGoal; combat:boolean; brokenBridge:boolean; deadline:number; item:string; guide:string; exit:string };
 
 export function planStage(prompt: string, preferences: GamePreferences, imageRef: boolean): StagePlan {
   const { title, text } = splitIdea(prompt);
   const decision = proposeGenre(prompt, preferences);
   if (decision.error === 'conflict') throw new GenerationError('PREFERENCE_CONFLICT');
   if (decision.error || decision.genre !== 'adventure') throw new GenerationError('UNSUPPORTED_STAGE');
-  const b=biomeOf(text), setup=settings[b], goal=objectiveOf(text);
+  const b=biomeOf(text), setup=settings[b], [goal,nextGoal]=goalsOf(text);
   const combat = !/不要战斗|无战斗|不放敌人|没有敌人|无敌人|不要怪物/u.test(text);
+  if(!combat&&(goal==='clear'||nextGoal==='clear'))throw new GenerationError('PREFERENCE_CONFLICT');
   const timed = text.match(/(?:限时|在|必须在)?\s*(\d{1,3})\s*秒(?:钟)?(?:内|前)/u);
   const deadline = timed ? Number(timed[1]) : /天亮前|黎明前|日出前/u.test(text) ? 150 : 0;
   if (deadline > 240 || (timed && deadline < 10)) throw new GenerationError('UNSUPPORTED_STAGE');
@@ -57,7 +73,7 @@ export function planStage(prompt: string, preferences: GamePreferences, imageRef
   // Variant seed excludes the goal/title; a fixed theme/setting keeps the same board for a controlled objective A/B.
   const scenario = text.split(/[。；;\n]/u)[0]!.slice(0,56);
   return { title:cleanTitle, biome:b, style:preferences.style ?? setup.style, difficulty:preferences.difficulty ?? 'normal',
-    seed:seedOf(`${b}:${scenario}`), imageRef, source:decision.source, goal, combat, brokenBridge:/桥(?:塌|断|毁)|断桥|桥被冲/u.test(text), deadline,
+    seed:seedOf(`${b}:${scenario}`), imageRef, source:decision.source, goal, nextGoal, combat, brokenBridge:/桥(?:塌|断|毁)|断桥|桥被冲/u.test(text), deadline,
     item:/药箱/u.test(text) ? '药箱' : /货箱|货物|物资/u.test(text) ? '货箱' : setup.item,
     guide:/药师/u.test(text) ? '药师' : /村民/u.test(text) ? '村民' : setup.guide,
     exit:/诊所/u.test(text) ? '诊所' : /车站/u.test(text) ? '车站' : /灯塔/u.test(text) ? '灯塔' : setup.exit };
@@ -78,7 +94,7 @@ function buildRoom(plan: StagePlan, index: number): Adventure {
   const foes: Foe[] = plan.combat ? [{...P(fence+2,gap),kind:'charger'}, {...P(12,7),kind:'caster'}] : [];
   if (plan.combat && (index || plan.difficulty === 'hard')) foes.push({...P(4,7),kind:index?'caster':'charger'});
   for (const f of foes) at(f.x,f.y,'.');
-  const goal = index === 0 ? plan.goal : plan.goal === 'clear' ? 'restore' : plan.goal;
+  const goal = index === 0 ? plan.goal : plan.nextGoal;
   const roomName = settings[plan.biome].names[index] ?? '界线之外';
   return { kind:'adventure', name:roomName, terrain:board.map(row=>row.join('')), start, guide, cache, exit, foes, goal,
     guideName:plan.guide, itemName:plan.item, exitName:index===0 ? '前哨门' : plan.exit, deadline:plan.deadline };
@@ -87,6 +103,13 @@ function buildRoom(plan: StagePlan, index: number): Adventure {
 export function buildStage(plan: StagePlan): AdventureSpec {
   const rooms = [buildRoom(plan,0),buildRoom(plan,1)];
   return validateAdventureSpec({ schema:stageSchema, title:plan.title,
-    instructions:`${adventureGoalText(rooms[0]!)} 方向键 / WASD 移动，E 交互，空格挥击，Shift 闪步；也可触屏。`,
+    instructions:`${adventureGoalText(rooms[0]!)}${plan.goal!==plan.nextGoal?` 下一处：${adventureGoalText(rooms[1]!)}`:''} 方向键 / WASD 移动，E 交互，空格挥击，Shift 闪步；也可触屏。`,
     rooms, seed:plan.seed, biome:plan.biome, style:plan.style, difficulty:plan.difficulty, player:plan.imageRef ? { imageRef:'player' } : {} });
+}
+
+export function certifyAdventure(spec:AdventureSpec) {
+  const witness=proveAdventure(spec);
+  if(!witness)throw new GenerationError('UNPROVEN_ADVENTURE');
+  return {simulatedTicks:witness.reduce((sum,run)=>sum+run.ticks,0)+(spec.rooms.length-1)*stageClearTicks,
+    zeroKillRooms:witness.filter(run=>run.defeated===0).length};
 }

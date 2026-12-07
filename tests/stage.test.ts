@@ -64,3 +64,16 @@ test('room schema rejects a sealed exit and non-declarative fields', () => {
   assert.throws(() => validatePlaySpec(blocked), /reachability/u);
   assert.throws(() => validatePlaySpec({ ...escort(), script: 'alert(1)' }), /stage\.spec/u);
 });
+
+test('tapping open ground snaps off the collision margin and tapping a blocked cell cancels the old route',()=>{
+  const spec=deliver(), room=spec.rooms[0]!;
+  const state=initialAdventure(spec);
+  const walkable=room.cache;
+  stepAdventure(spec,state,{...noInput,target:{x:walkable.x+.01,y:walkable.y+.98}});
+  assert.deepEqual(state.target,{x:walkable.x+.5,y:walkable.y+.5});
+  const before={x:state.hero.x,y:state.hero.y};
+  stepAdventure(spec,state,{...noInput,target:{x:0.5,y:0.5}});
+  assert.equal(state.target,undefined);assert.equal(state.event,'blocked-route');
+  assert.deepEqual({x:state.hero.x,y:state.hero.y},before);
+  stepAdventure(spec,state,interaction);assert.equal(state.event,'too-far');
+});

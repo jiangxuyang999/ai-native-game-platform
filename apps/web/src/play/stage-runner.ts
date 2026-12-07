@@ -2,17 +2,18 @@ import { adventureStats, noInput, stageStep, stepAdventure } from '../../../../p
 import { restoreAdventure } from '../../../../packages/runtime/src/stage/checkpoint.ts';
 import type { AdventureCheckpoint, StageCheckpoint } from '../../../../packages/runtime/src/stage/checkpoint.ts';
 import type { Actor, AdventureState, StageInput, StageStats } from '../../../../packages/runtime/src/stage/adventure.ts';
-import { stageSize } from '../../../../packages/runtime/src/stage/spec.ts';
-import type { Adventure, AdventureSpec, Cell, StageSpec } from '../../../../packages/runtime/src/stage/spec.ts';
+import { gridPath, stageSize } from '../../../../packages/runtime/src/stage/spec.ts';
+import type { Adventure, AdventureSpec, Cell } from '../../../../packages/runtime/src/stage/spec.ts';
+import { at as pt, map, paintScenery } from './stage-scenery.ts';
 
-const left=32,top=91,cw=56,ch=44;
+const {left,top,w:cw,h:ch}=map;
 const palettes = {
   aurora:['#0b172d','#354f59','#24394b','#79ecd8','#f7cd88'], moss:['#10252b','#435b43','#253a35','#bde583','#ffe4a0'],
   ember:['#271d30','#5a4a59','#382f46','#ffc295','#fbe0a1'], indigo:['#111a34','#445872','#2d4261','#a9dcff','#f8cd88'],
 } as const;
-const eventLabels = { start:'到达新区域 · 观察路线和标记', locked:'出口未满足目标 · 看左上方任务', escort:'护送对象已跟随', item:'获得补给 · 可继续前往出口', heal:'恢复体力', hit:'受伤 · 留意敌人蓄力线', evade:'闪步', 'clear-room':'已穿过区域 · 前往下一处', restored:'设备已点亮', complete:'任务完成', timeout:'任务超时', fallen:'体力耗尽' } as const;
+const eventLabels = { start:'到达新区域', locked:'出口未开放', 'blocked-route':'过不去 · 障碍不能穿越，试着绕行或找栈桥。',
+  'too-far':'还够不到 · 靠近物件、同行者或出口再交互。', escort:'护送对象已跟随', item:'获得补给 · 可继续前往出口', heal:'恢复体力', hit:'受伤 · 留意敌人蓄力线', evade:'闪步', 'clear-room':'已穿过区域 · 前往下一处', restored:'设备已点亮', complete:'任务完成', timeout:'任务超时', fallen:'体力耗尽' } as const;
 const font = '"Microsoft YaHei UI","Noto Sans CJK SC",sans-serif';
-const pt = (p:Cell) => ({ x:left+p.x*cw,y:top+p.y*ch });
 const mid = (p:Cell):Cell => ({ x:p.x+.5,y:p.y+.5 });
 function fill(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,color:string,r=0) {
   ctx.fillStyle=color;
@@ -37,86 +38,93 @@ function line(ctx:CanvasRenderingContext2D,x:number,y:number,tx:number,ty:number
   ctx.strokeStyle=color;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tx,ty);ctx.stroke();
 }
 
-function drawTerrain(ctx:CanvasRenderingContext2D,spec:StageSpec,room:Adventure) {
-  const [base,surface,dark,ice,warm]=palettes[spec.style];
-  fill(ctx,left-5,top-5,cw*16+10,ch*10+10,'#0a101d',12);
-  fill(ctx,left,top,cw*16,ch*10,surface);
-  for(let y=0;y<10;y++) for(let x=0;x<16;x++) {
-    const dx=left+x*cw,dy=top+y*ch,t=room.terrain[y]![x];
-    const n=(Math.imul(x+123,2654435761)^Math.imul(y+7,1597334677)^spec.seed)>>>0;
-    fill(ctx,dx,dy,cw-1,ch-1,(x+y+n)%3===0?dark:surface);fill(ctx,dx,dy,cw-1,2,'#d9e8f016');
-    if (t==='~') {
-      fill(ctx,dx,dy,cw,ch,base);
-      for(let i=0;i<4;i++) line(ctx,dx+((n>>>i)%12),dy+9+i*8,dx+34+((n>>>i)%18),dy+5+i*8,'#75d9f12d',2);
-    } else if (t==='#') {
-      if (x && x!==15 && y && y!==9) {
-        fill(ctx,dx+4,dy+10,49,30,'#0c142999',6);
-        if (spec.biome==='forest') {
-          fill(ctx,dx+25,dy+12,7,20,'#47352d');oval(ctx,dx+26,dy+5,23,17,dark);oval(ctx,dx+19,dy,14,13,surface);oval(ctx,dx+26,dy-8,12,10,ice+'55');
-        } else {
-          fill(ctx,dx+7,dy+4,43,32,base,4);fill(ctx,dx+7,dy-5,43,24,dark,3);fill(ctx,dx+10,dy-4,40,3,ice+'57');
-          line(ctx,dx+10,dy+10,dx+47,dy+10,ice+'3c');line(ctx,dx+23,dy-2,dx+23,dy+10,ice+'45');
-          if ((n%4)===0) {fill(ctx,dx+32,dy+17,6,10,warm,2);light(ctx,dx+35,dy+22,24,warm);}
-        }
-      } else {
-        fill(ctx,dx,dy+4,cw-1,ch-4,base);fill(ctx,dx+1,dy+4,cw-2,8,dark,2);line(ctx,dx,dy+12,dx+cw,dy+12,ice+'22');
-        if (x%3===1 || y%3===1 && !x) { fill(ctx,dx+24,dy+10,5,9,warm,2);light(ctx,dx+25,dy+18,21,warm); }
-      }
-    } else if (t==='=') {
-      fill(ctx,dx,dy+1,cw,ch-1,'#3b2835');
-      for(let i=2;i<ch;i+=8) {fill(ctx,dx+1,dy+i,cw-2,6,'#97694f');line(ctx,dx+7,dy+i+1,dx+cw-7,dy+i+1,'#ffd19237');}
-      fill(ctx,dx,dy+2,cw,3,warm+'8c');fill(ctx,dx,dy+ch-5,cw,3,warm+'5a');
-    } else {
-      for(let i=0;i<5;i++) fill(ctx,dx+5+((n>>>(i*3))%45),dy+6+((n>>>(i*4))%30),2+i%2,1,(i%2?ice:base)+'53');
-      if (t==='+') {ctx.strokeStyle=ice+'52';ctx.strokeRect(dx+4,dy+4,cw-9,ch-9);}
-    }
-  }
-}
 function person(ctx:CanvasRenderingContext2D,a:Actor,tick:number,accent:string,hero:boolean,bitmap?:ImageBitmap) {
-  const {x,y}=pt(a), bob=(a.moving?Math.sin(tick*.72)*3:Math.sin(tick*.09));
-  oval(ctx,x,y+5,17,7,'#050713a6');
-  if (bitmap) {
-    const scale=37/Math.max(bitmap.width,bitmap.height),w=bitmap.width*scale,h=bitmap.height*scale;
+  const {x,y}=pt(a), bob=a.moving?Math.sin(tick*.72)*2.3:0, facing=a.fx<-.08?-1:1;
+  oval(ctx,x,y+6,17,7,'#061523b6');
+  if(hero){ctx.strokeStyle=accent+'c9';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x,y+6,17,7,0,0,Math.PI*2);ctx.stroke();}
+  if(bitmap){
+    const scale=41/Math.max(bitmap.width,bitmap.height),w=bitmap.width*scale,h=bitmap.height*scale;
     ctx.drawImage(bitmap,x-w/2,y-h+4+bob,w,h);return;
   }
-  fill(ctx,x-11,y-9,22,13,hero?'#173c57':'#633c41',4);
-  fill(ctx,x-9,y-7,6,13+Math.max(0,bob), '#152135',3);fill(ctx,x+3,y-7,6,13+Math.max(0,-bob),'#152135',3);
-  fill(ctx,x-13,y-23+bob,26,17,hero?'#2b586b':'#83535a',5);
-  fill(ctx,x-11,y-22+bob,4,15,accent+'b8',2);fill(ctx,x-4,y-24+bob,14,12,accent+'74',4);
-  oval(ctx,x+a.fx*2,y-24+bob,10,10,hero?'#274968':'#644755');
-  oval(ctx,x+a.fx*3+2,y-25+bob,7,7,hero?'#c7dbcd':'#e8b997');
-  const sx=x+a.fx*4,sy=y-26+bob+a.fy*2;
-  fill(ctx,sx+1,sy,4,2,'#273141',1);
-  const lx=x+Math.sign(a.fx||1)*15,ly=y-11+bob;
-  fill(ctx,lx-3,ly-5,7,9,accent,2);light(ctx,lx,ly,30,accent);
+  ctx.save();ctx.translate(x,y);ctx.scale(facing,1);
+  const coat=hero?'#2c8293':'#b68153', trim=hero?'#80c9c3':'#f1c486',dark=hero?'#234052':'#684b55';
+  fill(ctx,-10,-10,7,16+Math.max(0,bob),'#172337',2);fill(ctx,4,-10,7,16+Math.max(0,-bob),'#172337',2);
+  fill(ctx,-11,2+Math.max(0,bob),8,4,'#394b56',2);fill(ctx,4,2+Math.max(0,-bob),9,4,'#394b56',2);
+  fill(ctx,-16,-23+bob,10,21,dark,4);fill(ctx,-17,-20+bob,4,12,trim+'73',2);
+  fill(ctx,-11,-25+bob,24,21,dark,5);fill(ctx,-11,-24+bob,22,16,coat,5);
+  line(ctx,-6,-22+bob,0,-9+bob,trim,2.8);line(ctx,8,-21+bob,4,-12+bob,trim+'67',1.5);
+  fill(ctx,-11,-9+bob,21,4,'#1b283d',1);fill(ctx,1,-10+bob,4,4,trim,1);
+  oval(ctx,2,-27+bob,11,10,trim);oval(ctx,4,-28+bob,9,7,coat);
+  const visor=a.fy<-.55?'#304e59':hero?'#143841':'#ecc69a';
+  fill(ctx,0,-30+bob,13,7,visor,3);fill(ctx,4,-30+bob,7,2,hero?'#acfff0':'#fff0d1',1);
+  fill(ctx,10,-19+bob,7,8,coat,3);fill(ctx,13,-13+bob,5,7,trim,2);light(ctx,16,-10+bob,26,accent);
+  ctx.restore();
 }
-const actionRects = [{x:542,w:115,act:'dash',text:'闪步 · Shift'},{x:665,w:115,act:'attack',text:'挥击 · 空格'},{x:788,w:140,act:'interact',text:'交互 · E'}] as const;
-const goalLabels = {escort:'护送同行者',deliver:'携物交付',clear:'击败威胁',restore:'恢复设备'} as const;
+const goalLabels = {escort:'护送同行者',deliver:'携物交付',clear:'清理区域',restore:'恢复设备'} as const;
+const actionButtons=[{act:'dash',label:'闪步',key:'Shift'},{act:'attack',label:'挥击',key:'空格'},{act:'interact',label:'交互',key:'E'}] as const;
+
+function objective(s:AdventureState,room:Adventure):{ready:boolean;next:string} {
+  if(room.goal==='escort'){
+    if(!s.following)return {ready:false,next:`先靠近${room.guideName}，按「交互」请对方跟随。`};
+    if(Math.hypot(s.guide.x-room.exit.x-.5,s.guide.y-room.exit.y-.5)>=1.28)
+      return {ready:false,next:`带${room.guideName}到${room.exitName}；到门口后等对方靠近。`};
+  }else if(room.goal==='clear'){
+    const left=s.foes.filter(foe=>foe.life>0).length;
+    if(left)return {ready:false,next:`还剩 ${left} 个威胁。靠近后挥击；看到蓄力线先闪开。`};
+  }else if(!s.item)return {ready:false,next:`还没拿到${room.itemName}。靠近标记的补给箱，按「交互」拾取。`};
+  return {ready:true,next:`已满足条件，靠近${room.exitName}后按「交互」。`};
+}
+
+function feedback(s:AdventureState,room:Adventure) {
+  if(s.result==='won')return '任务完成，本章已通关。';
+  if(s.reason==='timeout')return s.part>0?'时间已到。可以从本区域入口重试。':'时间已到。重开后先完成眼前的目标。';
+  if(s.reason==='hpZero')return s.part>0?'体力耗尽。可以续用检查点，看到蓄力线时提前闪步。':'体力耗尽。重开后看到蓄力线时提前闪步。';
+  if(s.clearTicks)return '这一区域已通过，正在转场。';
+  if(s.tick<s.eventUntil&&s.event!=='start'){
+    if(s.event==='locked'){const check=objective(s,room);return check.ready?check.next:`出口未开放：${check.next}`;}
+    return eventLabels[s.event];
+  }
+  return objective(s,room).next;
+}
+
+function drawRoute(ctx:CanvasRenderingContext2D,s:AdventureState,room:Adventure,color:string){
+  if(!s.target)return;
+  const tile=(p:Cell)=>({x:Math.floor(p.x),y:Math.floor(p.y)});
+  const route=gridPath(room.terrain,tile(s.hero),tile(s.target))??[];
+  for(const spot of route.slice(0,22)){
+    const p=pt(mid(spot));oval(ctx,p.x,p.y,3.5,2.2,color+'9a');
+  }
+  const p=pt(s.target);ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(p.x,p.y,9,6,0,0,Math.PI*2);ctx.stroke();
+}
 function adventurePainter(ctx:CanvasRenderingContext2D,spec:AdventureSpec,bitmap?:ImageBitmap) {
-  const [base,,dark,accent,warm]=palettes[spec.style];
+  const [base,surface,dark,accent,warm]=palettes[spec.style];
   const layer=document.createElement('canvas');layer.width=stageSize.width;layer.height=stageSize.height;
   const layerCtx=layer.getContext('2d')!;let cached=-1;
+  const sky=ctx.createLinearGradient(0,0,960,600);sky.addColorStop(0,base);sky.addColorStop(1,'#0b1726');
   return (s:AdventureState) => {
     const room=spec.rooms[s.part]!;
-    if (cached!==s.part) {layerCtx.clearRect(0,0,layer.width,layer.height);drawTerrain(layerCtx,spec,room);cached=s.part;}
-    fill(ctx,0,0,960,600,base);ctx.drawImage(layer,0,0);
-    text(ctx,`0${s.part+1} / 0${spec.rooms.length}   ·   ${room.name}`,32,33,16,accent,true,440);
+    if (cached!==s.part) {layerCtx.clearRect(0,0,layer.width,layer.height);paintScenery(layerCtx,room,spec.biome,spec.seed);cached=s.part;}
+    ctx.fillStyle=sky;ctx.fillRect(0,0,960,600);ctx.drawImage(layer,0,0);
+    fill(ctx,32,22,3,48,accent,1);
+    text(ctx,`区段 ${String(s.part+1).padStart(2,'0')}/${String(spec.rooms.length).padStart(2,'0')}   ·   ${room.name}`,47,35,15,accent,true,440);
     const goal=room.goal==='escort'?`${room.guideName}也要到达${room.exitName}`:room.goal==='clear'?`击败威胁，再到${room.exitName}`:`取${room.itemName}，送到${room.exitName}`;
-    text(ctx,`${goalLabels[room.goal]}  /  ${goal}`,32,67,22,'#f7f2df',true,630);
+    text(ctx,`${goalLabels[room.goal]}  /  ${goal}`,47,67,22,'#f7f2df',true,630);
     for(let i=0;i<s.maxLife;i++) {fill(ctx,928-s.maxLife*17+i*17,23,13,10,i<s.life?'#f49592':'#324057',3);}
-    text(ctx,room.deadline?`黎明倒数 / ${Math.max(0,room.deadline-Math.floor(s.age/30))} s`:'探索任务 / 无限时目标',742,63,14,'#c0d1e5',false,184);
+    text(ctx,room.deadline?`区域倒计时 · ${Math.max(0,room.deadline-Math.floor(s.age/30))} 秒`:'探索任务 · 无区域限时',742,63,14,'#c0d1e5',false,184);
     const gate=pt(mid(room.exit)), cache=pt(mid(room.cache));
-    const open=room.goal==='escort'?s.following&&Math.hypot(s.guide.x-room.exit.x-.5,s.guide.y-room.exit.y-.5)<1.28:room.goal==='clear'?s.foes.every(e=>!e.life):s.item;
+    const open=objective(s,room).ready;
+    drawRoute(ctx,s,room,accent);
     light(ctx,gate.x,gate.y-10,68,open?accent:warm);
     oval(ctx,gate.x,gate.y+8,20,8,'#0a1220a6');
-    fill(ctx,gate.x-17,gate.y-39,34,45,'#513945',6);fill(ctx,gate.x-13,gate.y-36,26,7,warm+'a0',3);
-    fill(ctx,gate.x-11,gate.y-27,23,29,open?'#3d817d':'#25243a',3);crystal(ctx,gate.x+2,gate.y-11,5,open?accent:warm);
+    fill(ctx,gate.x-22,gate.y-40,44,48,dark,5);fill(ctx,gate.x-18,gate.y-41,36,7,surface,2);
+    fill(ctx,gate.x-16,gate.y-31,32,34,'#0c1830',4);fill(ctx,gate.x-11,gate.y-27,22,29,open?'#3d817d':'#25243a',3);
+    for(const side of [-1,1]){fill(ctx,gate.x+side*18-2,gate.y-25,4,18,open?accent:warm,1);}
+    crystal(ctx,gate.x,gate.y-13,6,open?accent:warm);
     text(ctx,room.exitName,gate.x-31,gate.y+22,13,'#fff3ce',true,88);
     if (!s.item) {
       light(ctx,cache.x,cache.y,45,warm);fill(ctx,cache.x-13,cache.y-9,26,16,'#744c3e',3);fill(ctx,cache.x-13,cache.y-9,26,5,warm,2);
       fill(ctx,cache.x-2,cache.y-6,5,6,'#f8edcd',1);text(ctx,room.itemName,cache.x-18,cache.y+22,12,'#fff1d0',true,82);
     }
-    if (s.target) {const p=pt(s.target);oval(ctx,p.x,p.y,7,4,accent+'88');}
     for(const e of s.foes) if(e.life) {
       const p=pt(e);
       if(e.windup) {const range=e.kind==='charger'?2.9:4.5;line(ctx,p.x,p.y,p.x+e.fx*range*cw,p.y+e.fy*range*ch,e.kind==='charger'?'#f88a706e':'#fbbffe9f',e.kind==='charger'?13:4);}
@@ -133,18 +141,19 @@ function adventurePainter(ctx:CanvasRenderingContext2D,spec:AdventureSpec,bitmap
     for (const char of [{a:s.guide,hero:false},{a:s.hero,hero:true}].sort((a,b)=>a.a.y-b.a.y)) {
       person(ctx,char.a,s.tick,char.hero?accent:warm,char.hero,char.hero?bitmap:undefined);
       if (!char.hero) {const p=pt(char.a);text(ctx,room.guideName,p.x-20,p.y+20,12,warm,true,75);}
+      else if(s.item){const p=pt(char.a);fill(ctx,p.x+11,p.y-30,9,8,warm,2);fill(ctx,p.x+14,p.y-28,3,4,'#563b44',1);}
     }
     if(s.strike>=5) {
       const p=pt(s.hero);ctx.strokeStyle='#ffedb1';ctx.lineWidth=s.strike*.4;ctx.beginPath();ctx.ellipse(p.x,p.y-8,48,30,0,-2.7+s.strike*.24,2.7+s.strike*.22);ctx.stroke();
     }
     if(s.invincible&&s.tick%6<3) {const p=pt(s.hero);oval(ctx,p.x,p.y,20,7,'#fdc9e247');}
-    fill(ctx,32,547,496,40,'#101925',9);
-    const tip=s.tick<s.eventUntil?eventLabels[s.event]:'方向键 / WASD 移动 · 也可点地面寻路';
-    text(ctx,tip,47,573,15,'#cfe4ef',true,463);
-    for(const r of actionRects){fill(ctx,r.x,547,r.w,40,dark,8);text(ctx,r.text,r.x+13,573,15,r.act==='interact'?warm:'#ecf1f6',true,r.w-23);}
+    fill(ctx,32,547,896,40,'#101925',8);
+    fill(ctx,44,560,8,14,open?accent:warm,2);
+    text(ctx,feedback(s,room),64,573,16,'#e3f0ed',true,650);
+    text(ctx,open?'条件已满足':'出口尚未开放',795,573,14,open?accent:warm,true,116);
     if(s.clearTicks || s.result!=='playing') {
       fill(ctx,265,234,430,107,'#0b1326f2',13);text(ctx,s.result==='won'?'任务完成':s.result==='lost'?eventLabels[s.event]:'这处已通过',300,279,29,s.result==='lost'?'#fbb3ad':accent,true);
-      text(ctx,s.result==='playing'?'正在前往首章的下一处…':s.result==='won'?'本章的行动已改变终点状态。':'可以从外层操作栏重开。',300,314,16,'#dce7f3');
+      text(ctx,s.result==='playing'?'正在前往首章的下一处…':s.result==='won'?'本章的行动已改变终点状态。':s.part>0?'从检查点重试，或从头重开。':'从头重开，再试一次。',300,314,16,'#dce7f3');
     }
   };
 }
@@ -158,6 +167,22 @@ export function startStage(canvas:HTMLCanvasElement,ctx:CanvasRenderingContext2D
   let state=restoreAdventure(spec,checkpoint), raf=0,last=0,pending=0,seen=state.tick,started=false,closed=false;
   let save:AdventureCheckpoint|undefined;
   let action:Pick<StageInput,'attack'|'interact'|'dash'|'target'>={ attack:false,interact:false,dash:false };
+  const handlers=new AbortController();const opt={signal:handlers.signal};
+  document.body.classList.add('adventure-frame');
+  const controls=document.createElement('section');controls.className='adventure-console';controls.setAttribute('aria-label','RPG 操作台');
+  const row=document.createElement('div');row.className='adventure-console__row';
+  const note=document.createElement('p');note.className='adventure-console__note';note.dataset.testid='adventure-feedback';note.setAttribute('role','status');
+  controls.append(row,note);document.body.append(controls);
+  const buttons=actionButtons.map(({act,label,key})=>{
+    const button=document.createElement('button');button.type='button';button.dataset.testid=`adventure-${act}`;
+    button.textContent=`${label} · ${key}`;button.addEventListener('click',()=>{action={...action,[act]:true};play();},opt);
+    row.append(button);return button;
+  });
+  function updateControls(){
+    const tip=feedback(state,spec.rooms[state.part]!);
+    if(note.textContent!==tip)note.textContent=tip;
+    for(const button of buttons)button.disabled=state.result!=='playing'||state.clearTicks>0;
+  }
   function tick(now:number) {
     if(closed) return;
     try {
@@ -170,15 +195,14 @@ export function startStage(canvas:HTMLCanvasElement,ctx:CanvasRenderingContext2D
         if(state.part>part)save={kind:'adventure',part:state.part,tick:state.tick};
         action=noInput;pending-=stageStep;
       }
-      draw(state);
+      draw(state);updateControls();
       if(state.result!=='playing'){ report('END',adventureStats(state));return; }
       if(state.tick>seen&&(save||state.tick-seen>=3)){ seen=state.tick;report('STATE',adventureStats(state),save);save=undefined; }
       raf=requestAnimationFrame(tick);
     } catch { fail(); }
   }
-  function play(){if(!started){started=true;last=performance.now();raf=requestAnimationFrame(tick);}}
+  function play(){if(!started&&state.result==='playing'){started=true;last=performance.now();raf=requestAnimationFrame(tick);}}
   function clear(){keys.clear();action=noInput;}
-  const handlers=new AbortController();const opt={signal:handlers.signal};
   canvas.addEventListener('keydown',event=>{
     const k=event.key.toLowerCase();if (!allowed.has(k)||event.ctrlKey||event.metaKey||event.altKey) return;
     event.preventDefault();if(!event.repeat){if(k==='e')action={...action,interact:true};if(k==='shift')action={...action,dash:true};}
@@ -188,12 +212,11 @@ export function startStage(canvas:HTMLCanvasElement,ctx:CanvasRenderingContext2D
   canvas.addEventListener('pointerdown',event=>{
     if(event.button!==0||!event.isPrimary) return;event.preventDefault();canvas.focus({preventScroll:true});
     const r=canvas.getBoundingClientRect(),x=(event.clientX-r.left)*960/r.width,y=(event.clientY-r.top)*600/r.height;
-    const button=y>=547&&actionRects.find(b=>x>=b.x&&x<b.x+b.w);
-    if(button) action={...action,[button.act]:true};
-    else if(x>=left&&x<left+16*cw&&y>=top&&y<top+10*ch) action={...action,target:{x:(x-left)/cw,y:(y-top)/ch}};
-    play();
+    if(x>=left&&x<left+stageSize.cols*cw&&y>=top&&y<top+stageSize.rows*ch){
+      action={...action,target:{x:(x-left)/cw,y:(y-top)/ch}};play();
+    }
   },opt);
   window.addEventListener('blur',clear,opt);canvas.addEventListener('blur',clear,opt);document.addEventListener('visibilitychange',clear,opt);
-  draw(state);report('READY',adventureStats(state));
-  return ()=>{closed=true;handlers.abort();cancelAnimationFrame(raf);};
+  draw(state);updateControls();report('READY',adventureStats(state));
+  return ()=>{closed=true;handlers.abort();cancelAnimationFrame(raf);controls.remove();document.body.classList.remove('adventure-frame');};
 }

@@ -8,7 +8,7 @@ import type { WorkerEvent } from './repository.ts';
 import { buildMystery, certifyMystery, mysteryGoalText, planMystery } from './mystery.ts';
 import type { MysteryPlan } from './mystery.ts';
 import { GenerationError } from './model.ts';
-import { adventureGoalText, buildStage, planStage } from './stage.ts';
+import { adventureGoalText, buildStage, certifyAdventure, planStage } from './stage.ts';
 import type { StagePlan } from './stage.ts';
 
 export type FamilyPlan = { genre:'adventure'; plan:StagePlan } | { genre:'defense'; plan:DefensePlan } | { genre:'mystery'; plan:MysteryPlan };
@@ -26,7 +26,7 @@ export function planFamily(prompt:string,prefs:GamePreferences,imageRef:boolean)
 export function summarizeFamilyPlan(p:FamilyPlan):NonNullable<WorkerEvent['output']> {
   const common={genre:p.genre,source:p.plan.source,biome:p.plan.biome,style:p.plan.style,difficulty:p.plan.difficulty};
   return p.genre==='defense' ? {...common,upperShield:p.plan.protection[0],lowerShield:p.plan.protection[1],budget:p.plan.budget,waves:p.plan.sectorWaves.reduce((a,b)=>a+b,0)}
-    : p.genre==='mystery' ? {...common,clockDelta:p.plan.room.clockDelta,clueSources:3} : {...common,goal:p.plan.goal,deadline:p.plan.deadline,combat:p.plan.combat};
+    : p.genre==='mystery' ? {...common,clockDelta:p.plan.room.clockDelta,clueSources:3} : {...common,goal:p.plan.goal,nextGoal:p.plan.nextGoal,deadline:p.plan.deadline,combat:p.plan.combat};
 }
 
 export function buildFamily(p:FamilyPlan):PlayableStageSpec {
@@ -42,7 +42,7 @@ export function summarizeFamilyDraft(spec:PlayableStageSpec):NonNullable<WorkerE
 export function certifyFamily(candidate:unknown) {
   let spec:PlayableStageSpec;
   try {spec=validatePlayableStageSpec(candidate);} catch {throw new GenerationError('INVALID_GAME_SPEC');}
-  return {spec,proof:isDefense(spec)?certifyDefense(spec):isMystery(spec)?certifyMystery(spec):{}};
+  return {spec,proof:isDefense(spec)?certifyDefense(spec):isMystery(spec)?certifyMystery(spec):certifyAdventure(spec)};
 }
 
 export function describeFamily(spec:PlayableStageSpec) {

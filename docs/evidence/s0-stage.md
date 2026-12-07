@@ -1,6 +1,6 @@
 # S0 · RPG 首章浏览器实测（2026-12-08）
 
-**范围：** Windows 本机隔离 PostgreSQL、SeaweedFS、生产 Web 构建、Edge。模型侧是确定性 `demo` 解析和组合；任务、对象存储、预览、沙箱、电邮注册和发布走真实本地服务。没有部署公网，没有候选人亲测结果，未测真实 Planner/Builder、存档恢复或完整长篇。
+**范围：** Windows 本机隔离 PostgreSQL、SeaweedFS、生产 Web 构建、Edge。模型侧是确定性 `demo` 解析和组合；任务、对象存储、预览、沙箱、电邮注册和发布走真实本地服务。没有部署公网，没有候选人亲测结果，在 S0 未测真实 Planner/Builder、存档恢复或完整长篇。后续[本机续玩](s4-checkpoints.md)和[RPG 画面与两段组合](s5-adventure.md)已单独取证。
 
 | 从普通创作台输入 | 界面与实机所见 |
 | --- | --- |

@@ -6,9 +6,15 @@
 
 **S4 · 三类章包已支持本机续玩。** RPG 会保存下一区域入口，塔防保存布阵与波次边界，调查保存已确认的证据。私有档与公开档分开，同一浏览器换账号也不串档；没有跨设备同步。[实测、限制与复验命令](docs/evidence/s4-checkpoints.md)。
 
+**S5 · RPG 两段任务可以组合。** 例如写「先把货箱送到前哨，再护送测绘员」；改成「再恢复供电」，同一座遗迹的第二段就不再等同行者。新增岩壁／水道／栈桥材质、触屏按钮和失败原因，打包前用实机规则回放一次可赢路径。[新画面、A/B 复验与边界](docs/evidence/s5-adventure.md)。
+
 **想先试玩：** 除原本三款街机短局外，可把「雾海潮门」「废电轨」「末班夜邮」加入本地广场。[三款短提示、实机截图和同规则对照](docs/evidence/s3-showcase.md)。
 
 ## 启动和复验
+
+**只想在这台 Windows 先玩（不用 Docker）：** 本项目原生工具齐全时执行 `npm run build`，再 `npm run play:native`；浏览器打开终端打印的回环地址。保持终端打开，输入 `q` 回车结束。三款街机和三款首段会自动装好。此方式每次启动用独立临时数据，不跨启动保留站点进度；[环境细节与实测](docs/evidence/s5-adventure.md#windows-不用-docker-的试玩入口)。
+
+**标准运行：Linux Compose。**
 
 在仓库根目录使用 Node.js 24.x（最低 24.19）及可用的 Linux 容器引擎 / Docker Compose。先确认 `docker version` 有 **Server** 一栏；只有 Docker CLI 不够。首次构建要能拉取固定镜像和 npm 依赖。
 
@@ -29,7 +35,7 @@ docker compose ps -a
 | 磁暴回廊 | 避开斜漂残骸和直落陨石，坚持 30 秒 | 策划样例 `curated-magnetic-corridor-v1` |
 | 星环快递 | 25 秒内集 7 颗星，撞击扣 1 点生命 | Compose 的 `seed` 经正常 Create API/Worker 生成并发布，DB 中有来源任务；本机复验的 ID 每套新数据独立生成 |
 
-**默认 `demo`，启动不需要模型 Key。** 只有 Planner/Builder 的模型响应由受限解析器模拟，其他链路用实际数据库、私有对象存储和浏览器。原街机支持收集／生存、碰撞、生命和角色图引用；新增首章引擎支持动作探索、布塔转接与物证互证。范围外给错误提示，不声称能生成任意玩法或理解图片。真实接入由 Worker 的专用配置控制，具体字段见 [环境变量示例](.env.example)；真实模型未测，不用开发密钥兜底。创作台是单轮自然语言输入与阶段回复，不提供多轮聊天改稿；规则外玩法及复杂美术风格不是本版承诺。
+**默认 `demo`，启动不需要模型 Key。** 只有 Planner/Builder 的模型响应由受限解析器模拟，其他链路用实际数据库、私有对象存储和浏览器。原街机支持收集／生存、碰撞、生命和角色图引用；新增首章引擎支持动作探索、布塔转接与物证互证。范围外给错误提示，不声称能生成任意玩法或理解图片。Worker 的真实模型适配见[环境变量示例](.env.example)，目前只接原街机契约；新首章是 `demo`。本项目未用真实模型验收，不用开发密钥兜底。创作台是单轮自然语言输入与阶段回复，不提供多轮聊天改稿；规则外玩法及复杂美术风格不是本版承诺。
 
 M0 存储诊断在 `/diagnostics`；点击探针后，浏览器直接从 `127.0.0.1:8333` 读取标记 JSON（带签名 `200`，无签名同路径 `403`）。做网络截图时，只保留对象路径，遮盖查询参数。
 
@@ -60,12 +66,12 @@ Windows 浏览器复验默认用已安装的 Edge；可设 `BROWSER_CHANNEL=chro
 | 看每层技术栈、选型理由和架构图 | [技术选型与架构决策](docs/architecture.md) |
 | 实现 API、任务状态和游戏产物 | [V1 接口与产物契约](docs/contracts.md) |
 | 选游戏类型、看长篇剧情与下一轮制作顺序（未上线） | [三款 2–3 小时战役设计](docs/longplay.md) · [三段可点的规则桌测](docs/longplay-table.html) · [上一轮短切片](docs/night-shift.md) |
-| 普通玩家只写几行，怎样做到与首页同档（设计，未实测） | [玩家创作流程](docs/longplay.md#creation) · [各类型可操作的画面](docs/longplay.md#perform) · [陌生创意同档验收](docs/longplay.md#parity) |
+| 普通玩家只写几行（同流程同规则已测，体验盲测待做） | [玩家创作流程](docs/longplay.md#creation) · [各类型可操作的画面](docs/longplay.md#perform) · [陌生创意同档验收](docs/longplay.md#parity) · [普通账号与首页的规则对照](docs/evidence/s3-showcase.md) |
 | 把工作交给 Sol，有序推进两天 | [工作单、里程碑、可复制的首条指令](docs/sol-handoff.md) |
 | 对照必做、加分和扣分；验收、录视频、提交 | [评分对照、验收矩阵与提交清单](docs/acceptance.md) |
-| 看实际运行证据，而不是设计稿 | [M0 私有存储](docs/evidence/m0.md) · [M1 邮箱与 Play](docs/evidence/m1.md) · [M2 创作发布](docs/evidence/m2.md) · [M3 最终回归](docs/evidence/m3.md) · [首章续玩复验](docs/evidence/s4-checkpoints.md) |
+| 看实际运行证据，而不是设计稿 | [M0 私有存储](docs/evidence/m0.md) · [M1 邮箱与 Play](docs/evidence/m1.md) · [M2 创作发布](docs/evidence/m2.md) · [M3 最终回归](docs/evidence/m3.md) · [首章续玩复验](docs/evidence/s4-checkpoints.md) · [RPG 新画面与两段任务](docs/evidence/s5-adventure.md) |
 | 记录 AI 与候选人各自实际做了什么 | [AI 协作记录](docs/ai-log.md) |
 
-旧版 M3 的冷启动自动化走本机 Linux 客机；Windows 直连该客机的 Web/对象端口没有通过。S0–S4 在 Windows 用一次性原生 PostgreSQL、SeaweedFS 和 Edge 复验（不依赖 Docker），见各关证据。请在有本地 Linux 容器引擎且浏览器能到两个回环端口的环境复验；未修改 Windows 启动设置。
+旧版 M3 的冷启动自动化走本机 Linux 客机；Windows 直连该客机的 Web/对象端口没有通过。S0–S5 在 Windows 用一次性原生 PostgreSQL、SeaweedFS 和 Edge 复验（不依赖 Docker），见各关证据。请在有本地 Linux 容器引擎且浏览器能到两个回环端口的环境复验；未修改 Windows 启动设置。
 
 [验收与交付清单](docs/acceptance.md)区分已跑的自动验证与待本人试玩、录屏和提交的步骤。原始面试题、私有浏览器采样、临时模型凭据、带鉴权参数的网络日志不是发布材料。
