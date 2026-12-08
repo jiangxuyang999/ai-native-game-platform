@@ -1,5 +1,7 @@
 import { campaignSchema, validateCampaignSpec } from '../campaign/spec.ts';
 import type { CampaignSpec } from '../campaign/spec.ts';
+import { rogueSchema, validateRogueSpec } from '../rogue/spec.ts';
+import type { RogueSpec } from '../rogue/spec.ts';
 import { difficulties, styles } from '@starport/contracts';
 import type { GameDifficulty, GameStyle } from '@starport/contracts';
 import { GameSpecError, validateGameSpec } from '../spec.ts';
@@ -31,7 +33,7 @@ export type DefenseSpec = Omit<StageSpec,'rooms'> & { rooms:Defense[] };
 export type MysterySpec = Omit<StageSpec,'rooms'> & { rooms:Mystery[] };
 // Room validators may precede a runner, but only installed families are playable.
 export type PlayableStageSpec = AdventureSpec | DefenseSpec | MysterySpec;
-export type PlaySpec = GameSpec | PlayableStageSpec | CampaignSpec;
+export type PlaySpec = GameSpec | PlayableStageSpec | CampaignSpec | RogueSpec;
 export const isAdventure = (spec:StageSpec): spec is AdventureSpec => spec.rooms.length > 0 && spec.rooms.every(room => room.kind === 'adventure');
 export const isDefense = (spec:StageSpec): spec is DefenseSpec => spec.rooms.length > 0 && spec.rooms.every(room => room.kind === 'defense');
 export const isMystery = (spec:StageSpec): spec is MysterySpec => spec.rooms.length > 0 && spec.rooms.every(room => room.kind === 'mystery');
@@ -213,5 +215,5 @@ export function validatePlayableStageSpec(raw: unknown): PlayableStageSpec {
 
 export function validatePlaySpec(raw: unknown): PlaySpec {
   const schema: unknown = raw && typeof raw === 'object' ? Object.getOwnPropertyDescriptor(raw, 'schema')?.value : undefined;
-  return schema === campaignSchema ? validateCampaignSpec(raw) : schema === stageSchema ? validatePlayableStageSpec(raw) : validateGameSpec(raw);
+  return schema === rogueSchema ? validateRogueSpec(raw) : schema === campaignSchema ? validateCampaignSpec(raw) : schema === stageSchema ? validatePlayableStageSpec(raw) : validateGameSpec(raw);
 }

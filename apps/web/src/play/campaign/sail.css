@@ -5,5 +5,8 @@
 .sail-ui__gauges,.sail-ui__legend { color:#aecbc6;font-size:.76rem; }
 .sail-ui__reset { margin-inline-start:auto; }
 .sail-ui__control { flex:0 1 auto; }
+.sail-ui__boss { margin:0;padding:.35rem .55rem;border-inline-start:3px solid #ab8fb9;background:#192f40;color:#e0d3e7;font-size:.86rem;font-variant-numeric:tabular-nums; }
+.sail-ui[data-boss-phase="tell"] .sail-ui__boss { border-color:#ffc080;background:#452e24;color:#ffe0b5; }
+.sail-ui[data-boss-phase="exposed"] .sail-ui__boss { border-color:#77efcf;background:#183d3c;color:#adf6e2; }
 .sail-ui__target { color:#f3e1ac; }
 .sail-ui__status { min-height:1.3em;margin:0;color:#b8d3c3;font-size:.86rem; }

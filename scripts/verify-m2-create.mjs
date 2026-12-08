@@ -4,6 +4,11 @@ import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
+import { canvasRuntime, campaignRuntime, rogueRuntime } from '@starport/contracts';
+import { fullShowcase } from '../apps/server/src/showcase-inputs.ts';
+import { archiveActionTestId, proveArchive } from '../packages/runtime/src/campaign/archive.ts';
+import { validateCampaignSpec } from '../packages/runtime/src/campaign/spec.ts';
+import { validateRogueSpec } from '../packages/runtime/src/rogue/spec.ts';
 
 // Actual local Web/API/Worker/S3; never intercept or fabricate an application response.
 const timeout = Number(process.env.TEST_BROWSER_TIMEOUT_MS || 45_000);
@@ -191,7 +196,10 @@ async function checkObjects(trace, response, job, options = {}) {
     objectProof.push({ id: key, path: url.pathname, bytes: bytes.length, hash: entry.sha256, status: fetched.status(), digestRead });
   }
   assert.equal(manifest?.versionId, job.versionId);
-  assert.ok(Number.isInteger(spec?.durationSec));
+  const runtime = options.runtime ?? canvasRuntime;
+  assert.equal(manifest?.runtime, runtime);
+  if (runtime === canvasRuntime) assert.ok(Number.isInteger(spec?.durationSec));
+  else spec = runtime === campaignRuntime ? validateCampaignSpec(spec) : validateRogueSpec(spec);
   if (options.durationSec !== undefined) assert.equal(spec.durationSec, options.durationSec);
   assert.equal(spec?.player.imageRef, wantsAsset ? 'player' : undefined);
   assert.equal(manifest?.files.some(file => file.id === 'player'), wantsAsset);
@@ -263,11 +271,23 @@ try {
   const read = (ctx, path) => ctx.request.get(`${web}${path}`, { timeout, maxRedirects: 0 });
   const getCatalog = async ctx => (await (await read(ctx, '/api/games')).json()).items;
   const baseline = await getCatalog(anonymous);
+  const coldTitle = new Map(fullShowcase.map(sample => [sample.input.prompt.match(/^「([^」]+)」/u)?.[1],sample.genre]));
   assert.ok(baseline.length >= 3);
   proof.initialPublic = baseline.map(({ gameId, publishedVersionId }) => ({ gameId, versionId: publishedVersionId }));
   if (process.env.TEST_EXPECT_CLEAN_SEEDS === '1') {
     phase = 'cold public seed count';
-    assert.equal(baseline.length, 3);
+    assert.equal(baseline.length, 3 + fullShowcase.length);
+    assert.equal(baseline.filter(row => row.tags.includes('完整战役')).length, fullShowcase.length);
+    await visitor.goto(web);
+    const search = visitor.getByRole('searchbox', { name: '搜索作品' });
+    const tag = visitor.getByLabel('按标签筛选');
+    await search.fill('余烬回收班'); await tag.selectOption('完整战役');
+    assert.equal(await visitor.getByTestId('game-card').count(), 1);
+    assert.equal(await visitor.getByTestId('game-card').locator('h3').textContent(), '余烬回收班');
+    await search.fill('这个关键字不会命中任何星港作品');
+    await visitor.getByRole('button', { name: '清空筛选' }).click();
+    assert.equal(await visitor.getByTestId('game-card').count(), baseline.length);
+    proof.catalogFilter = { titleAndTag: true, emptyStateAndClear: true };
     proof.seedPlay = [];
     for (const [index, seed] of baseline.entries()) {
       const label = `cold sample ${index + 1}`;
@@ -296,25 +316,53 @@ try {
       phase = `${label}: load and start the isolated runner`;
       await ready(visitor, versionId);
       phase = `${label}: prove Play response, CORS and content digests`;
-      const files = await checkObjects(trace, ticket, { gameId: seed.gameId, versionId });
+      const family = coldTitle.get(seed.title);
+      const runtime = family === 'rogue' ? rogueRuntime : family ? campaignRuntime : canvasRuntime;
+      const files = await checkObjects(trace, ticket, { gameId: seed.gameId, versionId }, { runtime });
       trace.end();
-      const hud = visitor.getByTestId('play-state');
-      const y = Number(await hud.getAttribute('data-y'));
-      phase = `${label}: focus the sandboxed canvas`;
-      await focusPlayCanvas(visitor);
-      phase = `${label}: verify real ArrowUp movement`;
-      await visitor.keyboard.down('ArrowUp');
-      try {
-        await visitor.waitForFunction(initial => Number(document.querySelector('[data-testid="play-state"]')?.getAttribute('data-y')) < initial - 5,
-          y, { timeout: Math.min(timeout, 20_000), polling: 100 });
-      } finally { await visitor.keyboard.up('ArrowUp'); }
-      const movedY = Number(await hud.getAttribute('data-y'));
-      assert.ok(movedY < y);
+      let interaction;
+      if (runtime === canvasRuntime) {
+        const hud = visitor.getByTestId('play-state');
+        const y = Number(await hud.getAttribute('data-y'));
+        phase = `${label}: focus the sandboxed canvas`;
+        await focusPlayCanvas(visitor);
+        phase = `${label}: verify real ArrowUp movement`;
+        await visitor.keyboard.down('ArrowUp');
+        try {
+          await visitor.waitForFunction(initial => Number(document.querySelector('[data-testid="play-state"]')?.getAttribute('data-y')) < initial - 5,
+            y, { timeout: Math.min(timeout, 20_000), polling: 100 });
+        } finally { await visitor.keyboard.up('ArrowUp'); }
+        const movedY = Number(await hud.getAttribute('data-y'));
+        assert.ok(movedY < y);
+        interaction = { movement: { initialY: y, movedY }, rules: files.spec.win, durationSec: files.spec.durationSec };
+      } else {
+        phase = `${label}: exercise the real ${family} controls`;
+        const frame = visitor.getByTestId('play-runner').contentFrame();
+        if (runtime === rogueRuntime) {
+          await frame.getByTestId('rogue-begin').click();
+          await frame.locator('[data-testid="rogue-run"][data-phase="fight"][data-wave="1"]').waitFor();
+          interaction = { waves: files.spec.waves.length, firstAction: 'begin real combat' };
+        } else {
+          assert.equal(files.spec.family, family);
+          if (family === 'adventure') {
+            await frame.getByTestId('sail-scan').click();
+            assert.equal(await frame.getByTestId('sail-runner').getAttribute('data-turn'), '1');
+          } else if (family === 'defense') {
+            await frame.getByTestId('grid-start').click();
+            await frame.locator('[data-testid="grid-runner"][data-phase="wave"]').waitFor();
+          } else {
+            const action = proveArchive(files.spec, 0, [])[0];
+            await frame.getByTestId(archiveActionTestId(action)).click();
+            await frame.getByTestId('archive-location').waitFor();
+          }
+          interaction = { chapters: files.spec.chapters.length, firstAction: { adventure:'scan', defense:'start wave', mystery:'visit evidence site' }[family] };
+        }
+      }
       phase = `${label}: exit back to the public game card`;
       await visitor.getByTestId('play-exit').click();
       await link.waitFor();
-      proof.seedPlay.push({ gameId: seed.gameId, versionId, title: seed.title, coverDecoded: true, movement: { initialY: y, movedY },
-        rules: files.spec.win, durationSec: files.spec.durationSec, ticketRead: files.ticketRead, publishedObjectPaths: files.objectProof });
+      proof.seedPlay.push({ gameId: seed.gameId, versionId, title: seed.title, runtime, coverDecoded: true, ...interaction,
+        ticketRead: files.ticketRead, publishedObjectPaths: files.objectProof });
     }
   }
   assert.equal((await request(anonymous, '/api/jobs', randomUUID(), { prompt: '30 秒坚持', assets: [] })).status(), 401);
@@ -463,7 +511,7 @@ try {
   ];
   const hint = hints.find(([pattern]) => pattern.test(message))?.[1];
   console.error(`M2 Create check failed at ${phase} (${error?.name ?? 'Error'}${hint ? `; ${hint}` : ''}).`);
-  if (Array.isArray(proof.seedPlay)) console.error(`Completed public sample checks: ${proof.seedPlay.length}/3.`);
+  if (Array.isArray(proof.seedPlay)) console.error(`Completed public sample checks: ${proof.seedPlay.length}/${3 + fullShowcase.length}.`);
   for (const done of proof.runs) console.error(`Completed prior scenario (${done.rules.when}, job ${done.jobId}, version ${done.versionId}).`);
   process.exitCode = 1;
 } finally { await browser?.close(); }

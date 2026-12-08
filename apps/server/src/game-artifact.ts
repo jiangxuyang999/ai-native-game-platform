@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { artifactBudget, artifactFormat, canvasRuntime, stageRuntime, campaignRuntime } from '@starport/contracts';
+import { artifactBudget, artifactFormat, canvasRuntime, stageRuntime, campaignRuntime, rogueRuntime } from '@starport/contracts';
 import type { ArtifactFile, ArtifactManifest, PlayDescriptor, SignedFile } from '@starport/contracts';
 import { putObject, readObjectDigest, requirePrivateRead, signRead } from './objects.ts';
+import { isRogue } from '../../../packages/runtime/src/rogue/spec.ts';
 import { isCampaign } from '../../../packages/runtime/src/campaign/spec.ts';
 import { isStage, validatePlaySpec } from '../../../packages/runtime/src/stage/spec.ts';
 
@@ -44,7 +45,7 @@ export async function stageArtifact(input: {
     id, path: paths[id], kind: id === 'spec' ? 'rules' : 'image', mime: meta.mime, sha256: meta.sha256, bytes: meta.bytes,
   });
   const manifest: ArtifactManifest = {
-    format: artifactFormat, versionId, runtime: isCampaign(spec) ? campaignRuntime : isStage(spec) ? stageRuntime : canvasRuntime, entry: 'spec',
+    format: artifactFormat, versionId, runtime: isRogue(spec) ? rogueRuntime : isCampaign(spec) ? campaignRuntime : isStage(spec) ? stageRuntime : canvasRuntime, entry: 'spec',
     files: [makeFile('spec', specMeta), makeFile('cover', coverMeta), ...(playerMeta ? [makeFile('player', playerMeta)] : [])],
   };
   const encodedManifest = encoder.encode(JSON.stringify(manifest));

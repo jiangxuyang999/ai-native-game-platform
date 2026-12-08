@@ -8,7 +8,7 @@ const moduleId = 'virtual:starport-runner';
 const resolvedId = `\0${moduleId}`;
 const webRoot = fileURLToPath(new URL('.', import.meta.url));
 const entry = fileURLToPath(new URL('./src/play/runner-entry.ts', import.meta.url));
-const styleFiles = ['runner-frame.css','campaign/campaign.css','campaign/sail.css','campaign/grid.css','campaign/archive.css']
+const styleFiles = ['runner-frame.css','campaign/campaign.css','campaign/sail.css','campaign/grid.css','campaign/archive.css','rogue/rogue.css']
   .map(file => fileURLToPath(new URL('./src/play/'+file, import.meta.url)));
 const hash = (text: string) => createHash('sha256').update(text, 'utf8').digest('base64');
 const lf = (text: string) => text.replace(/\r\n?/gu, '\n');
@@ -22,7 +22,7 @@ function fixedRunner(): Plugin {
     async load(id) {
       if (id !== resolvedId) return;
       const built = await build({
-        configFile: false, envFile: false, publicDir: false, root: webRoot, logLevel: 'warn',
+        configFile: false, envDir: false, publicDir: false, root: webRoot, logLevel: 'warn',
         build: {
           write: false, target: 'es2022', minify: true, sourcemap: false,
           lib: { entry, name: 'StarportCanvasRunner', formats: ['iife'] },

@@ -89,7 +89,10 @@ try{
     if(await page.getByTestId('create-new').isVisible())await page.getByTestId('create-new').click();
     await page.getByTestId('create-prompt').fill(test.idea);
     if(test.touch)await page.getByTestId('genre-defense').tap();
+    await page.getByTestId('create-options')[test.touch?'tap':'click']();
+    await page.getByTestId('create-length').selectOption('chapter');
     assert.equal(await page.getByTestId('create-recommendation').getAttribute('data-genre'),'defense');
+    assert.equal(await page.getByTestId('create-recommendation').getAttribute('data-length'),'chapter');
     const submit=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/jobs'&&r.request().method()==='POST');
     await page.getByTestId('create-submit')[test.touch?'tap':'click']();
     const r=await submit;assert.equal(r.status(),202);const id=(await r.json()).jobId;

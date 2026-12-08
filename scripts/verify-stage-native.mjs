@@ -106,13 +106,13 @@ try {
   server=await preview({root:join(root,'apps/web'),configFile:false,preview:{host:'127.0.0.1',port:webPort,strictPort:true,proxy:{'/api':{target:`http://127.0.0.1:${apiPort}`}}}});
   await waitHttp(`${web}/api/health`,[200]);
   await waitHttp(`http://127.0.0.1:${workerPort}/health`,[200]);
-  const suites={'rpg':'verify-stage.mjs','defense':'verify-defense.mjs','mystery':'verify-mystery.mjs','checkpoints':'verify-checkpoints.mjs','adventure-feel':'verify-adventure-feel.mjs','adventure-arc':'verify-adventure-arc.mjs','campaign':'verify-campaign.mjs'};
+  const suites={'rpg':'verify-stage.mjs','defense':'verify-defense.mjs','mystery':'verify-mystery.mjs','checkpoints':'verify-checkpoints.mjs','adventure-feel':'verify-adventure-feel.mjs','adventure-arc':'verify-adventure-arc.mjs','campaign':'verify-campaign.mjs','rogue':'verify-rogue.mjs'};
   const selected=interactive?'campaign-showcase':process.env.STAGE_VERIFY_SUITE;
-  assert.ok(!selected||selected==='showcase'||selected==='campaign-showcase'||Object.hasOwn(suites,selected),'Unknown browser verification suite');
-  if(selected==='showcase'||selected==='campaign-showcase') {
+  assert.ok(!selected||selected==='showcase'||selected==='campaign-showcase'||selected==='submission'||Object.hasOwn(suites,selected),'Unknown browser verification suite');
+  if(selected==='showcase'||selected==='campaign-showcase'||selected==='submission') {
     const options={...env,SEED_API_ORIGIN:`http://127.0.0.1:${apiPort}`};
-    for(const label of interactive?['showcase-seed-first']:['showcase-seed-first','showcase-seed-replay']) {
-      const code=await processAt(label,process.execPath,[join(root,'apps/server/src/seed-create.ts'),'--chapters',...(selected==='campaign-showcase'?['--campaigns']:[])],options,root);
+    for(const label of interactive||selected==='submission'?['showcase-seed-first']:['showcase-seed-first','showcase-seed-replay']) {
+      const code=await processAt(label,process.execPath,[join(root,'apps/server/src/seed-create.ts'),'--chapters',...(selected==='campaign-showcase'||selected==='submission'?['--campaigns']:[])],options,root);
       assert.equal(code,0,`${label} failed; see the isolated run folder`);
     }
   }
@@ -121,24 +121,24 @@ try {
     await waitForExit([['objects',objectsDone],['api',apiDone],['worker',workerDone]]);
     console.log(`已结束本轮试玩；不会清除项目里原有的数据。当前实机日志: ${folder}`);
   }else{
-    const runs=selected==='showcase'?['verify-showcase.mjs']:selected==='campaign-showcase'?[]:selected?[suites[selected]]:Object.values(suites);
+    const runs=selected==='showcase'?['verify-showcase.mjs']:selected==='campaign-showcase'?['verify-campaign.mjs','verify-rogue.mjs']:selected==='submission'?['record-submission.mjs']:selected?[suites[selected]]:Object.values(suites);
     if(selected==='campaign-showcase'){
       const cards=(await(await fetch(`${web}/api/games`)).json()).items;
-      assert.equal(cards.length,9,'Bootstrap replay must keep one version per sample.');
-      for(const title of ['雾海八夜','借道的雷','查无此街']){
+      assert.equal(cards.length,10,'Bootstrap replay must keep one version per sample.');
+      for(const [title,runtime] of [['雾海八夜','arcade.campaign/1'],['借道的雷','arcade.campaign/1'],['查无此街','arcade.campaign/1'],['余烬回收班','arcade.rogue/1']]){
         const matches=cards.filter(card=>card.title===title&&card.tags.includes('完整战役'));
         assert.equal(matches.length,1);
         const r=await fetch(`${web}/api/games/${matches[0].gameId}/play`);assert.equal(r.status,200);
         const descriptor=await r.json();assert.equal(descriptor.versionId,matches[0].publishedVersionId);
         assert.equal(new URL(descriptor.manifest.url).origin,object);
-        const manifest=await(await fetch(descriptor.manifest.url)).json();assert.equal(manifest.runtime,'arcade.campaign/1');
+        const manifest=await(await fetch(descriptor.manifest.url)).json();assert.equal(manifest.runtime,runtime);
       }
       await writeFile(join(folder,'campaign-showcase-receipt.json'),JSON.stringify({replayed:true,published:cards.length,
         campaigns:cards.filter(card=>card.tags.includes('完整战役')).map(({title,gameId,publishedVersionId})=>({title,gameId,publishedVersionId}))},null,2)+'\n');
     }
     if(process.env.STAGE_VERIFY_LEGACY==='1')runs.push('verify-m2-create.mjs');
     for(const script of runs) {
-      const result=await processAt(script,process.execPath,[join(root,'scripts',script)],{...env,TEST_WEB_ORIGIN:web,TEST_OBJECT_ORIGIN:object,
+      const result=await processAt(script,process.execPath,[join(root,'scripts',script),...(selected==='campaign-showcase'&&['verify-campaign.mjs','verify-rogue.mjs'].includes(script)?['--showcase']:[])],{...env,TEST_WEB_ORIGIN:web,TEST_OBJECT_ORIGIN:object,
         STAGE_EVIDENCE_DIR:folder,BROWSER_CHANNEL:process.env.BROWSER_CHANNEL??'msedge', BROWSER_EXECUTABLE:process.env.BROWSER_EXECUTABLE??''},root);
       assert.equal(result,0,`${script} failed; see the isolated run folder`);
     }

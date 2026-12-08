@@ -1,3 +1,5 @@
+import { artCell } from '../art/sheets.ts';
+import type { Sheet } from '../art/sheets.ts';
 import {
   archiveAccess, archiveActionTestId, archiveClockSeal, archiveClueBlock, archiveDispatchTimes,
   archiveHandoffPoints, archiveSlots, archiveTime, startArchive, stepArchive,
@@ -28,7 +30,7 @@ const ringPath = (notch: number, radius: number) => {
 
 // archive.css is part of the runner's build-time hashed stylesheet. This mount
 // creates no style/script nodes, network resources, or markup from packet text.
-export function mountArchive(parent: HTMLElement, spec: ArchiveSpec, part: number, choices: readonly Vote[], onClear: () => void): () => void {
+export function mountArchive(parent: HTMLElement, spec: ArchiveSpec, part: number, choices: readonly Vote[], onClear: () => void, art?: Sheet): () => void {
   const votes = [...choices];
   const room = spec.chapters[part]!, access = archiveAccess(room, votes), labels = instruments[room.instrument];
   const originals = access.visible.filter(id => !room.clues[id]!.interview);
@@ -321,6 +323,13 @@ export function mountArchive(parent: HTMLElement, spec: ArchiveSpec, part: numbe
     if (state.place === 0) {
       panel.dataset.testid = 'archive-instrument';
       panel.append(partLabel('校验 / 证物台'), el('h3', undefined, labels.name), el('p', 'case-archive__muted', labels.how));
+      if(art){
+        const tile={clock:0,overlay:1,weight:2,lineage:3,imprint:3,dispatch:1}[room.instrument];
+        const illustration=el('canvas','case-archive__prop');illustration.width=illustration.height=96;
+        illustration.setAttribute('aria-hidden','true');illustration.dataset.testid='archive-prop';
+        const illustrationContext=illustration.getContext('2d');
+        if(illustrationContext){artCell(illustrationContext,art,tile,48,48,96);panel.append(illustration);}
+      }
       const remaining = originals.filter(i => !state.filed.includes(i));
       if (remaining.length) {
         const next = room.clues[remaining.find(i => !archiveClueBlock(room, state, i)) ?? remaining[0]!]!;

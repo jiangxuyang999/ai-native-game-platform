@@ -1,3 +1,5 @@
+import { isRogue } from '../../../../packages/runtime/src/rogue/spec.ts';
+import type { RogueSpec } from '../../../../packages/runtime/src/rogue/spec.ts';
 import { crc32, deflateSync } from 'node:zlib';
 import { isDefense, isMystery, isStage } from '../../../../packages/runtime/src/stage/spec.ts';
 import type { AdventureSpec, DefenseSpec, MysterySpec, PlaySpec } from '../../../../packages/runtime/src/stage/spec.ts';
@@ -17,6 +19,7 @@ function chunk(tag: string, body: Buffer): Buffer {
 // Trusted, deterministic illustration of the validated rules, not model pixels
 // or a reused curated cover. Neither this renderer nor the port reads asset URLs.
 export function renderGenerationCover(spec: PlaySpec): Uint8Array {
+  if (isRogue(spec)) return rogueCover(spec);
   if (isCampaign(spec)) return campaignCover(spec);
   if (isStage(spec)) return isDefense(spec)?defenseCover(spec):isMystery(spec)?mysteryCover(spec):stageCover(spec);
   const w = 320, h = 180, stride = w * 3 + 1;
@@ -171,4 +174,26 @@ function campaignCover(spec:CampaignSpec) {
   }
   const header=Buffer.alloc(13);header.writeUInt32BE(w);header.writeUInt32BE(h,4);header[8]=8;header[9]=2;
   return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',header),chunk('IDAT',deflateSync(pixels)),chunk('IEND',Buffer.alloc(0))]);
+}
+
+function rogueCover(spec:RogueSpec) {
+  const w=384,h=224,stride=w*3+1,pixels=Buffer.alloc(stride*h);
+  const accent=spec.field==='glass'?[99,179,116]:spec.field==='lunar'?[112,153,216]:[235,171,91];
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
+    const dx=x-196,dy=y-112, halo=Math.max(0,1-Math.hypot(dx/197,dy/126));
+    const grid=x%24===0||y%24===0;
+    const floor=Math.max(Math.abs(dx)*0.56,Math.abs(dy))+Math.abs(dx)*0.14;
+    const ring=Math.abs(floor-90)<2||Math.abs(floor-83)<1;
+    let c=[17+halo*20+(grid?6:0),24+halo*23+(grid?8:0),32+halo*23+(grid?9:0)];
+    if(ring)c=accent;
+    const hero=Math.abs(dx+44)<19&&Math.abs(dy-12)<21;
+    if(hero)c=dy>=8&&dy<=15?[195,249,213]:dy<8?[100,179,161]:[44,108,102];
+    for(const [ex,ey] of [[257,105],[298,147],[258,159],[221,72],[312,68]]) {
+      if(Math.abs(x-ex!)+Math.abs(y-ey!)<14)c=[218,89,90];
+    }
+    if(x>173&&x<251&&Math.abs(y-(122-(x-173)*0.25))<=2)c=[249,221,146];
+    const i=y*stride+1+x*3; for(let k=0;k<3;k++)pixels[i+k]=c[k]!;
+  }
+  const head=Buffer.alloc(13); head.writeUInt32BE(w);head.writeUInt32BE(h,4);head[8]=8;head[9]=2;
+  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',head),chunk('IDAT',deflateSync(pixels)),chunk('IEND',Buffer.alloc(0))]);
 }

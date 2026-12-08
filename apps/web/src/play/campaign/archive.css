@@ -175,3 +175,4 @@
   .case-archive__workspace { grid-template-columns: minmax(0, 1fr); }
   .case-archive__sequence li { padding-inline: .24rem; }
 }
+.case-archive__prop{width:76px;height:76px;float:right;margin:0 0 5px 8px;object-fit:contain}@media(max-width:460px){.case-archive__prop{width:56px;height:56px}}

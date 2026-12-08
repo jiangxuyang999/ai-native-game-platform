@@ -57,7 +57,10 @@ try{
     if(await page.getByTestId('create-new').isVisible())await page.getByTestId('create-new')[tap]();
     await page.getByTestId('create-prompt').fill(item.idea);
     if(item.touch)await page.getByTestId('genre-mystery').tap();
+    await page.getByTestId('create-options')[tap]();
+    await page.getByTestId('create-length').selectOption('chapter');
     assert.equal(await page.getByTestId('create-recommendation').getAttribute('data-genre'),'mystery');
+    assert.equal(await page.getByTestId('create-recommendation').getAttribute('data-length'),'chapter');
     const send=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/jobs'&&r.request().method()==='POST');
     await page.getByTestId('create-submit')[tap]();
     const r=await send;assert.equal(r.status(),202);const jobId=(await r.json()).jobId;

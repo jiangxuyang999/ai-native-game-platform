@@ -1,6 +1,6 @@
 import { styles,difficulties } from '@starport/contracts';
 import type { GamePreferences } from '@starport/contracts';
-import { creatableGenres, genreLabels, proposeGenre } from '../../../../packages/runtime/src/stage/intent.ts';
+import { creatableGenres, genreLabels, prepareCreateIntent } from '../../../../packages/runtime/src/stage/intent.ts';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { PlayView } from '../play/PlayView.tsx';
@@ -15,14 +15,14 @@ export type CreateWorkspaceProps = { userId: string; onSessionExpired: () => voi
 const statusLabels: Record<JobStatus, string> = { pending: '等待执行', running: '正在生成', succeeded: '已生成草稿', failed: '生成失败' };
 const stageLabels: Record<JobStage, string> = { plan: '玩法策划', build: '编写规则', validate: '校验规则', repair: '修正规则', store: '打包与存储', done: '生成结束' };
 const outcomeLabels: Record<string, string> = { queued: '已入队', started: '已开始', running: '进行中', succeeded: '已完成', failed: '失败', error: '失败', rejected: '未通过', repaired: '已修正', ok: '通过' };
-const roleLabels: Record<string, string> = { reviewer: 'Reviewer · 逐章试跑', planner: 'Planner · 策划', builder: 'Builder · 构建', validator: '规则校验', system: '系统', worker: 'Worker' };
+const roleLabels: Record<string, string> = { reviewer: 'Reviewer · 自动试玩验收', planner: 'Planner · 策划', builder: 'Builder · 构建', validator: '规则校验', system: '系统', worker: 'Worker' };
 
 export function CreateWorkspace({ userId, onSessionExpired }: CreateWorkspaceProps) {
   const jobs = useCreateJobs(userId, onSessionExpired);
   const asset = usePlayerAsset(onSessionExpired);
   const [prompt, setPrompt] = useState('');
   const [prefs,setPrefs]=useState<GamePreferences>({});
-  const recommendation=proposeGenre(prompt,prefs);
+  const {decision:recommendation,preferences:submissionPrefs}=prepareCreateIntent(prompt,prefs);
   const [preview, setPreview] = useState<string>();
   const previewTitle = useRef<HTMLHeadingElement>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
@@ -60,7 +60,7 @@ export function CreateWorkspace({ userId, onSessionExpired }: CreateWorkspacePro
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const assetId = asset.assetForSubmission();
-    if (assetId !== undefined && count > 0 && count <= maxPromptLength) jobs.start(prompt, assetId ?? undefined, prefs);
+    if (assetId !== undefined && count > 0 && count <= maxPromptLength && !recommendation.error) jobs.start(prompt, assetId ?? undefined, submissionPrefs);
   }
 
   return <section className="m2-create" data-testid="create-workspace" aria-labelledby={titleId}>
@@ -86,7 +86,7 @@ export function CreateWorkspace({ userId, onSessionExpired }: CreateWorkspacePro
             <div className="m2-create__heading"><h2>描述你的游戏</h2><span data-over-limit={count > maxPromptLength}>{count} / {maxPromptLength}</span></div>
             <label className="m2-create__sr" htmlFor={`${titleId}-prompt`}>游戏创意</label>
             <textarea id={`${titleId}-prompt`} data-testid="create-prompt" rows={6} maxLength={maxPromptLength * 2} value={prompt}
-              placeholder="例如：用方向键驾驶飞船，30 秒内收集 5 颗星；撞到碎片会损失生命。"
+              placeholder="例如：做一个沉船湾的俯视探索 RPG，先救援小艇，再调潮尺开闸。"
               aria-invalid={count > maxPromptLength} aria-describedby={`${titleId}-hint`} disabled={busy || unresolved} onChange={event => setPrompt(event.target.value)} />
             <p className="m2-create__help" id={`${titleId}-hint`}>{count > maxPromptLength ? '请把创意缩短到 1200 字以内。' : '说清怎么移动、怎样获胜。请勿输入密码、密钥或其他隐私信息。'}</p>
             <fieldset className="m2-create__preferences" disabled={busy || unresolved}>
@@ -95,7 +95,7 @@ export function CreateWorkspace({ userId, onSessionExpired }: CreateWorkspacePro
                 {[undefined,...creatableGenres].map(g=><button key={g??'auto'} type="button" aria-pressed={prefs.genre===g} data-testid={`genre-${g??'auto'}`}
                   onClick={()=>setPrefs(current=>{ const next={...current}; if(g)next.genre=g;else delete next.genre;return next; })}>{g?genreLabels[g]:'帮我选'}</button>)}
               </div>
-              {count>0 && <p className="m2-create__help" data-testid="create-recommendation" data-genre={recommendation.genre} data-source={recommendation.source}>
+              {count>0 && <p className="m2-create__help" data-testid="create-recommendation" data-genre={recommendation.genre} data-length={recommendation.error ? undefined : recommendation.genre==='arcade' ? 'short' : recommendation.length} data-source={recommendation.source}>
                 {recommendation.error==='conflict'?'文字与选项中的玩法或长度冲突，请改其中一处。':recommendation.error==='unsupported'?'当前只开放已验证的二维制作范围。不会自动转换成另一种玩法。':
                  `${recommendation.source==='selected'||recommendation.source==='stated'?'已指定':'建议'}：${genreLabels[recommendation.genre]} · ${recommendation.length==='campaign'?'完整战役':recommendation.genre==='arcade'?'短局':'可试玩首章'}`}
               </p>}
@@ -108,8 +108,9 @@ export function CreateWorkspace({ userId, onSessionExpired }: CreateWorkspacePro
                 </select></label>
                 <label>挑战<select aria-label="挑战" value={prefs.difficulty??''} onChange={e=>{const value=difficulties.find(s=>s===e.target.value);setPrefs(old=>{const next={...old};if(value)next.difficulty=value;else delete next.difficulty;return next;});}}>
                   <option value="">默认</option>{difficulties.map((s,i)=><option key={s} value={s}>{['轻松','标准','挑战'][i]}</option>)}
-                </select></label></div><p className="m2-create__help">写「完整战役」可直接制作多章游戏；完整档使用本地演示编排，仅开放三种二维玩法。</p></details>
+                </select></label></div><p className="m2-create__help">探索、塔防、调查和肉鸽默认制作完整战役。明确的街机规则仍走短局；探索、塔防和调查也可选「首章试玩」。</p></details>
             </fieldset>
+            {recommendation.genre==='rogue'&&<p className="m2-create__help" data-testid="create-rogue-hint">完整肉鸽可以只写题材，也可指定波数、开局武器或能否维修。例如「做一个温室肉鸽，开局横扫，十二波，禁止维修」。</p>}
             {(recommendation.genre==='defense'||recommendation.genre==='mystery')&&<p className="m2-create__help">选传的图片会作为{recommendation.genre==='defense'?'调度徽记':'调查员徽记'}出现在画面里，不会改动碰撞或真相。</p>}
             <AssetInput state={asset.state} disabled={busy || unresolved} choose={asset.choose} remove={asset.remove} retry={asset.retry} />
             <div className="m2-create__actions">

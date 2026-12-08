@@ -48,7 +48,10 @@ try{
   }
   async function create(page,c,text,verb){
     await page.goto(`${web}/create`);await page.getByTestId('create-prompt').fill(text);
+    await page.getByTestId('create-options')[verb]();
+    await page.getByTestId('create-length').selectOption('chapter');
     assert.equal(await page.getByTestId('create-recommendation').getAttribute('data-genre'),'adventure');
+    assert.equal(await page.getByTestId('create-recommendation').getAttribute('data-length'),'chapter');
     await page.getByTestId('create-submit')[verb]();
     const draft=page.locator('[data-testid="create-job"][data-status="succeeded"]');await draft.waitFor({timeout:40_000});
     const gameId=await draft.getAttribute('data-game-id'),versionId=await draft.getAttribute('data-version-id');

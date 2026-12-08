@@ -1,22 +1,27 @@
 import {
   gridCanShift, gridEnd, gridHull, gridLanes, gridOnline, gridPower, gridRange, gridReversed,
-  gridTickMs, gridTowers, gridUnitX, gridWave, startGrid, stepGrid,
+  gridTickMs, gridTowers, gridTowerStats, gridUnitX, gridUpgradeCost, gridUpgradeStats, gridWave, startGrid, stepGrid,
 } from '../../../../../packages/runtime/src/campaign/grid.ts';
 import type { GridAction, GridLane, GridState, GridTowerKind } from '../../../../../packages/runtime/src/campaign/grid.ts';
+import { artCell } from '../art/sheets.ts';
+import type { Sheet } from '../art/sheets.ts';
 import type { Vote } from '../../../../../packages/runtime/src/campaign/journey.ts';
 import type { GridSpec } from '../../../../../packages/runtime/src/campaign/spec.ts';
 
 type Socket = { lane: GridLane; slot: number };
 const rails = ['上轨', '下轨'] as const;
-const socketText = (s: Socket) => `${rails[s.lane]} ${String(s.slot).padStart(2, '0')}`;
+const socketNo = (slot: number) => String(slot).padStart(2, '0');
+const socketText = (s: Socket) => `${rails[s.lane]} ${socketNo(s.slot)}`;
+const seconds = (ticks: number) => ticks * gridTickMs / 1000;
 const recipes = ['arc', 'piercer', 'reply'] as const;
 const glyph = { arc: 'ϟ', piercer: '◆', reply: '◎' } as const;
 const towerHelp = { arc: '擅截普通浪涌，也会误击未验码台呼', piercer: '重创装甲，不会攻击台呼', reply: '保护射程内的台呼并验码，使它能出站' } as const;
 const feedback: Record<GridState['notice'], string> = {
-  ready: '选一个槽，装塔，再放行。开波前可撤塔，并查看来波箭头。',
-  built: '已装塔。留意电力够不够接通它。', refunded: '设施已撤回，电荷全额退还。',
+  ready: '先看两轨的来波和供电，布好塔再放行。',
+  built: '已装塔。留意电力够不够接通它。', upgraded: '已强化。放行前确认塔仍然通电。',
+  'no-upgrade': '只能强化未强化过的吸波塔和穿甲塔。', refunded: '设施已撤回，电荷全额退还。',
   occupied: '槽位已占用。先撤回现有设施。', 'bad-slot': '没有这座槽位。', 'no-credit': '电荷不足，可撤塔回收。',
-  locked: '来波中不能拆装设施，仍可换供电。', started: '信号灯转绿，来波入轨。', shifted: '电力已转接。',
+  locked: '来波中不能拆装或强化设施，仍可换供电。', started: '信号灯转绿，来波入轨。', shifted: '电力已转接。',
   unavailable: '备用电不足，或中继正在换向。', intercept: '已截断浪涌。', leak: '有浪涌越过接收舱，护壳受损。',
   answered: '应答台已验码，吸波塔会放过这段台呼。', delivered: '台呼已安全出站。',
   next: '收到上一波回单，电荷 +2。可撤塔重布。', clear: '最后一波已安全结算，远征完成。', lost: '本次远征失守。',
@@ -38,6 +43,7 @@ function button(parent: HTMLElement, id: string, text: string, click: () => void
 }
 function text(el: HTMLElement, value: string) { if (el.textContent !== value) el.textContent = value; }
 
+const towerTile = { arc: 0, piercer: 1, reply: 2 } as const;
 const boardW = 900, boardH = 248, rim = 74;
 const row = [81, 171] as const;
 const laneColor = ['#8be4d9', '#f6c48a'] as const;
@@ -46,7 +52,7 @@ const panelColors = { tide: ['#111e28', '#22313b'], frost: ['#142236', '#30405a'
 const bx = (v: number) => rim + (boardW - 2 * rim) * v / gridEnd;
 const mountY = (lane: GridLane) => row[lane] + (lane === 0 ? -28 : 28);
 
-function drawBoard(c: CanvasRenderingContext2D, s: GridState, online: Set<string>, palette: GridSpec['palette'], pick: Socket | undefined, hover: GridTowerKind | undefined) {
+function drawBoard(c: CanvasRenderingContext2D, s: GridState, online: Set<string>, palette: GridSpec['palette'], pick: Socket | undefined, hover: GridTowerKind | undefined, art?: Sheet) {
   const [dark, edge] = panelColors[palette], wave = gridWave(s);
   const line = (x: number, y: number, toX: number, toY: number, color: string, width = 1) => {
     c.beginPath(); c.moveTo(x, y); c.lineTo(toX, toY); c.strokeStyle = color; c.lineWidth = width; c.stroke();
@@ -97,7 +103,9 @@ function drawBoard(c: CanvasRenderingContext2D, s: GridState, online: Set<string
       }
       line(x, sy, x, y, powered || selected ? tint : '#526570', powered ? 2 : 1);
       dot(x, sy, selected ? 14 : 11, powered ? '#223945' : '#17252e', selected ? '#f8f8e4' : powered ? tint : '#526976');
-      label(tower ? glyph[tower.kind] : String(slot), x, sy, tower ? 16 : 11, powered ? tint : '#b6c8cd');
+      if(tower && art){c.save();c.globalAlpha=powered?1:.56;artCell(c,art,towerTile[tower.kind],x,sy-2,38);c.restore();}
+      else label(tower ? glyph[tower.kind] : String(slot), x, sy, tower ? 16 : 11, powered ? tint : '#b6c8cd');
+      if (tower?.upgraded) label('Ⅱ', x, sy + (lane === 0 ? -19 : 19), 12, '#ffde9f');
       if (tower && !powered) dot(x + 10, sy + 9, 3, '#5d3a42', '#f6c68e', 1);
     }
     for (const effect of s.battle?.[lane].effects ?? []) line(bx(effect.slot), mountY(lane), bx(effect.x), y, toolColor[effect.kind], 2.5);
@@ -106,6 +114,10 @@ function drawBoard(c: CanvasRenderingContext2D, s: GridState, online: Set<string
       if (unit.kind === 'signal') {
         dot(x, y, 8, '#291d42', unit.marked ? '#8ff5d6' : '#d8a5ff', 2.5);
         dot(x, y, 2.5, unit.marked ? '#a5ffe4' : '#dfa8ff', '#242234', 1);
+      } else if (art) {
+        c.save();c.translate(x,y);if(reversed)c.scale(-1,1);
+        artCell(c,art,unit.kind==='armor'?4:3,0,0,unit.kind==='armor'?32:24);c.restore();
+        if(unit.kind==='armor')line(x - 8, y - 12, x - 8 + 16 * unit.hp / unit.maxHp, y - 12, '#ffd4a6', 2);
       } else if (unit.kind === 'armor') {
         poly([[x - 11, y - 8], [x + 7, y - 8], [x + 11, y - 3], [x + 11, y + 8], [x - 8, y + 8], [x - 11, y + 3]], '#60372d', '#ffb083');
         line(x - 8, y - 12, x - 8 + 16 * unit.hp / unit.maxHp, y - 12, '#ffd4a6', 2);
@@ -117,7 +129,7 @@ function drawBoard(c: CanvasRenderingContext2D, s: GridState, online: Set<string
   }
 }
 
-export function mountGrid(parent: HTMLElement, spec: GridSpec, part: number, choices: readonly Vote[], onClear: () => void): () => void {
+export function mountGrid(parent: HTMLElement, spec: GridSpec, part: number, choices: readonly Vote[], onClear: () => void, art?: Sheet): () => void {
   let state = startGrid(spec, part, choices);
   const view = parent.ownerDocument.defaultView!;
   const root = element('section', parent, { css: 'campaign-grid', id: 'grid-runner' });
@@ -144,16 +156,19 @@ export function mountGrid(parent: HTMLElement, spec: GridSpec, part: number, cho
     const preview = element('p', card, { id: `grid-preview-${lane}`, css: 'campaign-grid__preview' });
     const sockets = element('div', card, { css: 'campaign-grid__sockets' });
     sockets.setAttribute('role', 'group'); sockets.setAttribute('aria-label', `${rails[lane]}布防槽`);
-    const buttons = state.field.slots[lane].map(slot => ({ slot, el: button(sockets, `grid-slot-${lane}-${slot}`, String(slot).padStart(2, '0'), () => select({ lane, slot })) }));
+    const buttons = state.field.slots[lane].map(slot => ({ slot, el: button(sockets, `grid-slot-${lane}-${slot}`, socketNo(slot), () => select({ lane, slot })) }));
     const power = element('div', card, { css: 'campaign-grid__lane-power' });
     const watts = element('span', power, { id: `grid-watts-${lane}` });
     const shift = button(power, `grid-power-${lane}`, '调入 1 W', () => apply({ type: 'power', lane }));
     shift.setAttribute('aria-label', `给${rails[lane]}调入 1 W`);
     return { lane, title, hull, preview, buttons, watts, shift };
   });
+  const selection = element('p', root, { css: 'campaign-grid__selection', id: 'grid-selection' });
+  const upgradePreview = element('p', root, { css: 'campaign-grid__upgrade-preview', id: 'grid-upgrade-preview' });
+  upgradePreview.id = 'grid-upgrade-detail';
   const actionArea = element('div', root, { css: 'campaign-grid__action-area' });
   const build = element('div', actionArea, { css: 'campaign-grid__build' });
-  build.setAttribute('role', 'group'); build.setAttribute('aria-label', '购买或拆除设施');
+  build.setAttribute('role', 'group'); build.setAttribute('aria-label', '购买、强化或拆除设施');
   const toolButtons = recipes.map(kind => {
     const t = gridTowers[kind];
     const control = button(build, `grid-buy-${kind}`, `${glyph[kind]} ${t.name} · ${t.cost}`, () => {
@@ -166,6 +181,10 @@ export function mountGrid(parent: HTMLElement, spec: GridSpec, part: number, cho
     control.addEventListener('pointerleave', clearRange); control.addEventListener('blur', clearRange);
     return { kind, control };
   });
+  const upgrade = button(build, 'grid-upgrade', `强化 · ${gridUpgradeCost} 电荷`, () => {
+    if (selected) apply({ type: 'upgrade', ...selected });
+  }, 'campaign-grid__upgrade');
+  upgrade.setAttribute('aria-describedby', upgradePreview.id);
   const refund = button(build, 'grid-refund', '撤塔退款', () => { if (selected) apply({ type: 'refund', ...selected }); });
   const actions = element('div', actionArea, { css: 'campaign-grid__dispatch' });
   const start = button(actions, 'grid-start', '放行本波', () => apply({ type: 'start' }), 'campaign-grid__primary');
@@ -173,13 +192,12 @@ export function mountGrid(parent: HTMLElement, spec: GridSpec, part: number, cho
     if (state.phase === 'wave') { paused = !paused; render(); clock(); }
   });
   const retry = button(actions, 'grid-retry', '立即重试本章', () => apply({ type: 'retry' }), 'campaign-grid__primary');
-  const selection = element('p', root, { css: 'campaign-grid__selection', id: 'grid-selection' });
   const status = element('p', root, { css: 'campaign-grid__status', id: 'grid-status' });
   status.setAttribute('role', 'status');
   const log = element('p', root, { css: 'campaign-grid__report', id: 'grid-receipt' });
   const brief = element('details', root, { css: 'campaign-grid__brief' });
   element('summary', brief, { text: state.field.notes.length ? '接线说明与已带器材' : '接线说明' });
-  element('p', brief, { text: '每条轨的电力从入波端依次分给设施，电不够就跳过该塔。放行前可任意调电；来波中每次转接需间隔半秒。空槽可装塔，撤塔全额退款。' });
+  element('p', brief, { text: '每条轨的电力从入波端依次分给设施，电不够就跳过该塔。放行前可任意调电；来波中每次转接需间隔半秒。开波前可装塔或强化战斗塔；撤塔会退回装塔与强化的全部电荷。' });
   element('p', brief, { text: '吸波塔擅截普通浪涌，也会误截未验码台呼。穿甲塔专打装甲且不攻击紫环。应答台先验码，已验码的台呼才可出舱。未验码或误截任何台呼都会失守。' });
   for (const note of state.field.notes) element('p', brief, { text: note });
 
@@ -193,7 +211,7 @@ export function mountGrid(parent: HTMLElement, spec: GridSpec, part: number, cho
 
   function select(socket: Socket) { selected = socket; hover = undefined; render(); }
   function paint(powered = new Set(gridOnline(state).flatMap(lane => lane.map(t => `${t.lane}/${t.slot}`)))) {
-    if (context) drawBoard(context, state, powered, spec.palette, selected, hover);
+    if (context) drawBoard(context, state, powered, spec.palette, selected, hover, art);
   }
   function render() {
     const wave = gridWave(state), power = gridPower(state), remaining = gridHull(state);
@@ -213,26 +231,49 @@ export function mountGrid(parent: HTMLElement, spec: GridSpec, part: number, cho
       for (const { slot, el } of buttons) {
         const tower = state.towers.find(t => t.lane === lane && t.slot === slot);
         const on = powered.has(`${lane}/${slot}`);
-        text(el, `${String(slot).padStart(2, '0')}${tower ? ` ${glyph[tower.kind]}` : ' ·'}`);
+        text(el, `${socketNo(slot)}${tower ? ` ${glyph[tower.kind]}${tower.upgraded ? 'Ⅱ' : ''}` : ' ·'}`);
         el.dataset.power = tower ? on ? 'on' : 'off' : 'empty';
         el.setAttribute('aria-pressed', String(selected?.lane === lane && selected.slot === slot));
-        el.setAttribute('aria-label', `${socketText({ lane, slot })}：${tower ? `${gridTowers[tower.kind].name}（${on ? '通电' : '断电'}）` : '空槽'}`);
+        el.setAttribute('aria-label', `${socketText({ lane, slot })}：${tower ? `${gridTowers[tower.kind].name}（${tower.upgraded ? '已强化，' : ''}${on ? '通电' : '断电'}）` : '空槽'}`);
       }
-      const used = online[lane].reduce((n, t) => n + gridTowers[t.kind].draw, 0);
+      const used = online[lane].reduce((n, t) => n + gridTowerStats(t).draw, 0);
       text(watts, `${used}/${power[lane]} W${wave.reserve ? ` · 保底 ${wave.reserve}` : ''}`);
       shift.disabled = !gridCanShift(state, lane);
     }
-    const occupant = selected && state.towers.find(t => t.lane === selected!.lane && t.slot === selected!.slot);
+    const socket = selected;
+    const occupant = socket && state.towers.find(t => t.lane === socket.lane && t.slot === socket.slot);
+    const stats = occupant && gridTowerStats(occupant), next = occupant && gridUpgradeStats(occupant);
     for (const { kind, control } of toolButtons) {
       const def = gridTowers[kind];
       control.disabled = !prepping || !selected || !!occupant || state.credits < def.cost;
       control.title = `${def.name} · ${def.cost} 电荷 · ${def.draw} W · 射程 ${gridRange(state.field, kind)} 格；${towerHelp[kind]}`;
     }
+    upgrade.hidden = !prepping || !next;
+    upgrade.disabled = upgrade.hidden || state.credits < gridUpgradeCost;
+    upgradePreview.hidden = !prepping;
+    upgradePreview.dataset.warning = 'false';
+    if (prepping && occupant && stats && next) {
+      const benefit = occupant.kind === 'arc' ? `射击间隔 ${seconds(stats.cycle)} → ${seconds(next.cycle)} 秒`
+        : `对装甲伤害 ${stats.armor} → ${next.armor} / 击`;
+      // Forecast with the same ingress-priority power rule that will run the wave.
+      const forecast = gridOnline({ ...state, towers: state.towers.map(t => t === occupant ? { ...t, upgraded: true } : t) })[occupant.lane];
+      const offline = !forecast.some(t => t.slot === occupant.slot);
+      const displaced = online[occupant.lane].filter(t => t !== occupant && !forecast.some(f => f.slot === t.slot));
+      upgradePreview.dataset.warning = String(offline || displaced.length > 0 || upgrade.disabled);
+      const warnings = [upgrade.disabled ? '电荷不足' : '', offline ? '当前配电会使此塔断电' : '',
+        displaced.length ? `槽 ${displaced.map(t => socketNo(t.slot)).join('、')} 会断电` : ''];
+      text(upgradePreview, [`强化：${gridUpgradeCost} 电荷`, `${stats.draw} → ${next.draw} W`, benefit, '射程不变', ...warnings].filter(Boolean).join(' · '));
+    } else {
+      text(upgradePreview, `${gridUpgradeCost} 电荷可加建一座吸波塔，或强化一座战斗塔。强化多耗电、不增射程；应答台不可强化。`);
+    }
     refund.disabled = !prepping || !occupant;
+    text(refund, stats ? `撤塔 · 退 ${stats.cost}` : '撤塔退款');
     start.hidden = lost || state.phase === 'won'; start.disabled = !prepping;
     pause.hidden = !running; pause.setAttribute('aria-pressed', String(paused)); text(pause, paused ? '继续' : '暂停');
     retry.hidden = !lost;
-    text(selection, selected ? `${socketText(selected)} · ${occupant ? `${gridTowers[occupant.kind].name} / ${gridTowers[occupant.kind].draw} W / 射程 ${gridRange(state.field, occupant.kind)} 格` : '空槽（选设施）'}` : '选择一个空槽购买设施，或选择已装塔撤回。');
+    const effect = occupant?.upgraded && stats ? occupant.kind === 'arc' ? ` / 每 ${seconds(stats.cycle)} 秒一击` : ` / 对装甲 ${stats.armor} / 击` : '';
+    text(selection, socket ? `${socketText(socket)} · ${occupant && stats ? `${stats.name}${occupant.upgraded ? ' Ⅱ（已强化）' : ''} / ${stats.draw} W / 射程 ${gridRange(state.field, occupant.kind)} 格${effect}` : '空槽（选设施）'}`
+      : '选空槽装塔，或选已装塔查看强化与退款。');
     const fault = state.failure;
     text(status, fault ? `${rails[fault.lane]}失守 · ${fault.reason === 'hull' ? '超出护壳损伤额度' : fault.reason === 'signal-hit' ? '误截了未验码台呼' : '台呼未验码就到站'}。重试只重置本章。`
       : paused ? '已暂停；继续后推进来波。' : feedback[state.notice]);
@@ -254,6 +295,9 @@ export function mountGrid(parent: HTMLElement, spec: GridSpec, part: number, cho
     state = stepGrid(state, action);
     if (state.phase !== 'wave') paused = false;
     render(); clock();
+    if (action?.type === 'upgrade' && state.notice === 'upgraded') {
+      controls[action.lane]?.buttons.find(b => b.slot === action.slot)?.el.focus({ preventScroll: true });
+    }
     if (before !== 'lost' && state.phase === 'lost') retry.focus({ preventScroll: true });
     if (before === 'lost' && state.phase === 'prep') controls[0]?.buttons[0]?.el.focus({ preventScroll: true });
     if (state.phase === 'won' && !reported) { reported = true; onClear(); }

@@ -1,3 +1,5 @@
+import { startRogue } from './rogue/runner.ts';
+import { isRogue } from '../../../../packages/runtime/src/rogue/spec.ts';
 import { parseCheckpoint } from '../../../../packages/runtime/src/stage/checkpoint.ts';
 import type { StageCheckpoint } from '../../../../packages/runtime/src/stage/checkpoint.ts';
 import { startStage } from './stage-runner.ts';
@@ -11,6 +13,7 @@ import { isDefense, isMystery, isStage, validatePlaySpec } from '../../../../pac
 import { arena, arrowKeys, createEngine, gameStats, stepMs } from '../../../../packages/runtime/src/index.ts';
 import type { ActiveEntity, ArrowKey, GameState } from '../../../../packages/runtime/src/index.ts';
 import { decodePng } from './png.ts';
+import { loadCampaignArt, loadRogueArt } from './art/sheets.ts';
 import { exact, maxImageBytes, noncePattern, publicId, runnerProtocol } from './runner-protocol.ts';
 import type { Report, RunnerFailure } from './runner-protocol.ts';
 
@@ -88,6 +91,7 @@ function bind(event: MessageEvent<unknown>) {
   window.removeEventListener('message', bind);
   const nonce = data.nonce;
   let bitmap: ImageBitmap | undefined;
+  let fixedArt: {close:()=>void}|undefined;
   let stopped = false;
   let stopStage: (()=>void)|undefined;
   let frame = 0;
@@ -97,6 +101,7 @@ function bind(event: MessageEvent<unknown>) {
     cancelAnimationFrame(frame);
     stopStage?.();
     bitmap?.close();
+    fixedArt?.close();
     port.close();
   }
   function fail() {
@@ -129,11 +134,25 @@ function bind(event: MessageEvent<unknown>) {
       const ctx = canvas.getContext('2d', { alpha: false });
       if (!ctx) return fail();
 
+      if (isRogue(spec)) {
+        if(input.checkpoint!==null)return fail();
+        let seq=0;
+        const art=await loadRogueArt(spec.field==='lunar');
+        if(stopped){art.close();return;}
+        fixedArt=art;
+        stopStage=startRogue(canvas,ctx,spec,bitmap,art,(kind,stats)=>{
+          const data:Report={kind,protocol:runnerProtocol,nonce,versionId,seq:seq++,stats};port.postMessage(data);
+        },fail);
+        return;
+      }
       if (isCampaign(spec)) {
         const checkpoint=input.checkpoint===null?null:parseCampaignCheckpoint(input.checkpoint,spec);
         if(checkpoint===undefined)return fail();
         let next=0;
-        stopStage=startCampaign(canvas,spec,checkpoint,bitmap,(kind,stats,save)=>{
+        const art=await loadCampaignArt(spec.family);
+        if(stopped){art.close();return;}
+        fixedArt=art;
+        stopStage=startCampaign(canvas,spec,checkpoint,bitmap,art,(kind,stats,save)=>{
           const report:Report={kind,protocol:runnerProtocol,nonce,versionId,seq:next++,stats,...(save?{checkpoint:save}:{})};
           port.postMessage(report);
         },fail);

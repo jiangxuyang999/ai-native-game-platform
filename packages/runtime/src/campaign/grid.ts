@@ -8,13 +8,22 @@ export const gridLanes = [0, 1] as const;
 export type GridLane = typeof gridLanes[number];
 type Pair<T> = [T, T];
 export const gridTowers = {
-  arc: { name: '吸波塔', cost: 3, draw: 2, range: 3.3, cycle: 7 },
-  piercer: { name: '穿甲塔', cost: 4, draw: 2, range: 4.3, cycle: 6 },
-  reply: { name: '应答台', cost: 2, draw: 1, range: 2.8, cycle: 0 },
+  arc: { name: '吸波塔', cost: 3, draw: 2, range: 3.3, cycle: 7, surge: 3, armor: 2 },
+  piercer: { name: '穿甲塔', cost: 4, draw: 2, range: 4.3, cycle: 6, surge: 1, armor: 4 },
+  reply: { name: '应答台', cost: 2, draw: 1, range: 2.8, cycle: 0, surge: 0, armor: 0 },
 } as const;
 export type GridTowerKind = keyof typeof gridTowers;
-export type GridTower = { lane: GridLane; slot: number; kind: GridTowerKind };
+export const gridUpgradeCost = 3;
+const upgradedTowers = {
+  arc: { ...gridTowers.arc, cost: gridTowers.arc.cost + gridUpgradeCost, draw: gridTowers.arc.draw + 2, cycle: 4 },
+  piercer: { ...gridTowers.piercer, cost: gridTowers.piercer.cost + gridUpgradeCost, draw: gridTowers.piercer.draw + 1, armor: 6 },
+} as const;
+export type GridTower = { lane: GridLane; slot: number; kind: GridTowerKind; upgraded?: true };
+type TowerBuild = Pick<GridTower, 'kind' | 'upgraded'>;
+export const gridTowerStats = ({ kind, upgraded }: TowerBuild) => upgraded && kind !== 'reply' ? upgradedTowers[kind] : gridTowers[kind];
+export const gridUpgradeStats = ({ kind, upgraded }: TowerBuild) => !upgraded && kind !== 'reply' ? upgradedTowers[kind] : undefined;
 export type GridAction = { type: 'buy'; lane: GridLane; slot: number; tower: GridTowerKind }
+  | { type: 'upgrade'; lane: GridLane; slot: number }
   | { type: 'refund'; lane: GridLane; slot: number }
   | { type: 'power'; lane: GridLane }
   | { type: 'start' } | { type: 'retry' };
@@ -34,7 +43,7 @@ export type GridField = {
   credits: number; waves: GridWave[]; replyBonus: number; notes: string[]; difficulty: GridSpec['difficulty'];
 };
 export type GridReceipt = { wave: number; stopped: Pair<number>; leaked: Pair<number>; delivered: Pair<number> };
-type Notice = 'ready' | 'built' | 'refunded' | 'occupied' | 'bad-slot' | 'no-credit' | 'locked'
+type Notice = 'ready' | 'built' | 'upgraded' | 'no-upgrade' | 'refunded' | 'occupied' | 'bad-slot' | 'no-credit' | 'locked'
   | 'started' | 'shifted' | 'unavailable' | 'intercept' | 'leak' | 'answered' | 'delivered' | 'next' | 'clear' | 'lost';
 export type GridState = {
   field: GridField; phase: 'prep' | 'wave' | 'won' | 'lost'; wave: number; tick: number; waveTick: number;
@@ -107,7 +116,7 @@ export function gridOnline(state: GridState): Pair<GridTower[]> {
   for (const lane of gridLanes) {
     let available = allocations[lane];
     for (const tower of ingressOrder(state.towers.filter(t => t.lane === lane), gridReversed(wave, lane))) {
-      const draw = gridTowers[tower.kind].draw;
+      const { draw } = gridTowerStats(tower);
       if (draw <= available) { lanes[lane].push(tower); available -= draw; }
     }
   }
@@ -157,8 +166,9 @@ function laneTick(b: LaneBattle, towers: readonly GridTower[], field: GridField,
     for (const unit of units) if (unit.hp > 0 && inRange(unit, tower) &&
       (unit.kind !== 'signal' || tower.kind === 'arc' && !unit.marked) && (!target || unit.progress > target.progress)) target = unit;
     if (!target) continue;
-    ready[tower.slot] = turn + gridTowers[tower.kind].cycle;
-    target.hp -= tower.kind === 'arc' ? (target.kind === 'armor' ? 2 : 3) : (target.kind === 'armor' ? 4 : 1);
+    const { cycle, armor, surge } = gridTowerStats(tower);
+    ready[tower.slot] = turn + cycle;
+    target.hp -= target.kind === 'armor' ? armor : surge;
     effects.push({ slot: tower.slot, x: gridUnitX(target, reverse), kind: tower.kind });
     if (target.hp <= 0) {
       if (target.kind === 'signal') fault ??= 'signal-hit';
@@ -217,13 +227,19 @@ export function stepGrid(state: GridState, action?: GridAction): GridState {
     case 'power':
       return gridCanShift(state, action.lane) ? { ...state, upper: state.upper + (action.lane === 0 ? 1 : -1),
         nextSwitch: state.phase === 'wave' ? state.tick + switchDelay : 0, notice: 'shifted' } : { ...state, notice: 'unavailable' };
-    case 'buy': case 'refund': {
+    case 'buy': case 'upgrade': case 'refund': {
       if (state.phase !== 'prep') return { ...state, notice: 'locked' };
       if (!state.field.slots[action.lane]?.includes(action.slot)) return { ...state, notice: 'bad-slot' };
       const old = state.towers.find(t => t.lane === action.lane && t.slot === action.slot);
       if (action.type === 'refund') {
         return old ? { ...state, towers: state.towers.filter(t => t !== old),
-          credits: state.credits + gridTowers[old.kind].cost, notice: 'refunded' } : state;
+          credits: state.credits + gridTowerStats(old).cost, notice: 'refunded' } : state;
+      }
+      if (action.type === 'upgrade') {
+        if (!old || !gridUpgradeStats(old)) return { ...state, notice: 'no-upgrade' };
+        if (gridUpgradeCost > state.credits) return { ...state, notice: 'no-credit' };
+        return { ...state, towers: state.towers.map(t => t === old ? { ...t, upgraded: true } : t),
+          credits: state.credits - gridUpgradeCost, notice: 'upgraded' };
       }
       if (old) return { ...state, notice: 'occupied' };
       const cost = gridTowers[action.tower].cost;
@@ -241,12 +257,14 @@ type Layout = { lanes: Pair<LanePlan>; cost: number; watts: number };
 // Ignore unpowered towers while searching: a static layout never needs to buy one.
 // Keep the Pareto frontier in cost, power and shell loss. Powered layouts may still
 // be outperformed by a human switching live; an unsuccessful search is not an impossibility proof.
-function lanePlans(field: GridField, wave: GridWave, lane: GridLane, budget: number): LanePlan[] {
+function lanePlans(field: GridField, wave: GridWave, lane: GridLane, budget: number, withUpgrades: boolean): LanePlan[] {
   const frontier: LanePlan[] = [], reverse = gridReversed(wave, lane), initial = laneStart(wave, lane);
   const hasSignal = wave.signal[lane] > 0;
   const maxWatts = wave.watts - wave.reserve;
   const slots = field.slots[lane], layout: GridTower[] = [];
-  const kinds: readonly GridTowerKind[] = hasSignal ? ['reply', 'arc', 'piercer'] : ['arc', 'piercer'];
+  const builds: TowerBuild[] = hasSignal ? [{ kind: 'reply' }] : [];
+  builds.push({ kind: 'arc' }, { kind: 'piercer' });
+  if (withUpgrades) builds.push({ kind: 'arc', upgraded: true }, { kind: 'piercer', upgraded: true });
   const consider = (watts: number, cost: number, reply: boolean) => {
     if (hasSignal && !reply || frontier.some(p => p.leaks === 0 && p.watts <= watts && p.cost <= cost)) return;
     const towers = ingressOrder(layout, reverse);
@@ -261,11 +279,11 @@ function lanePlans(field: GridField, wave: GridWave, lane: GridLane, budget: num
   };
   function choose(start: number, left: number, watts: number, cost: number, reply: boolean) {
     if (!left) { consider(watts, cost, reply); return; }
-    for (let i = start; i <= slots.length - left; i++) for (const kind of kinds) {
-      const draw = watts + gridTowers[kind].draw, price = cost + gridTowers[kind].cost;
-      if (draw > maxWatts || price > budget) continue;
-      layout.push({ lane, slot: slots[i]!, kind });
-      choose(i + 1, left - 1, draw, price, reply || kind === 'reply');
+    for (let i = start; i <= slots.length - left; i++) for (const build of builds) {
+      const { draw, cost: price } = gridTowerStats(build);
+      if (watts + draw > maxWatts || cost + price > budget) continue;
+      layout.push({ lane, slot: slots[i]!, ...build });
+      choose(i + 1, left - 1, watts + draw, cost + price, reply || build.kind === 'reply');
       layout.pop();
     }
   }
@@ -273,13 +291,10 @@ function lanePlans(field: GridField, wave: GridWave, lane: GridLane, budget: num
   return frontier;
 }
 
-/** JSON witness: replay inputs with stepGrid, and call stepGrid(state) count times for each ticks entry. */
-export function proveGrid(spec: GridSpec, part: number, choices: readonly Vote[]): GridProof | undefined {
-  let state = startGrid(spec, part, choices);
-  const { field } = state;
+function gridPlan(field: GridField, withUpgrades: boolean): Layout[] | undefined {
   const options = field.waves.map((wave, index) => {
     const budget = field.credits + index * payout;
-    const north = lanePlans(field, wave, 0, budget), south = lanePlans(field, wave, 1, budget);
+    const north = lanePlans(field, wave, 0, budget, withUpgrades), south = lanePlans(field, wave, 1, budget, withUpgrades);
     const layouts: Layout[] = [];
     for (const a of north) for (const b of south) {
       const cost = a.cost + b.cost, watts = Math.max(wave.reserve, a.watts) + Math.max(wave.reserve, b.watts);
@@ -303,15 +318,27 @@ export function proveGrid(spec: GridSpec, part: number, choices: readonly Vote[]
     dead.add(key);
     return;
   }
-  const plan = route(0, ...field.losses);
+  return route(0, ...field.losses);
+}
+
+/** JSON witness: replay inputs with stepGrid, and call stepGrid(state) count times for each ticks entry. */
+export function proveGrid(spec: GridSpec, part: number, choices: readonly Vote[]): GridProof | undefined {
+  let state = startGrid(spec, part, choices);
+  // Keep existing witnesses build-only when possible; upgrades can rescue otherwise unproven layouts.
+  const plan = gridPlan(state.field, false) ?? gridPlan(state.field, true);
   if (!plan) return;
   const actions: GridReplayStep[] = [];
   const play = (action: GridAction) => { actions.push(action); state = stepGrid(state, action); };
   const same = (a: GridTower, b: GridTower) => a.lane === b.lane && a.slot === b.slot && a.kind === b.kind;
   for (const { lanes } of plan) {
     const target = [...lanes[0].towers, ...lanes[1].towers];
-    for (const tower of state.towers) if (!target.some(t => same(t, tower))) play({ type: 'refund', lane: tower.lane, slot: tower.slot });
-    for (const { lane, slot, kind } of target) if (!state.towers.some(t => same(t, { lane, slot, kind }))) play({ type: 'buy', lane, slot, tower: kind });
+    for (const tower of state.towers) if (!target.some(t => same(t, tower) && (!tower.upgraded || t.upgraded)))
+      play({ type: 'refund', lane: tower.lane, slot: tower.slot });
+    for (const tower of target) {
+      const { lane, slot, kind } = tower, current = state.towers.find(t => same(t, tower));
+      if (!current) play({ type: 'buy', lane, slot, tower: kind });
+      if (tower.upgraded && !current?.upgraded) play({ type: 'upgrade', lane, slot });
+    }
     const wave = gridWave(state);
     const upper = Math.max(wave.reserve, lanes[0].watts, Math.min(state.upper, wave.watts - Math.max(wave.reserve, lanes[1].watts)));
     for (let n = 0; n < wave.watts && state.upper !== upper; n++) play({ type: 'power', lane: state.upper < upper ? 0 : 1 });

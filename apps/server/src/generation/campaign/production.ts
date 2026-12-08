@@ -28,6 +28,12 @@ const beats:Record<Family,readonly string[]> = {
   defense:['双线与功率','听辨呼叫','干扰与取舍','反向来波','放行与反证','末站交班'],
   mystery:['校时','叠图','比对称重','追查引文源','印模排除','复原转运时间窗'],
 };
+// Names describe the trusted runner atlas and procedural layer, not new model output.
+const artKits:Record<Family,readonly string[]> = {
+  adventure:['港区图集：玩家艇、救援船、潮影、潮核','程序地形：水域、礁石与航标'],
+  defense:['电轨图集：三种塔、来敌与友方信号','程序轨道：来波方向、射程与功率状态'],
+  mystery:['卷宗图集：印记、物证、照片和时钟道具','可操作刻度与证据使用真实控件'],
+};
 const zh:Record<string,number>={一:1,二:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10};
 const value=(s:string)=>zh[s]??Number(s);
 const limited=(raw:string,n:number)=>[...raw.replace(/[\p{Cc}\p{Cf}\p{Cs}]/gu,'').trim()].slice(0,n).join('').trim();
@@ -53,7 +59,7 @@ function clockFor(text:string):Clock {
 export function planCampaign(prompt:string,prefs:GamePreferences,imageRef:boolean):CampaignPlan {
   const decision=proposeGenre(prompt,prefs), {title,text}=splitIdea(prompt);
   if(decision.error==='conflict') throw new GenerationError('PREFERENCE_CONFLICT');
-  if(decision.error||decision.length!=='campaign'||decision.genre==='puzzle'||decision.genre==='arcade') throw new GenerationError('UNSUPPORTED_STAGE');
+  if(decision.error||decision.length!=='campaign'||decision.genre==='puzzle'||decision.genre==='arcade'||decision.genre==='rogue') throw new GenerationError('UNSUPPORTED_STAGE');
   const family=decision.genre;
   // A title is a label, never a key that dispatches to a different game.
   const scene=limited(text.match(/(?:故事发生|背景设|地点设)?在([^，、,。；;：:\n]{2,24})(?=[，、,。；;：:\n]|制作|调查|布塔|探险)/u)?.[1]??text.split(/[，、,。；;：:\n]/u)[0]!,28);
@@ -78,6 +84,7 @@ export function planCampaign(prompt:string,prefs:GamePreferences,imageRef:boolea
 export function campaignPlanSummary(plan:CampaignPlan) {
   return { family:plan.family, length:'campaign', source:plan.source, chapters:plan.beats.length, beats:plan.beats,
     difficulty:plan.difficulty, style:plan.style, hasPlayerImage:plan.imageRef, provider:'bounded-demo',
+    endCondition:familyInstructions[plan.family], artKit:artKits[plan.family], artMode:'trusted-library',
     ...(plan.family==='mystery'?{clockDelta:plan.clock[1]-plan.clock[0],stamp:plan.clock[2],departure:plan.clock[3]}:
       plan.family==='defense'?{protectedLane:plan.feature===0?'upper':'lower'}:{tide:plan.tide,rescueFirst:plan.feature===1}) };
 }

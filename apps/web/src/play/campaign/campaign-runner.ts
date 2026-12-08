@@ -4,15 +4,16 @@ import type { CampaignSpec } from '../../../../../packages/runtime/src/campaign/
 import { mountArchive } from './archive-view.ts';
 import { mountGrid } from './grid-view.ts';
 import { mountSail } from './sail-view.ts';
+import type { Sheet } from '../art/sheets.ts';
 
-export function startCampaign(canvas:HTMLCanvasElement,spec:CampaignSpec,initial:CampaignCheckpoint|null,bitmap:ImageBitmap|undefined,
+export function startCampaign(canvas:HTMLCanvasElement,spec:CampaignSpec,initial:CampaignCheckpoint|null,bitmap:ImageBitmap|undefined,art:Sheet,
     report:(kind:'READY'|'STATE'|'END',stats:CampaignStats,checkpoint?:CampaignCheckpoint)=>void,fail:()=>void) {
   const doc=canvas.ownerDocument;
   doc.body.classList.add('campaign-frame');canvas.hidden=true;
   const make=<K extends keyof HTMLElementTagNameMap>(tag:K,cls:string,text?:string,id?:string)=>{
     const el=doc.createElement(tag);el.className=cls;if(text!==undefined)el.textContent=text;if(id)el.dataset.testid=id;return el;
   };
-  const root=make('section','campaign-scene',undefined,'campaign-runner');root.dataset.family=spec.family;root.dataset.palette=spec.palette;doc.body.append(root);
+  const root=make('section','campaign-scene',undefined,'campaign-runner');root.dataset.family=spec.family;root.dataset.palette=spec.palette;root.dataset.art=spec.family==='adventure'?'harbor-v1':spec.family==='defense'?'rail-v1':'archive-v1';doc.body.append(root);
   let position=initial??launchJourney(), unmount:(()=>void)|undefined,token=0,closed=false;
   const dispatch=(p:CampaignCheckpoint)=>{
     if(p===position||closed)return;
@@ -38,8 +39,8 @@ export function startCampaign(canvas:HTMLCanvasElement,spec:CampaignSpec,initial
     if(phase==='chapter'){
       head.append(make('p','campaign-scene__story',room.opening));
       const clear=()=>{if(active===token)dispatch(clearJourney(spec,position));};
-      unmount=spec.family==='adventure'?mountSail(body,spec,part,choices,clear,bitmap):
-        spec.family==='defense'?mountGrid(body,spec,part,choices,clear):mountArchive(body,spec,part,choices,clear);
+      unmount=spec.family==='adventure'?mountSail(body,spec,part,choices,clear,bitmap,art):
+        spec.family==='defense'?mountGrid(body,spec,part,choices,clear,art):mountArchive(body,spec,part,choices,clear,art);
       return;
     }
     const pane=make('div','campaign-scene__resolution');body.append(pane);

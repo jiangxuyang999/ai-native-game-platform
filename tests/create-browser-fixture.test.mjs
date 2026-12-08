@@ -237,7 +237,7 @@ test('Create guards writes, ignores a replaced upload, and restores observable j
     assert.equal(await get('create-retry').count(), 0, 'conflicting submission is not offered a same-key replay');
     assert.equal(await get('create-prompt').inputValue(), '再次创作');
     assert.equal(state.jobs.length, 4, 'conflict must not silently create or replay a job');
-    assert.deepEqual(JSON.parse(state.jobs[3].body), { prompt: '再次创作', assets: [] });
+    assert.deepEqual(JSON.parse(state.jobs[3].body), { prompt: '再次创作', assets: [], preferences: { length: 'campaign' } });
     assert.deepEqual(state.errors, []);
   } finally { await browser.close(); }
 });

@@ -1,0 +1,27 @@
+.rogue-ui{height:100%;display:flex;flex-direction:column;background:#101820;color:#e6eee9;padding:13px;box-sizing:border-box;font:500 13px/1.4 system-ui,"Microsoft YaHei",sans-serif;color-scheme:dark}
+.rogue-ui > :not(.rogue-ui__arena){flex:none}.rogue-ui [hidden]{display:none!important}
+.rogue-ui__header,.rogue-ui__hud,.rogue-ui__footer,.rogue-ui__actions,.rogue-ui__shop-actions,.rogue-ui__boss{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:7px 10px}
+.rogue-ui__identity{min-width:0;max-width:100%}.rogue-ui__identity h1{font-size:clamp(16px,4vw,25px);margin:3px 0 6px;overflow-wrap:anywhere;line-height:1.13}
+.rogue-ui__tag{color:#f3c994;letter-spacing:.09em;font-weight:750;font-size:10px}
+.rogue-ui__hud{border-top:1px solid #314148;padding:7px 0 4px;font-size:12px;font-variant-numeric:tabular-nums}
+.rogue-ui__hull{color:#ade2cc}.rogue-ui__cash{color:#f2c98e}.rogue-ui__time{color:#a7c2df}
+.rogue-ui progress{width:100%;height:6px;display:block;margin:1px 0 6px;accent-color:#8be0bc;background:#222c35;border:none;border-radius:4px;overflow:hidden}
+.rogue-ui progress::-webkit-progress-bar{background:#222c35}.rogue-ui progress::-webkit-progress-value{background:#8be0bc}
+.rogue-ui__boss{justify-content:flex-start;color:#fb9aa0;font-size:11px}.rogue-ui__boss progress{width:55%;margin:0;accent-color:#f38297}.rogue-ui__boss progress::-webkit-progress-value{background:#f38297}
+.rogue-ui__arena{position:relative;margin-top:5px;flex:1 1 0;min-width:0;min-height:0;display:grid;place-items:center;container-type:size;background:#0b151c;border-radius:6px}.rogue-ui__arena canvas{display:block;width:min(100%,calc(100cqh * 12 / 7));height:auto;aspect-ratio:12 / 7;touch-action:none;border-radius:5px;background:#0c151c}
+.rogue-ui__arena canvas:focus-visible{outline:2px solid #b5f3db;outline-offset:-3px}
+.rogue-ui__footer{padding:6px 0 0}.rogue-ui__kit{color:#b9dfd4;flex:1 1 10rem;margin:0;font-size:11px;overflow-wrap:anywhere}
+.rogue-ui__notice{font-size:11px;color:#9eb6bc;margin:.38rem 0;min-height:1.4em}
+.rogue-ui button{min-height:31px;border:1px solid #597079;border-radius:5px;padding:4px 9px;background:#202e39;color:#e7f3f0;font:inherit;cursor:pointer}
+.rogue-ui button:hover:not(:disabled){background:#304748}.rogue-ui button:focus-visible{outline:2px solid #b5f3db;outline-offset:2px}.rogue-ui button:disabled{opacity:.54;cursor:default}
+.rogue-ui button.rogue-ui__primary{background:#adeac9;border-color:#c0fad4;color:#172e28;font-weight:800}.rogue-ui button.rogue-ui__primary:hover{background:#c6f5de}
+.rogue-ui__overlay{position:absolute;inset:0;box-sizing:border-box;border:1px solid #687479;border-radius:6px;background:linear-gradient(132deg,#151e2cf8,#141f24eb 60%,#213735f0);overflow:auto;
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:safe center;padding:clamp(10px,4vw,30px);gap:7px}
+.rogue-ui__overlay h2{font-size:clamp(20px,5.9vw,41px);line-height:1.07;margin:2px 0 4px;color:#eff8eb}.rogue-ui__overlay p{margin:1px 0 3px;max-width:50ch}
+.rogue-ui__overlay .rogue-ui__story{color:#ccdeda}.rogue-ui__overlay .rogue-ui__meta{color:#f1c998;font-size:12px}.rogue-ui__overlay .rogue-ui__micro{font-size:11px;color:#aac6c0}
+.rogue-ui__overlay--shop{padding:clamp(8px,2.9vw,20px);gap:5px;justify-content:flex-start}.rogue-ui__overlay--shop h2{font-size:clamp(17px,4vw,24px)}
+.rogue-ui__stock{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.rogue-ui button.rogue-ui__offer{text-align:start;padding:6px 8px;background:#293b47;min-height:44px;font-weight:720;overflow-wrap:anywhere}
+.rogue-ui__offer small{display:block;color:#bbd8d1;font-weight:450;font-size:10px;margin-top:2px}.rogue-ui__shop-actions{justify-content:flex-start;margin-top:2px;flex:none}
+@media(max-width:480px){.rogue-ui{padding:8px}.rogue-ui__overlay{gap:5px}.rogue-ui button{min-height:40px}.rogue-ui__actions button{min-height:32px;font-size:11px}}
+
+.rogue-ui__fork-label{color:#f5c888;font-size:11px;letter-spacing:.04em}.rogue-ui__fork button.rogue-ui__offer{background:#453328;border-color:#af8459;color:#ffdc9c}.rogue-ui__fork button.rogue-ui__offer:hover:not(:disabled){background:#6c4c35}.rogue-ui__fork button small{color:#ead8ba}.rogue-ui__module-hud{flex:none;margin:0;font-size:11px;color:#c9c8af;font-variant-numeric:tabular-nums}.rogue-ui__module-hud--surging{color:#ffce83;font-weight:800}

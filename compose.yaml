@@ -105,7 +105,7 @@ services:
 
   seed:
     <<: *server
-    command: ["node", "apps/server/src/seed-create.ts"]
+    command: ["node", "apps/server/src/seed-create.ts", "--default-catalog"]
     environment:
       <<: *app-env
       SEED_API_ORIGIN: http://api:3000

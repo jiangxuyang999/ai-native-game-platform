@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { fullShowcase } from '../apps/server/src/showcase-inputs.ts';
 
 // Isolated real Compose, real PostgreSQL/S3, and actual headless browser. Run on
 // a trusted local Docker engine, with Playwright deps and loopback ports free.
@@ -116,16 +117,17 @@ try {
   await compose('up', 'up', '--build', '-d');
   console.log('Compose up succeeded. Checking five services and both one-time jobs.');
   const stack = await waitReady();
-  phase = 'prove the clean three-sample catalog and repeat init/seed';
+  phase = 'prove the clean default catalog and repeat init/seed';
   const initialLogs = lines(await compose('seed-logs', 'logs', '--no-color', '--no-log-prefix', 'init', 'seed'));
   const before = await snapshot();
   assert.ok(before.migrations.includes('004_create_jobs.sql'));
   assert.ok(initialLogs.some(row => row.event === 'migrations_ready' && row.applied === before.migrations.length));
   assert.equal(initialLogs.filter(row => row.event === 'curated_ready' && row.seeded === true).length, 2);
-  assert.deepEqual([before.itemCount, before.versionCount, before.jobCount, before.assetCount], [3, 3, 1, 0]);
-  assert.deepEqual(before.items.map(row => row.sourceKind).sort(), ['create', 'curated', 'curated']);
+  const seedCount=3+fullShowcase.length, createCount=1+fullShowcase.length;
+  assert.deepEqual([before.itemCount, before.versionCount, before.jobCount, before.assetCount], [seedCount, seedCount, createCount, 0]);
+  assert.deepEqual(before.items.map(row => row.sourceKind).sort(), [...Array(createCount).fill('create'), 'curated', 'curated']);
   assert.ok(before.items.some(row => row.gameId === 'curated-starlight' && row.versionId === 'curated-starlight-v1'));
-  const seed = before.items.find(row => row.sourceKind === 'create');
+  const seed = before.items.find(row => row.sourceKind === 'create' && row.title === '星环快递');
   assert.ok(seed?.jobId && seed.eventCount >= 5);
   assert.deepEqual([seed.title, seed.mode, seed.jobMode, seed.jobStatus, seed.attempts, seed.callBudget], ['星环快递', 'demo', 'demo', 'succeeded', 1, 3]);
   assert.ok(initialLogs.some(row => row.event === 'create_seed_ready' && row.jobId === seed.jobId && row.versionId === seed.versionId));
@@ -134,7 +136,11 @@ try {
   const seed2 = lines(await compose('seed-replay', 'run', '--rm', '-T', '--no-deps', 'seed'));
   assert.ok(init2.some(row => row.event === 'migrations_ready' && row.applied === 0));
   assert.equal(init2.filter(row => row.event === 'curated_ready' && row.seeded === false).length, 2);
-  assert.ok(seed2.some(row => row.event === 'create_seed_ready' && row.jobId === seed.jobId && row.versionId === seed.versionId));
+  for(const row of before.items.filter(row=>row.sourceKind==='create')){
+    assert.ok(initialLogs.some(log=>log.event==='create_seed_ready'&&log.jobId===row.jobId&&log.versionId===row.versionId));
+    assert.ok(seed2.some(log=>log.event==='create_seed_ready'&&log.jobId===row.jobId&&log.versionId===row.versionId));
+    assert.equal(row.jobStatus,'succeeded');
+  }
   assert.deepEqual(await snapshot(), before);
   console.log(`Cold seed checks passed (${before.items.length} public games); repeated init and seed unchanged.`);
 
@@ -147,9 +153,10 @@ try {
   phase = 'correlate browser responses and database object index';
   assert.equal(browser.mode, 'demo');
   assert.equal(browser.runs.length, 2);
-  assert.equal(browser.seedPlay.length, 3);
+  assert.equal(browser.seedPlay.length, seedCount);
+  assert.equal(browser.catalogFilter?.titleAndTag,true);
   const after = await snapshot();
-  assert.deepEqual([after.itemCount, after.versionCount, after.jobCount, after.assetCount], [5, 5, 3, 1]);
+  assert.deepEqual([after.itemCount, after.versionCount, after.jobCount, after.assetCount], [seedCount+2, seedCount+2, createCount+2, 1]);
   const asset = JSON.parse(await sql(`SELECT json_build_object('assetId', a.id, 'path', '/starport-private/' || a.object_key,
     'bytes', a.bytes, 'hash', a.sha256, 'mime', a.mime, 'width', a.width, 'height', a.height)
     FROM assets a JOIN jobs j ON j.owner_id=a.owner_id AND a.id=ANY(j.input_asset_ids);`));
@@ -180,7 +187,7 @@ try {
       assert.deepEqual(matchedObjects(row.objects), matchedObjects(play.publishedObjectPaths));
     }
   }
-  console.log('Real browser checks passed for 3 samples and 2 new Create-to-Play runs.');
+  console.log(`Real browser checks passed for ${seedCount} samples and 2 new Create-to-Play runs.`);
   // Preserve the successful normal browser/database evidence even if an
   // intentionally injected fault check or screenshots fail later.
   if (release) await writeFile(join(isolated, 'core-redacted.json'), `${JSON.stringify({ started, project, stack, seedUnchanged: true,
@@ -193,7 +200,7 @@ try {
       mark: step => { phase = `release: ${step}`; } });
     phase = 'correlate failure checks with unchanged samples and restored stack';
     final = await snapshot();
-    assert.deepEqual([final.itemCount, final.versionCount, final.jobCount, final.assetCount], [6, 6, 4, 1]);
+    assert.deepEqual([final.itemCount, final.versionCount, final.jobCount, final.assetCount], [seedCount+3, seedCount+3, createCount+3, 1]);
     const faultVersion = final.items.find(item => item.gameId === faults.gameId);
     assert.deepEqual([faultVersion?.jobId, faultVersion?.versionId, new Date(faultVersion?.publishedAt).toISOString()],
       [faults.jobId, faults.versionId, faults.publishedAt]);

@@ -50,7 +50,10 @@ try {
     await page.goto(`${web}/create`);await page.getByTestId('create-workspace').waitFor();
     if(await page.getByTestId('create-new').isVisible())await page.getByTestId('create-new').click();
     await page.getByTestId('create-prompt').fill(text);
+    await page.getByTestId('create-options').click();
+    await page.getByTestId('create-length').selectOption('chapter');
     assert.equal(await page.getByTestId('create-recommendation').getAttribute('data-genre'),genre);
+    assert.equal(await page.getByTestId('create-recommendation').getAttribute('data-length'),'chapter');
     await page.getByTestId('create-submit').click();
     const done=page.locator('[data-testid="create-job"][data-status="succeeded"]');await done.waitFor({timeout:40_000});
     const gameId=await done.getAttribute('data-game-id'),versionId=await done.getAttribute('data-version-id');

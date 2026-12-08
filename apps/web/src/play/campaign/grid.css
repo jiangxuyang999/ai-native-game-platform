@@ -27,6 +27,8 @@
 .campaign-grid canvas.campaign-grid__map { display: block; width: 100%; height: auto; aspect-ratio: 900 / 248; border: 1px solid var(--grid-line); border-radius: 6px; touch-action: pan-y; }
 .campaign-grid__legend, .campaign-grid__selection, .campaign-grid__report { color: var(--grid-muted); font-size: 12px; }
 .campaign-grid__legend[data-signal='true'] { color: #e6c9fc; }
+.campaign-grid__upgrade-preview { padding-inline-start: 6px; border-inline-start: 2px solid #7b8879; color: #d8e6df; font-size: 12px; }
+.campaign-grid__upgrade-preview[data-warning='true'] { border-inline-start-color: #d89f64; color: #ffce9e; }
 .campaign-grid__lanes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .campaign-grid__lane { min-width: 0; padding: 6px; display: grid; gap: 4px; border: 1px solid var(--grid-line); background: #1a2a36; border-radius: 6px; }
 .campaign-grid__lane--0 { border-inline-start: 3px solid #8be4d9; }
@@ -58,6 +60,7 @@
 .campaign-grid__action-area { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px; }
 .campaign-grid__build { flex: 1 1 auto; }
 .campaign-grid__build button { flex: 1 1 auto; }
+.campaign-grid button.campaign-grid__upgrade:not(:disabled) { color: #ffe0ad; border-color: #c69b66; }
 .campaign-grid__dispatch { flex: 1 0 auto; }
 .campaign-grid__dispatch button { flex: 1 1 auto; }
 .campaign-grid button.campaign-grid__primary { color: #092923; background: #a1e2cd; border-color: #bddccd; font-weight: 760; }

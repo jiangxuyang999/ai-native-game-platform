@@ -1,3 +1,5 @@
+import { freshRogue, rogueStats } from '../../../../packages/runtime/src/rogue/engine.ts';
+import { isRogue } from '../../../../packages/runtime/src/rogue/spec.ts';
 import { runnerScript, runnerScriptHash, runnerStyle, runnerStyleHash } from 'virtual:starport-runner';
 import { arena, gameStats, initialGameState } from '../../../../packages/runtime/src/index.ts';
 import { stageStep } from '../../../../packages/runtime/src/stage/adventure.ts';
@@ -143,7 +145,7 @@ export function mountRunner(container: HTMLElement, artifact: PlayArtifact, call
           checkpoint.resolved!==(stats.mystery.phase==='resolved')))return fail();
     }
     if (phase === 'init') {
-      const initial=isCampaign(spec)?campaignStats(spec,journey):isStage(spec) ? expectedStageStart(spec,beginning?.kind==='campaign'?null:beginning) : gameStats(initialGameState(spec));
+      const initial=isRogue(spec)?rogueStats(freshRogue(spec)):isCampaign(spec)?campaignStats(spec,journey):isStage(spec) ? expectedStageStart(spec,beginning?.kind==='campaign'?null:beginning) : gameStats(initialGameState(spec));
       if(data.kind!=='READY'||!sameStats(stats,initial))return fail();
       phase = isCampaign(spec)&&journey.phase==='ending'?'ended':'ready';
       clearTimeout(timer);

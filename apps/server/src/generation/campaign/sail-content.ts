@@ -16,7 +16,7 @@ const dock=(title:string)=>task('dock','X',title,'船头进灯圈；如有拖船
 const tow=(at:string,title:string)=>task('tow',at,title,'贴近目标接缆；靠泊前不要把船尾留在闸外。');
 const tune=(at:string,title:string,value:number)=>task('tune',at,title,`对准标柱刻痕，把潮尺调为 ${value} 格，再确认。`,value);
 const gate=(at:string,title:string,gateNo:number)=>task('work',at,title,'在船闩旁送电，开启隔断另一侧的水道。',gateNo);
-const clear=(title:string)=>task('clear','@',title,'借岸壁绕向敌群，调整距离并用波束驱离。');
+const clear=(title:string,hint='借岸壁绕向敌群，调整距离并用波束驱离。')=>task('clear','@',title,hint);
 const story=(name:string,location:string,speaker:string,opening:string,closing:string):Story=>({name,location,speaker,opening,closing});
 
 export function buildSailCampaign(base:Base,flavor:{feature:0|1;setting:string;canonical:boolean;tide:number}):SailSpec {
@@ -40,9 +40,9 @@ export function buildSailCampaign(base:Base,flavor:{feature:0|1;setting:string;c
     {...story('图上没有的窗','逆潮洄道 · 第五夜','浮屋守窗人','地图号码不动，窗口每天漂两次。守窗人留下一张新水痕：不要追岸钉，顺着回声接近，然后从逆潮外侧离开。','你回收了三段不同方向的窗口号。下游的潮核把回电误当成超载，每次有人发声，灯就灭。'),
       fog:true,pressure:2,map:chart({islets:[[6,2,10,5],[12,8,17,10],[19,3,22,7],[2,10,6,12]],points:[[2,5,'@'],[5,6,'a'],[7,6,'>'],[9,6,'>'],[11,7,'b'],[12,7,'<'],[14,7,'v'],[16,7,'<'],[17,6,'c'],[16,5,'m'],[17,4,'p'],[12,3,'+'],[21,11,'X']]}),
       tasks:[scan('a','在岸钉边复听第一信号'),scan('b','横过回流采集第二信号'),scan('c','追上移动窗口的第三信号'),clear('驱离截断电报的潮影'),dock('用三记灯号换临时放行')]},
-    {...story('潮核拆桥','双灯旧站 · 第六夜','前引航员岑姐','岑姐从未失踪。旧站把她的浮屋信号认成过载，追逐她的船。先拆掉两个接错的灯标，再找潮核回流盾打开的那一拍。','低处的暗灯全部回了信。这些窗不需要你判断谁更该存在；只需要明早有人肯继续守灯。'),
+    {...story('潮核拆桥','双灯旧站 · 第六夜','前引航员岑姐','岑姐从未失踪。旧站把她的浮屋信号认成过载，追逐她的船。先拆掉两个接错的灯标。潮核会锁住你那一格和上下左右；两拍内驶出斜线水格，再趁回流盾没合拢打回去。','低处的暗灯全部回了信。这些窗不需要你判断谁更该存在；只需要明早有人肯继续守灯。'),
       fog:true,pressure:3,map:chart({wall:[10,8,0],islets:[[4,2,6,5],[12,2,14,4],[17,9,20,12],[2,10,6,12]],points:[[2,8,'@'],[4,8,'a'],[7,7,'b'],[9,8,'c'],[12,8,'+'],[13,7,'m'],[15,6,'p'],[19,6,'Z'],[21,4,'X']]}),
-      tasks:[tune('a','对齐站内参照尺',tide===2?3:2),scan('b','找到跨接的灯标'),gate('c','卸载旧站灯闩',0),clear('在回流盾间隙击退潮核'),dock('回港交接两份灯号')],
+      tasks:[tune('a','对齐站内参照尺',tide===2?3:2),scan('b','找到跨接的灯标'),gate('c','卸载旧站灯闩',0),clear('避开涌浪，趁潮核裸露时反击','等涌浪锁定后驶出标记水格；让涌浪落空，接着两拍可用波束击伤潮核。'),dock('回港交接两份灯号')],
       fork:{question:'明早怎么排双灯的第一班？',options:[{name:'给浮屋留灯位',detail:'终航从东水道为浮屋接缆，守灯簿留两处落款。'},{name:'先恢复全港公渡',detail:'终航改接西侧公渡；把航路编号公开，让另一班可依表补灯。'}]}},
     {...story('换班前的一页','侧湾接驳 · 第七夜','接班学徒冬航','真相交代完不等于今晚能走。冬航拿着一张事故前的交接单，问短缆过闸之后要在哪一处重新报码。带他跑一遍。','冬航在交接单写了新的停船点，没临摹你的整张图。下次没有你，他也能找到进灯圈的那条线。'),
       fog:false,pressure:2,map:chart({wall:[14,7,1],islets:[[3,3,6,6],[8,9,11,12],[17,3,20,5],[15,9,20,10]],points:[[2,8,'@'],[5,8,'a'],[8,7,'h'],[10,7,'b'],[13,7,'c'],[15,7,'='],[16,7,'~'],[17,7,'>'],[18,7,'d'],[19,8,'p'],[21,7,'X']]}),

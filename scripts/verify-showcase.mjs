@@ -65,11 +65,14 @@ try {
     await w.goto(`${web}/create`);
     if(await w.getByTestId('create-new').isVisible())await w.getByTestId('create-new').click();
     await w.getByTestId('create-prompt').fill(sample.input.prompt);
+    await w.getByTestId('create-options').click();
+    await w.getByTestId('create-length').selectOption('chapter');
     assert.equal(await w.getByTestId('create-recommendation').getAttribute('data-genre'),sample.genre);
+    assert.equal(await w.getByTestId('create-recommendation').getAttribute('data-length'),'chapter');
     const sent=w.waitForResponse(r=>new URL(r.url()).pathname==='/api/jobs'&&r.request().method()==='POST');
     await w.getByTestId('create-submit').click();
     const response=await sent;assert.equal(response.status(),202);
-    assert.deepEqual(response.request().postDataJSON(),sample.input);
+    assert.deepEqual(response.request().postDataJSON(),{...sample.input,preferences:{length:'chapter'}});
     const {jobId}=await response.json();assert.notEqual(jobId,seed.jobId);
     await w.locator('[data-testid="create-job"][data-status="succeeded"]').waitFor({timeout:30_000});
     const job=await checkResponse(await author.request.get(`${web}/api/jobs/${jobId}`)).json();

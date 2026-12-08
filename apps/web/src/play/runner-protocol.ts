@@ -1,3 +1,6 @@
+import { isRogue, rogueArena } from '../../../../packages/runtime/src/rogue/spec.ts';
+import type { RogueSpec } from '../../../../packages/runtime/src/rogue/spec.ts';
+import type { RogueStats } from '../../../../packages/runtime/src/rogue/engine.ts';
 import { arena, runtimeLimits } from '../../../../packages/runtime/src/index.ts';
 import { adventureLife, stageEvents } from '../../../../packages/runtime/src/stage/adventure.ts';
 import type { PlayCheckpoint } from './play-checkpoint.ts';
@@ -33,7 +36,7 @@ function inRange(value: unknown, min: number, max: number): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
 }
 
-export type PlayStats = GameStats | StageStats | DefenseStats | MysteryStats | CampaignStats;
+export type PlayStats = GameStats | StageStats | DefenseStats | MysteryStats | CampaignStats | RogueStats;
 function mysteryReport(value:unknown,spec:MysterySpec):value is MysteryStats {
   if(!exact(value,['x','y','hp','score','elapsedMs','result','reason','chapter','event','mystery']) || value.hp!==1 ||
       !inRange(value.chapter,1,spec.rooms.length)||!Number.isSafeInteger(value.chapter)||
@@ -77,7 +80,22 @@ function defenseReport(value: unknown,spec:DefenseSpec):value is DefenseStats {
     value.event==='complete'&&value.chapter===spec.rooms.length&&d.phase==='cleared' : value.result==='lost'&&
     (value.reason==='hpZero'?min===0&&value.event==='breach':value.reason==='timeout'&&value.event==='timeout');
 }
+function rogueReport(value:unknown,spec:RogueSpec):value is RogueStats {
+  const integer=(v:unknown,min:number,max:number):v is number=>inRange(v,min,max)&&Number.isSafeInteger(v);
+  const inset=rogueArena.inset+rogueArena.radius;
+  if(!exact(value,['x','y','hp','score','elapsedMs','result','reason','rogue'])||
+    !integer(value.x,inset,rogueArena.w-inset)||!integer(value.y,inset,rogueArena.h-inset)||!integer(value.hp,0,54)||
+    !integer(value.score,0,12000)||!integer(value.elapsedMs,0,spec.waves.reduce((t,w)=>t+w.seconds*1000,0)))return false;
+  const r=value.rogue;
+  if(!exact(r,['phase','wave','cash','picked','bossDead'])||!integer(r.wave,1,spec.waves.length)||!integer(r.cash,0,50000)||
+    !integer(r.picked,0,50000)||typeof r.bossDead!=='boolean'||(r.bossDead&&r.wave!==spec.waves.length))return false;
+  if(value.result==='playing')return value.hp>0&&value.reason===null&&!r.bossDead&&
+    (r.phase==='brief'&&r.wave===1&&value.elapsedMs===0||r.phase==='fight'||r.phase==='shop'&&r.wave<spec.waves.length);
+  if(value.result==='won')return value.hp>0&&value.reason==='objective'&&r.phase==='won'&&r.bossDead;
+  return value.result==='lost'&&r.phase==='lost'&&(value.reason==='hpZero'&&value.hp===0||value.reason==='timeout'&&r.wave===spec.waves.length&&!r.bossDead);
+}
 export function validStats(value: unknown, spec: PlaySpec): value is PlayStats {
+  if(isRogue(spec))return rogueReport(value,spec);
   if(isCampaign(spec))return campaignReport(value,spec);
   if (isStage(spec)) {
     if (isDefense(spec)) return defenseReport(value,spec);

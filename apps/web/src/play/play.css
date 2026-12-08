@@ -53,3 +53,7 @@
 
 .m1-play__viewport--campaign { aspect-ratio:auto; height:clamp(37rem,75vw,43rem); }
 .m1-play__viewport--campaign-mystery { height:clamp(38rem,80vw,47rem); }
+
+.m1-play__deck--rogue { grid-template-columns:minmax(0,1fr) minmax(10rem,15rem); }
+.m1-play__viewport--rogue { aspect-ratio:auto; height:clamp(30rem,65vw,39rem); }
+@media(max-width:54rem){.m1-play__deck--rogue {grid-template-columns:minmax(0,1fr);} .m1-play__viewport--rogue {height:clamp(30rem,82vw,38rem);}}

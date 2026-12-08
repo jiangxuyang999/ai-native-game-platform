@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { mkdir, writeFile, realpath } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,9 +7,13 @@ import { chromium } from 'playwright-core';
 import { campaignRuntime, artifactBudget } from '@starport/contracts';
 import { archiveActionTestId, archiveClockSeal, archiveTime, proveArchive } from '../packages/runtime/src/campaign/archive.ts';
 import { gridTickMs, proveGrid } from '../packages/runtime/src/campaign/grid.ts';
-import { proveVoyage } from '../packages/runtime/src/campaign/sail.ts';
-import { validateCampaignSpec } from '../packages/runtime/src/campaign/spec.ts';
+import { proveVoyage, sailRoute, startSail } from '../packages/runtime/src/campaign/sail.ts';
+import { chapterCount, chartPositions, validateCampaignSpec } from '../packages/runtime/src/campaign/spec.ts';
 import { campaignShowcase } from '../apps/server/src/showcase-inputs.ts';
+
+const args=process.argv.slice(2);
+assert.ok(args.length===0||args.length===1&&args[0]==='--showcase');
+const showcase=args.includes('--showcase');
 
 const root=await realpath(fileURLToPath(new URL('..',import.meta.url)));
 function loop(value){const u=new URL(value);assert.equal(u.protocol,'http:');assert.equal(u.origin,value);assert.equal(u.hostname,'127.0.0.1');return u.origin;}
@@ -32,8 +36,8 @@ async function click(page,id,real=false){
   await el.evaluate(button=>{if(!(button instanceof HTMLButtonElement)||button.disabled||button.hidden)throw new Error('control not available');button.click();},undefined,{timeout:8_000});
 }
 const checkFrame=(page,part,kind)=>runFrame(page).locator(`[data-testid="campaign-runner"][data-part="${part+1}"][data-phase="${kind}"]`).waitFor({timeout:12000});
-async function context(owner){
-  const ctx=await browser.newContext({viewport:{width:1420,height:1040},serviceWorkers:'block'});
+async function context(owner,storageState){
+  const ctx=await browser.newContext({viewport:{width:1420,height:1040},serviceWorkers:'block',storageState});
   await ctx.route('**/*',r=>[web,objects].includes(new URL(r.request().url()).origin)?r.continue():r.abort());
   if(owner){
     const r=await ctx.request.post(`${web}/api/auth/register`,{headers:{Origin:web},data:{email:`campaign-${randomBytes(8).toString('hex')}@example.test`,password:randomBytes(24).toString('base64url')}});
@@ -60,19 +64,20 @@ async function pack(ctx,job,preview){
   assert.equal(manifest.files.find(f=>f.id==='spec').sha256,descriptor.downloads.spec.sha256);
   return {spec:validateCampaignSpec(JSON.parse(contents)),digest:descriptor.downloads.spec.sha256};
 }
-async function archive(page,spec,part,choices,probe){
+async function archive(page,spec,part,choices,probe,preview=false){
+  const capture=preview?'campaign-archive-preview':'campaign-archive';
   const replay=proveArchive(spec,part,choices);assert.ok(replay?.length);
   for(const a of replay){
-    if(probe==='fast'&&a.type==='verify')await get(page,'archive').screenshot({path:join(out,'campaign-archive-instrument.png')});
+    if(probe==='fast'&&a.type==='verify')await get(page,'archive').screenshot({path:join(out,`${capture}-instrument.png`)});
     if(probe&&a.type==='submit'){
       if(probe==='slow'){
         await click(page,archiveActionTestId({type:'submit',claim:0}),true);
         assert.equal(await get(page,'archive-feedback').getAttribute('data-kind'),'contradiction');
-        assert.match(await get(page,'archive-feedback').textContent(),/02:19.*02:16/u);
-        await get(page,'archive').screenshot({path:join(out,'campaign-archive-contradiction.png')});
+        assert.match(await get(page,'archive-feedback').textContent(),/03:28.*03:25/u);
+        await get(page,'archive').screenshot({path:join(out,`${capture}-contradiction.png`)});
       }else{
         assert.equal(a.claim,0);
-        await get(page,'archive').screenshot({path:join(out,'campaign-archive-case1.png')});
+        await get(page,'archive').screenshot({path:join(out,`${capture}-case1.png`)});
       }
     }
     if(part===5&&a.type==='file-receipt'&&choices[2]===1){
@@ -82,7 +87,7 @@ async function archive(page,spec,part,choices,probe){
     await click(page,archiveActionTestId(a),Boolean(probe&&a.type==='submit'&&probe!=='slow'));
   }
 }
-async function grid(page,spec,part,choices){
+async function grid(page,spec,part,choices,variant){
   if(part===0){
     await click(page,'grid-start',true);await page.clock.runFor(gridTickMs*140);
     assert.equal(await get(page,'grid-runner').getAttribute('data-phase'),'lost');
@@ -92,37 +97,37 @@ async function grid(page,spec,part,choices){
   const proof=proveGrid(spec,part,choices);assert.ok(proof?.actions.length);
   let captured=false;
   for(const a of proof.actions) switch(a.type){
-    case 'buy':case 'refund':
-      await click(page,`grid-slot-${a.lane}-${a.slot}`);await click(page,a.type==='buy'?`grid-buy-${a.tower}`:'grid-refund');break;
+    case 'buy':case 'refund':case 'upgrade':
+      await click(page,`grid-slot-${a.lane}-${a.slot}`);await click(page,a.type==='buy'?`grid-buy-${a.tower}`:a.type==='upgrade'?'grid-upgrade':'grid-refund');break;
     case 'power':await click(page,`grid-power-${a.lane}`);break;
     case 'start':await click(page,'grid-start');break;
     case 'retry':await click(page,'grid-retry');break;
     case 'ticks':
       if(part===3&&!captured&&a.count>10){
-        await page.clock.runFor(gridTickMs*7);await get(page,'grid-runner').screenshot({path:join(out,'campaign-grid-active.png')});
+        await page.clock.runFor(gridTickMs*7);await get(page,'grid-runner').screenshot({path:join(out,`campaign-grid-${variant}-active.png`)});
         await page.clock.runFor(gridTickMs*(a.count-7));captured=true;
       }else await page.clock.runFor(gridTickMs*a.count);
       break;
   }
 }
 const sailId=a=>a.type==='move'?`sail-move-${a.dir}`:a.type==='dial'?`sail-dial-${a.delta<0?'minus':'plus'}`:`sail-${a.type}`;
-async function sail(page,spec,part,choices){
+async function sail(page,spec,part,choices,variant){
   const replay=proveVoyage(spec,part,choices);assert.ok(replay?.length);
   if(part===0){await click(page,'sail-scan',true);await click(page,'sail-retry',true);assert.equal(await get(page,'sail-runner').getAttribute('data-turn'),'0');}
   for(const [i,a] of replay.entries()){
     await click(page,sailId(a));
-    if(part===5&&a.type==='shoot'&&i===replay.findIndex(a=>a.type==='shoot'))await get(page,'sail-chart').screenshot({path:join(out,'campaign-sail-combat.png')});
-    if(part===7&&a.type==='rope')await get(page,'sail-chart').screenshot({path:join(out,'campaign-sail-tow.png')});
+    if(part===5&&a.type==='shoot'&&i===replay.findIndex(a=>a.type==='shoot'))await get(page,'sail-chart').screenshot({path:join(out,`campaign-sail-${variant}-combat.png`)});
+    if(part===7&&a.type==='rope'&&i===replay.findIndex(a=>a.type==='rope'))await get(page,'sail-chart').screenshot({path:join(out,`campaign-sail-${variant}-tow.png`)});
   }
 }
-async function playAll(page,spec,route,probe){
+async function playAll(page,spec,{id,route,probe}){
   const choices=[]; let restoredAt;
   for(let part=0;part<spec.chapters.length;part++){
-    phase=`play ${spec.family} ${probe??''} chapter ${part+1}`;
+    phase=`play ${id} chapter ${part+1}`;
     await checkFrame(page,part,'chapter');
     if(spec.family==='mystery')await archive(page,spec,part,choices,part===0?probe:undefined);
-    else if(spec.family==='defense')await grid(page,spec,part,choices);
-    else await sail(page,spec,part,choices);
+    else if(spec.family==='defense')await grid(page,spec,part,choices,id);
+    else await sail(page,spec,part,choices,id);
     if(part+1===spec.chapters.length)break;
     await checkFrame(page,part,'interlude');
     await need(page,'[data-testid="play-state"][data-campaign-phase="interlude"]');
@@ -142,35 +147,178 @@ async function playAll(page,spec,route,probe){
   await need(page,'[data-testid="play-progress"][data-save="resumed"]');
   return {ending:expected,restoredAt,restoredEnding:true,choices};
 }
-const first='做一部雨水邮局完整推理游戏：机戳 02:17，夜船 02:16 离栈，分拣钟';
-const queue=[{input:first+'快四分钟。',family:'mystery',probe:'fast',route:[0,0,0]},
-  {input:first+'慢两分钟。',family:'mystery',probe:'slow',route:[1,1,1]},
-  {input:campaignShowcase[0].input.prompt,family:'adventure',route:[1,0,1]},
-  {input:campaignShowcase[1].input.prompt,family:'defense',route:[0,0,1]}];
-try {
-  const owner=await context(true),visitor=await context(false),other=await context(true);
-  const archives=[];
+// Each pair holds the title/setting constant and changes one ordinary gameplay request.
+const archivePrompt='「灯塔信袋」：在北汊灯塔邮局，做个推理游戏，查一封退回的信：机戳 03:26，夜船 03:25 离栈，分拣钟';
+const sailPrompt=opening=>`「潮痕工棚」：故事发生在雁背盐渠，做个俯视探索 RPG，夜里驾小艇，先${opening}，潮尺调四格。`;
+const gridPrompt=lane=>`「风堤配电间」：在芦湾防潮泵站，做塔防游戏，用吸波塔守两条输电轨，优先保护${lane}轨，给求救呼号留条路。`;
+const queue=[
+  {id:'clock-fast',input:archivePrompt+'快四分钟。',family:'mystery',probe:'fast',route:[0,0,0]},
+  {id:'clock-slow',input:archivePrompt+'慢两分钟。',family:'mystery',probe:'slow',route:[1,1,1]},
+  {id:'rescue-first',input:sailPrompt('救援搁浅的小艇'),family:'adventure',rescueFirst:true,route:[1,0,1]},
+  {id:'scan-first',input:sailPrompt('探测岸上的灯号'),family:'adventure',rescueFirst:false,route:[0,1,0]},
+  {id:'protect-upper',input:gridPrompt('上'),family:'defense',protectedLane:0,route:[1,1,0]},
+  {id:'protect-lower',input:gridPrompt('下'),family:'defense',protectedLane:1,route:[0,0,1]},
+];
+
+const campaignArt={
+  adventure:{kit:'港区图集：',atlas:'harbor-v1'},
+  defense:{kit:'电轨图集：',atlas:'rail-v1'},
+  mystery:{kit:'卷宗图集：',atlas:'archive-v1'},
+};
+function checkPlanKit(plan,family){
+  const art=campaignArt[family], nonempty=value=>typeof value==='string'&&value.trim().length>0;
+  assert.equal(plan.artMode,'trusted-library');
+  assert.ok(Array.isArray(plan.artKit)&&plan.artKit.length>=2&&plan.artKit.every(nonempty));
+  assert.ok(plan.artKit.some(item=>item.startsWith(art.kit)));
+  assert.ok(Array.isArray(plan.beats)&&plan.beats.length===plan.chapters&&plan.beats.every(nonempty));
+  assert.ok(nonempty(plan.endCondition));
+  return art.atlas;
+}
+async function pauseGridClock(page){
+  await page.clock.install({time:new Date()});
+  await page.clock.pauseAt(new Date(Date.now()+1000));
+}
+async function probeRescue(page,spec,{id,rescueFirst}){
+  const room=spec.chapters[0], target=chartPositions(room.map).h;
+  assert.ok(target);
+  const moves=sailRoute(room,startSail(spec,0,[]),[],target);
+  assert.ok(moves?.length);
+  const runner=get(page,'sail-runner');
+  assert.equal(await runner.getAttribute('data-task'),'0');
+  for(const dir of moves)await click(page,sailId({type:'move',dir}));
+  assert.equal(await runner.getAttribute('data-task'),'0');
+  await click(page,'sail-action',true);
+  const taskAfter=await runner.getAttribute('data-task');
+  assert.equal(taskAfter,rescueFirst?'1':'0');
+  const feedback=await get(page,'sail-feedback').textContent();
+  assert.match(feedback,rescueFirst?/已完成.*接住/u:/还不在交互点/u);
+  const capture=`campaign-sail-${id}-opening.png`;
+  await runner.screenshot({path:join(out,capture)});
+  return {moves,taskAfter:Number(taskAfter),feedback,capture};
+}
+// Both towers have power; this deliberately permits exactly one upper-track leak.
+const gridOpening=[{lane:0,slot:3,tower:'piercer'},{lane:1,slot:9,tower:'arc'}];
+async function probeProtection(page,spec,{id,protectedLane}){
+  const runner=get(page,'grid-runner');
+  assert.equal(await runner.getAttribute('data-phase'),'prep');
+  assert.equal(await runner.getAttribute('data-wave'),'1');
+  for(const {lane,slot,tower} of gridOpening){
+    await click(page,`grid-slot-${lane}-${slot}`,true);await click(page,`grid-buy-${tower}`,true);
+    assert.equal(await get(page,`grid-slot-${lane}-${slot}`).getAttribute('data-power'),'on');
+  }
+  await click(page,'grid-start',true);await page.clock.runFor(gridTickMs*140);
+  const loses=protectedLane===0;
+  const result=await runner.getAttribute('data-phase'),wave=Number(await runner.getAttribute('data-wave'));
+  assert.equal(result,loses?'lost':'prep');assert.equal(wave,loses?1:2);
+  const leaks=[];
+  for(const lane of [0,1]){
+    const hull=(await get(page,`grid-hull-${lane}`).textContent())?.match(/壳 (\d+)\/(\d+)/u);
+    assert.ok(hull);assert.equal(Number(hull[2]),spec.chapters[0].hull[lane]);
+    leaks.push(Number(hull[2])-Number(hull[1]));
+  }
+  assert.deepEqual(leaks,[1,0]);
+  const feedback=await get(page,loses?'grid-status':'grid-receipt').textContent();
+  assert.match(feedback,loses?/上轨失守.*超出护壳损伤额度/u:/上波回单.*损 1 \/ 0/u);
+  const capture=`campaign-grid-${id}-opening.png`;
+  await runner.screenshot({path:join(out,capture)});
+  return {result,wave,leaks,feedback,capture};
+}
+function compareVariants(variants){
+  const { 'rescue-first':rescue, 'scan-first':scan, 'protect-upper':upper, 'protect-lower':lower,
+    'clock-fast':fast, 'clock-slow':slow }=variants;
+  const noOpeningTasks=spec=>({...spec,chapters:spec.chapters.map((c,i)=>i===0?{...c,tasks:[]}:c)});
+  assert.deepEqual(noOpeningTasks(rescue.spec),noOpeningTasks(scan.spec));
+  const chapterOneTasks=({spec})=>spec.chapters[0].tasks.map(({op,at,value})=>`${op}@${at}:${value}`);
+  assert.deepEqual(chapterOneTasks(rescue),['tow@h:0','scan@a:0','scan@c:0','dock@X:0']);
+  assert.deepEqual(chapterOneTasks(scan),['scan@a:0','scan@b:0','scan@c:0','tow@h:0','dock@X:0']);
+  const tide=rescue.spec.chapters[1].tasks.filter(({op})=>op==='tune').map(({value})=>value);
+  assert.deepEqual(tide,[4]);
+  assert.deepEqual(rescue.opening.moves,scan.opening.moves);
+
+  // The chapter briefing echoes the lane. Only loss limits may change gameplay.
+  const noProtection=spec=>({...spec,chapters:spec.chapters.map(({losses,opening,...c})=>c)});
+  assert.deepEqual(noProtection(upper.spec),noProtection(lower.spec));
+  const lossesByChapter=({spec})=>spec.chapters.map(({losses})=>losses);
+  for(const [lane,v] of [upper,lower].entries()){
+    const losses=lossesByChapter(v);
+    assert.deepEqual(losses[0],lane===0?[0,1]:[1,0]);
+    assert.ok(losses.every(pair=>pair[lane]===0&&pair[1-lane]>0));
+  }
+  const noFirstCase=spec=>({...spec,chapters:spec.chapters.slice(1)});
+  assert.deepEqual(noFirstCase(fast.spec),noFirstCase(slow.spec));
+  assert.deepEqual(fast.spec.chapters[0].readings,[129,133,206,205]);
+  assert.deepEqual(slow.spec.chapters[0].readings,[129,127,206,205]);
+  const base=({run})=>({variant:run.variant,versionId:run.versionId});
+  return {
+    adventure:{changed:'chapters[0].tasks',tide:tide[0],sameAction:{target:'h',moves:rescue.opening.moves,control:'sail-action'},
+      outcomes:[rescue,scan].map(v=>{const {moves,...browser}=v.opening;return {...base(v),chapterOneTasks:chapterOneTasks(v),browser};})},
+    defense:{changed:'chapters[*].losses (plus mirrored briefing)',sameSetup:gridOpening,
+      outcomes:[upper,lower].map(v=>({...base(v),lossesByChapter:lossesByChapter(v),browser:v.opening}))},
+    mystery:{changed:'chapters[0] clock and evidence',sameClaim:0,
+      outcomes:[fast,slow].map(v=>({...base(v),clock:v.spec.chapters[0].readings,corrected:v.run.corrected,verdict:v.run.sameEarlyVerdict}))},
+  };
+}
+async function clearShowcase() {
+  const visitor=await context(false), games=await visitor.request.get(`${web}/api/games`);
+  assert.equal(games.status(),200);
+  const {items}=await games.json(), cleared=[];
+  for(const [index,sample] of campaignShowcase.entries()){
+    const title=sample.input.prompt.match(/^「([^」]+)」/u)?.[1];
+    phase=`find exact published showcase ${sample.genre}`;
+    const rows=items.filter(row=>row.title===title&&row.tags.includes('完整战役'));
+    assert.equal(rows.length,1);
+    const {gameId,publishedVersionId:versionId}=rows[0];
+    const {spec,digest}=await pack(visitor,{gameId,versionId},false);
+    assert.equal(spec.family,sample.genre);assert.equal(spec.chapters.length,chapterCount[spec.family]);
+    const page=await newPage(visitor);
+    if(spec.family==='defense')await pauseGridClock(page);
+    await page.goto(web);
+    await page.getByTestId('catalog-campaigns').locator(`[href="/games/${gameId}"]`).click();
+    await need(page,'[data-testid="play-status"][data-state="ready"]');
+    assert.equal(await page.getByTestId('play-version').getAttribute('data-version-id'),versionId);
+    assert.equal(await page.getByTestId('play-runner').getAttribute('sandbox'),'allow-scripts');
+    const route=index%2?[0,1,0]:[1,0,1];
+    const result=await playAll(page,spec,{id:`showcase-${spec.family}`,route});
+    cleared.push({title,gameId,versionId,chapters:spec.chapters.length,digest,family:spec.family,...result});
+    await page.close();
+  }
+  assert.deepEqual(unexpected,[]);
+  await visitor.close();
+  await writeFile(join(out,'campaign-showcase-cleared.json'),JSON.stringify({cleared},null,2)+'\n');
+  console.log('Three published campaign samples cleared anonymously from their actual Home cards.');
+}
+async function verifyCreation(){
+  const owner=await context(true),other=await context(true);
+  const ownerSession=await owner.storageState(),variants={};
   for(const t of queue){
-    phase=`ordinary Create ${t.family} ${t.probe??''}`;
-    const maker=await newPage(owner);await maker.goto(`${web}/create`);await maker.getByTestId('create-workspace').waitFor();
+    phase=`ordinary Create ${t.id}`;
+    // Keep the same creator, but isolate Playwright's context-wide clock and anonymous saves per variant.
+    const creator=await context(false,ownerSession),visitor=await context(false);
+    const maker=await newPage(creator);await maker.goto(`${web}/create`);await maker.getByTestId('create-workspace').waitFor();
     if(await maker.getByTestId('create-new').isVisible())await maker.getByTestId('create-new').click();
+    assert.doesNotMatch(t.input,/完整|长篇|首章|战役/u);
     await maker.getByTestId('create-prompt').fill(t.input);
     assert.equal(await maker.getByTestId('create-recommendation').getAttribute('data-genre'),t.family);
     assert.match(await maker.getByTestId('create-recommendation').textContent(),/完整战役/u);
     const sent=maker.waitForResponse(r=>new URL(r.url()).pathname==='/api/jobs'&&r.request().method()==='POST');
     await maker.getByTestId('create-submit').click();const queued=await sent;assert.equal(queued.status(),202);
-    const input=queued.request().postDataJSON();assert.deepEqual(input,{prompt:t.input,assets:[]});
+    const input=queued.request().postDataJSON();assert.deepEqual(input,{prompt:t.input,assets:[],preferences:{length:'campaign'}});
     const {jobId}=await queued.json();
     await need(maker,'[data-testid="create-job"][data-status="succeeded"]');
     const job=await(await owner.request.get(`${web}/api/jobs/${jobId}`)).json();
-    phase=`persisted role handoff ${t.family}`;
+    phase=`persisted role handoff ${t.id}`;
     const ordered=job.events.map(({stage,role,outcome})=>[stage,role,outcome]);
     assert.deepEqual(ordered,[['plan','system','queued'],['plan','planner','started'],['plan','planner','ok'],
       ['build','builder','started'],['build','builder','ok'],['validate','reviewer','started'],['validate','reviewer','ok'],
       ['store','worker','started'],['store','worker','ok'],['done','worker','ok']]);
     const plan=job.events[2].outputSummary,builder=job.events[4].outputSummary,reviewed=job.events[6].outputSummary;
     assert.deepEqual(job.events[3].inputSummary,plan);
-    assert.equal(job.mode,'demo');assert.equal(plan.family,t.family);assert.ok(reviewed.paths>reviewed.chapters);assert.equal(builder.chapters,reviewed.chapters);
+    assert.equal(job.mode,'demo');assert.equal(plan.family,t.family);assert.equal(plan.length,'campaign');
+    assert.ok(reviewed.paths>reviewed.chapters);
+    assert.equal(plan.chapters,chapterCount[t.family]);assert.equal(builder.chapters,plan.chapters);assert.equal(reviewed.chapters,plan.chapters);
+    const atlas=checkPlanKit(plan,t.family);
+    if(t.family==='adventure'){assert.equal(plan.rescueFirst,t.rescueFirst);assert.equal(plan.tide,4);}
+    if(t.family==='defense')assert.equal(plan.protectedLane,t.protectedLane===0?'upper':'lower');
     const reviewerEvent=maker.locator('[data-testid="create-event"][data-role="reviewer"][data-outcome="ok"]');
     assert.equal(await reviewerEvent.count(),1);
     if(t.probe==='fast'){
@@ -178,7 +326,8 @@ try {
       await plannerEvent.locator('summary').click();await reviewerEvent.locator('summary').click();
       const visiblePlan=plannerEvent.getByTestId('create-event-output'),visibleReview=reviewerEvent.getByTestId('create-event-output');
       assert.ok(await visiblePlan.isVisible()&&await visibleReview.isVisible());
-      assert.equal(JSON.parse(await visiblePlan.textContent()).clockDelta,4);
+      assert.deepEqual(JSON.parse(await visiblePlan.textContent()),plan);
+      assert.equal(plan.clockDelta,4);
       assert.equal(JSON.parse(await visibleReview.textContent()).paths,18);
       await maker.getByTestId('create-workspace').screenshot({path:join(out,'campaign-creation.png')});
     }
@@ -186,45 +335,56 @@ try {
     assert.equal((await other.request.get(`${web}/api/versions/${job.versionId}/preview`)).status(),404);
     assert.equal((await visitor.request.get(`${web}/api/games/${job.gameId}/play`)).status(),404);
     const privatePack=await pack(owner,job,true);
-    const {spec}=privatePack;assert.equal(spec.family,t.family);
-    if(spec.family==='mystery')archives.push(spec);
-    phase=`private preview ${t.family}`;
+    const {spec}=privatePack;assert.equal(spec.family,t.family);assert.equal(spec.instructions,plan.endCondition);
+    phase=`private preview ${t.id}`;
+    if(t.family==='defense')await pauseGridClock(maker);
     await maker.getByTestId('create-preview').click();await checkFrame(maker,0,'chapter');
+    assert.equal(await get(maker,'campaign-runner').getAttribute('data-art'),atlas);
     assert.equal(await maker.getByTestId('play-version').getAttribute('data-version-id'),job.versionId);
-    if(t.probe){
-      await archive(maker,spec,0,[],t.probe);
+    assert.equal(await runFrame(maker).locator('[data-testid="campaign-next"], [data-testid^="campaign-choice-"], [data-testid="campaign-ending"]').count(),0);
+    let opening;
+    if(t.family==='mystery'){
+      await archive(maker,spec,0,[],t.probe,true);
       await checkFrame(maker,0,'interlude');
       assert.equal(plan.clockDelta,t.probe==='fast'?4:-2);
+    }else if(t.family==='adventure')opening=await probeRescue(maker,spec,t);
+    else {
+      opening=await probeProtection(maker,spec,t);
+      await maker.clock.resume();
     }
-    phase=`explicit publish ${t.family}`;
+    phase=`explicit publish ${t.id}`;
     await maker.getByTestId('play-exit').click();await maker.getByTestId('create-publish').click();await maker.getByTestId('create-public-link').waitFor();
     const catalog=await visitor.request.get(`${web}/api/games`);assert.equal(catalog.status(),200);
     assert.ok((await catalog.json()).items.some(x=>x.gameId===job.gameId&&x.publishedVersionId===job.versionId&&x.tags.includes('完整战役')));
     const publicPack=await pack(visitor,job,false);assert.equal(publicPack.digest,privatePack.digest);assert.deepEqual(publicPack.spec,spec);
     const play=await newPage(visitor), files=new Set();
     play.on('response',response=>{const u=new URL(response.url());if(u.origin===objects&&response.status()===200)files.add(u.pathname.split('/').at(-1));});
-    if(t.family==='defense'){
-      await play.clock.install({time:new Date()});await play.clock.pauseAt(new Date(Date.now()+200));
-    }
-    phase=`anonymous Play ${t.family}`;await play.goto(`${web}/games/${job.gameId}`);
+    if(t.family==='defense')await pauseGridClock(play);
+    phase=`anonymous Play ${t.id}`;await play.goto(`${web}/games/${job.gameId}`);
     await need(play,'[data-testid="play-status"][data-state="ready"]');
     assert.equal(await play.getByTestId('play-version').getAttribute('data-version-id'),job.versionId);
     assert.deepEqual([...files].sort(),['cover.png','game.json','manifest.json']);
     assert.equal(await play.getByTestId('play-runner').getAttribute('sandbox'),'allow-scripts');
-    const path=await playAll(play,spec,t.route,t.probe);
-    receipts.runs.push({family:spec.family,title:spec.title,jobId,versionId:job.versionId,gameId:job.gameId,mode:job.mode,
-      planner:plan,builder,reviewed,ordered,plannerHandoffMatches:true,remote:[...files].sort(),
+    assert.equal(await get(play,'campaign-runner').getAttribute('data-art'),atlas);
+    const path=await playAll(play,spec,t);
+    const run={variant:t.id,family:spec.family,title:spec.title,jobId,versionId:job.versionId,gameId:job.gameId,mode:job.mode,
+      preferences:input.preferences,planner:plan,builder,reviewed,ordered,plannerHandoffMatches:true,remote:[...files].sort(),
       draftDenied:true,sameVersion:true,full:true,...path,
-      ...(t.probe?{clock:spec.chapters[0].readings.slice(1),corrected:archiveTime(archiveClockSeal(spec.chapters[0],plan.clockDelta)),sameEarlyVerdict:t.probe==='fast'?'accepted':'contradicted'}:{})});
-    await play.close();await maker.close();
+      ...(t.probe?{clock:spec.chapters[0].readings.slice(1),corrected:archiveTime(archiveClockSeal(spec.chapters[0],plan.clockDelta)),sameEarlyVerdict:t.probe==='fast'?'accepted':'contradicted'}:{})};
+    variants[t.id]={spec,opening,run};receipts.runs.push(run);
+    await visitor.close();await creator.close();
   }
-  assert.equal(archives.length,2);assert.deepEqual(archives[0].chapters.slice(1),archives[1].chapters.slice(1));
+  phase='correlate A/B specs with private browser observations';
+  for(const id of ['jobId','versionId','gameId'])assert.equal(new Set(receipts.runs.map(run=>run[id])).size,queue.length);
+  receipts.ab=compareVariants(variants);
   phase='invalid equal time must not create a draft';
   const bad=await newPage(owner);await bad.goto(`${web}/create`);await bad.getByTestId('create-workspace').waitFor();
   if(await bad.getByTestId('create-new').isVisible())await bad.getByTestId('create-new').click();
-  await bad.getByTestId('create-prompt').fill(first+'快一分钟。');
+  const invalid=archivePrompt+'快一分钟。';
+  await bad.getByTestId('create-prompt').fill(invalid);
   const submitted=bad.waitForResponse(r=>new URL(r.url()).pathname==='/api/jobs'&&r.request().method()==='POST');
   await bad.getByTestId('create-submit').click();const rejected=await submitted;assert.equal(rejected.status(),202);
+  assert.deepEqual(rejected.request().postDataJSON(),{prompt:invalid,assets:[],preferences:{length:'campaign'}});
   await need(bad,'[data-testid="create-job"][data-status="failed"]');
   await need(bad,'[data-testid="create-error"][data-code="MYSTERY_TIMES"]');
   const {jobId:rejectedId}=await rejected.json();
@@ -237,7 +397,11 @@ try {
   receipts.rejected={code:failed.error.code,stage:failed.stage,visibleInCreate:true,noVersion:true};
   assert.deepEqual(unexpected,[]);
   await writeFile(join(out,'campaign-receipt.json'),JSON.stringify(receipts,null,2)+'\n');
-  console.log('Three campaign families via ordinary Create, authenticated preview, explicit publication and remote anonymous Play; four complete browser runs.');
+  console.log('Three campaign families via ordinary Create, authenticated preview, explicit publication and remote anonymous Play; six complete browser runs and three matched A/B pairs.');
+}
+try {
+  if(showcase)await clearShowcase();
+  else await verifyCreation();
 }catch(error){
   console.error(`Campaign check failed at ${phase}: ${error?.name??'Error'}; ${String(error?.stack??'').match(/verify-campaign\.mjs:(\d+:\d+)/u)?.[1]??''}`);
   if(error?.name==='AssertionError')console.error('Assertion:',JSON.stringify(error.actual),JSON.stringify(error.expected));

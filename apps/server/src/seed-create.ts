@@ -18,9 +18,11 @@ class SeedFailure extends Error {
 
 async function seedCreate(): Promise<void> {
   const args=process.argv.slice(2);
-  if(new Set(args).size!==args.length||args.some(flag=>flag!=='--chapters'&&flag!=='--campaigns'))throw new SeedFailure('seed_bad_flag');
-  const chapters=args.includes('--chapters'),campaigns=args.includes('--campaigns');
-  if((chapters||campaigns)&&generationMode()!=='demo')throw new SeedFailure('seed_chapters_demo_only');
+  if(new Set(args).size!==args.length||args.some(flag=>!['--chapters','--campaigns','--default-catalog'].includes(flag)))throw new SeedFailure('seed_bad_flag');
+  const demo=generationMode()==='demo';
+  const chapters=args.includes('--chapters'),explicitCampaigns=args.includes('--campaigns');
+  if((chapters||explicitCampaigns)&&!demo)throw new SeedFailure('seed_chapters_demo_only');
+  const campaigns=explicitCampaigns||demo&&args.includes('--default-catalog');
   const origin = httpOrigin('WEB_ORIGIN');
   const api = httpOrigin('SEED_API_ORIGIN');
   const parsed = new URL(api);

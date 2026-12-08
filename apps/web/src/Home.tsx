@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameCard } from '@starport/contracts';
+import { catalogTags, filterCatalog } from './catalog-search.ts';
 
 const dateFormat = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' });
 
@@ -53,6 +54,10 @@ export function Home() {
   const [failed, setFailed] = useState(false);
   const [reload, setReload] = useState(0);
   const [coverRefreshAt, setCoverRefreshAt] = useState(0);
+  const [query, setQuery] = useState('');
+  const [activeTag, setActiveTag] = useState('');
+  const searchInput = useRef<HTMLInputElement>(null);
+  const tagSelect = useRef<HTMLSelectElement>(null);
   useEffect(() => {
     const abort = new AbortController();
     void (async () => {
@@ -68,7 +73,12 @@ export function Home() {
     })();
     return () => abort.abort();
   }, [reload]);
-  const campaigns=games?.filter(isCampaign)??[],chapters=games?.filter(isChapter)??[],quick=games?.filter(game=>!isChapter(game)&&!isCampaign(game))??[];
+  const tags = useMemo(() => catalogTags(games ?? []), [games]);
+  const visibleGames = filterCatalog(games ?? [], query, activeTag);
+  const filtersActive = query.trim() !== '' || activeTag !== '';
+  const campaigns = visibleGames.filter(isCampaign);
+  const chapters = visibleGames.filter(isChapter);
+  const quick = visibleGames.filter(game => !isChapter(game) && !isCampaign(game));
   const card=(game:GameCard)=><CatalogCard key={game.gameId} game={game} refreshCover={()=>{
     if(Date.now()-coverRefreshAt>20_000){setCoverRefreshAt(Date.now());setReload(n=>n+1);}
   }} />;
@@ -78,18 +88,50 @@ export function Home() {
       <div className="hero-content">
         <p className="eyebrow"><span className="signal"/> 星 港 频 道&nbsp; / &nbsp;ARCADE WORKSHOP</p>
         <h1 id="home-heading">你的点子，<br />下一局就能<span>玩。</span></h1>
-        <p className="hero-copy">从街机短局、俯视探索、双轨塔防、物证调查任选一款，或写两三行自己的点子。图片可选。</p>
+        <p className="hero-copy">试玩俯视探索、塔防、物证调查和波次肉鸽，或写两三行做自己的游戏。图片可选。</p>
         <div className="hero-actions"><a className="button" href="#game-catalog">探索游戏 <span aria-hidden="true">↓</span></a><a className="button button-secondary" href="/create">打开创作台 <span aria-hidden="true">↗</span></a></div>
       </div>
     </section>
     <section id="game-catalog" className="catalog" aria-labelledby="catalog-heading">
       <div className="section-heading"><div><p className="eyebrow">01 / GAME COLLECTION</p><h2 id="catalog-heading">作品广场</h2></div>
-        {games && <span className="count-label" data-testid="game-count">{games.length} 款已发布</span>}</div>
+        {games && <span className="count-label" data-testid="game-count" role="status">
+          {filtersActive && games.length > 0 ? `显示 ${visibleGames.length} / ${games.length} 款` : `${games.length} 款已发布`}
+        </span>}</div>
       {failed && <div className="notice" role="alert"><span>未能获取游戏列表。</span><button className="button button-secondary" onClick={() => { setFailed(false); setReload(n => n + 1); }}>重试</button></div>}
       {!failed && !games && <p role="status" className="notice">正在同步游戏列表…</p>}
-      {games?.length === 0 && <p className="notice">还没有发布的游戏。<a href="/create">去创作台</a></p>}
+      {games && games.length > 0 && <div className="home-catalog__filters" role="search" aria-label="已发布作品">
+        <div className="home-catalog__field">
+          <label htmlFor="home-catalog-query">搜索作品</label>
+          <input ref={searchInput} id="home-catalog-query" className="home-catalog__control" type="search"
+            placeholder="标题、简介、作者或标签" aria-describedby="home-catalog-search-help"
+            value={query} onChange={event => setQuery(event.target.value)} />
+        </div>
+        <div className="home-catalog__field">
+          <label htmlFor="home-catalog-tag">按标签筛选</label>
+          <div className="home-catalog__tag-controls">
+            <select ref={tagSelect} id="home-catalog-tag" className="home-catalog__control"
+              value={activeTag} onChange={event => setActiveTag(event.target.value)}>
+              <option value="">全部标签</option>
+              {activeTag && !tags.includes(activeTag) && <option value={activeTag}>{activeTag}（当前列表无此标签）</option>}
+              {tags.map(tag => <option key={tag} value={tag}>{tag}</option>)}
+            </select>
+            <button type="button" className="button button-secondary" disabled={!activeTag}
+              onClick={() => { setActiveTag(''); tagSelect.current?.focus(); }}>清除标签</button>
+          </div>
+        </div>
+        <p id="home-catalog-search-help" className="home-catalog__hint">仅筛选本页已加载的作品。</p>
+      </div>}
+      {games?.length === 0 && <div className="notice home-catalog__empty">
+        <div><h3>还没有发布的游戏。</h3><p>你可以在创作台制作并发布新作品。</p></div>
+        <a className="button button-secondary" href="/create">去创作台</a>
+      </div>}
+      {games && games.length > 0 && visibleGames.length === 0 && <div className="notice home-catalog__empty">
+        <div><h3>当前列表没有符合条件的作品。</h3><p>试试换个关键词，或清空筛选。</p></div>
+        <button type="button" className="button button-secondary"
+          onClick={() => { setQuery(''); setActiveTag(''); searchInput.current?.focus(); }}>清空筛选</button>
+      </div>}
       {campaigns.length>0 && <section className="catalog-group" data-testid="catalog-campaigns" aria-labelledby="campaign-heading">
-        <div className="catalog-group__intro"><h3 id="campaign-heading">完整战役</h3><p>从开场玩到终局，章末选择会影响后续路线。也可以在创作台写一句话制作。</p></div>
+        <div className="catalog-group__intro"><h3 id="campaign-heading">完整战役</h3><p>从开场玩到终局。章末选择或波间构筑会改变之后的玩法；也可以在创作台写一句话制作。</p></div>
         <div className="game-grid">{campaigns.map(card)}</div>
       </section>}
       {chapters.length>0 && <section className="catalog-group" data-testid="catalog-chapters" aria-labelledby="chapter-heading">

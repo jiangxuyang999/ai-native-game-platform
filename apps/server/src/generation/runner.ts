@@ -1,3 +1,5 @@
+import { describeRogue, produceRogue } from './rogue/workflow.ts';
+import { isRogue } from '../../../../packages/runtime/src/rogue/spec.ts';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { artifactBudget } from '@starport/contracts';
@@ -121,7 +123,8 @@ async function processClaim(deps: WorkerDeps, job: ClaimedJob, signal: AbortSign
     // Campaign routing goes through the same queue, not a seed-only endpoint.
     if (proposed.length === 'campaign') {
       if (job.mode === 'live') throw new GenerationError('CAMPAIGN_LIVE_UNVERIFIED');
-      const spec=await produceCampaign({prompt:job.prompt,prefs,assetSlots},{execute:modelStep,record,signal});
+      const input={prompt:job.prompt,prefs,assetSlots}, runtime={execute:modelStep,record,signal};
+      const spec=proposed.genre==='rogue' ? await produceRogue(input,runtime) : await produceCampaign(input,runtime);
       const gameId=randomUUID(),versionId=randomUUID();
       await record({stage:'store',role:'worker',outcome:'started',summary:'打包完整战役，核对私有对象摘要。'});
       const start=performance.now();
@@ -129,7 +132,7 @@ async function processClaim(deps: WorkerDeps, job: ClaimedJob, signal: AbortSign
         .catch(()=>{throw new GenerationError('ARTIFACT_STORE_FAILED');});
       signal.throwIfAborted();
       if(!await completeJob(pool,job,{gameId,versionId,index:staged.index,title:spec.title,
-        ...describeCampaign(spec),instructions:spec.instructions},elapsed(start)))throw new LostLease();
+        ...(isRogue(spec)?describeRogue(spec):describeCampaign(spec)),instructions:spec.instructions},elapsed(start)))throw new LostLease();
       deps.report?.('job_succeeded',{jobId:job.id,mode:job.mode,gameId,versionId});
       return;
     }

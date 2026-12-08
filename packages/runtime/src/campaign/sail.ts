@@ -4,10 +4,14 @@ import type { Vote } from './journey.ts';
 
 export const headings=[[0,-1],[1,0],[0,1],[-1,0]] as const;
 export type Heading=0|1|2|3;
+const directions=[0,1,2,3] as const;
 export type SailInput={type:'move';dir:Heading}|{type:'dial';delta:-1|1}|{type:'scan'|'action'|'rope'|'shoot'|'wait'};
 type SeaFoe=Position & {kind:'m'|'p'|'Z';hp:number;flash:number};
+// Local to the current voyage; campaign artifacts and checkpoints do not store combat state.
+type BossBeats=1|2;
+export type SailBoss={phase:'wired'}|{phase:'guard'}|{phase:'tell';at:Position;beats:BossBeats}|{phase:'exposed';beats:BossBeats};
 export type SailState={x:number;y:number;heading:Heading;hp:number;maxHp:number;task:number;turn:number;lit:number;dial:number;open:number;
-  tow:Position|null;trail:Position[];rope:'long'|'short';foes:SeaFoe[];recovered:string[];shots:number;cleared:boolean;last:string};
+  tow:Position|null;trail:Position[];rope:'long'|'short';foes:SeaFoe[];boss:SailBoss|null;recovered:string[];shots:number;cleared:boolean;last:string};
 export const distance=(a:Position,b:Position)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 const vectors:Partial<Record<string,Heading>>={'^':0,'>':1,'v':2,'<':3};
 export const sailPerks=(votes:readonly Vote[])=>({sounder:votes[0]===1,winch:votes[0]===0,amplified:votes[1]===0,rest:votes[1]===1,houses:votes[2]===0});
@@ -17,8 +21,10 @@ export function sailTask(room:SailChapter,s:SailState,part:number,votes:readonly
 }
 export function startSail(spec:SailSpec,part:number,votes:readonly Vote[]):SailState {
   const room=spec.chapters[part]!, spots=chartPositions(room.map), perks=sailPerks(votes), hp=(spec.difficulty==='hard'?8:spec.difficulty==='relaxed'?14:11)+(perks.rest?2:0);
-  return {...spots['@']!,heading:1,hp,maxHp:hp,task:0,turn:0,lit:0,dial:0,open:0,tow:null,trail:[],rope:'long',
-    foes:chartFoes(room.map).map(f=>({...f,hp:f.kind==='Z'?9:f.kind==='m'?2:3,flash:0})),recovered:[],shots:0,cleared:false,last:'从发光的航标开始；按 Q 探测，E 与近处目标交互。'};
+  const foes=chartFoes(room.map).map(f=>({...f,hp:f.kind==='Z'?9:f.kind==='m'?2:3,flash:0}));
+  return {...spots['@']!,heading:1,hp,maxHp:hp,task:0,turn:0,lit:0,dial:0,open:0,tow:null,trail:[],rope:'long',foes,
+    boss:foes.some(f=>f.kind==='Z')?{phase:room.tasks[0]?.op==='clear'?'guard':'wired'}:null,
+    recovered:[],shots:0,cleared:false,last:'从发光的航标开始；按 Q 探测，E 与近处目标交互。'};
 }
 export function sailCell(room:SailChapter,p:Position):string{return room.map[p.y]?.[p.x]??'#';}
 function canEnter(room:SailChapter,s:SailState,p:Position){
@@ -43,7 +49,7 @@ function sailPath(room:SailChapter,s:SailState,votes:readonly Vote[],accept:(p:P
     if(accept(p)){
       const path:Heading[]=[];for(let j=i;j>0;){const node=q[j]!;path.push(node.dir);j=node.prev;}return path.reverse();
     }
-    for(const d of [0,1,2,3] as const){
+    for(const d of directions){
       const dest=sailNeighbor(room,s,p,d,votes);if(!dest)continue;
       const key=`${dest.x}/${dest.y}`;if(seen.has(key))continue;seen.add(key);q.push({p:dest,prev:i,dir:d});
     }
@@ -52,7 +58,34 @@ function sailPath(room:SailChapter,s:SailState,votes:readonly Vote[],accept:(p:P
 }
 export function sailRoute(room:SailChapter,s:SailState,votes:readonly Vote[],target:Position){return sailPath(room,s,votes,p=>distance(p,target)===0);}
 function rangeFor(op:SailTask['op'],votes:readonly Vote[]){return op==='scan'?(sailPerks(votes).sounder?4:2):op==='dock'?0:1;}
-function attackable(s:SailState,votes:readonly Vote[]){return s.foes.filter(f=>distance(s,f)<=(sailPerks(votes).amplified?4:3)).sort((a,b)=>distance(s,a)-distance(s,b))[0];}
+export const sailBeamRange=(votes:readonly Vote[])=>sailPerks(votes).amplified?4:3;
+export const sailBossDanger=(boss:SailBoss|null,p:Position)=>boss?.phase==='tell'&&distance(boss.at,p)<=1;
+function attackable(s:SailState,votes:readonly Vote[]){
+  const inRange=s.foes.filter(f=>distance(s,f)<=sailBeamRange(votes)).sort((a,b)=>distance(s,a)-distance(s,b));
+  const core=inRange.find(f=>f.kind==='Z');
+  // A shielded core doesn't soak shots meant for nearby foes; an exposed one takes priority.
+  return (s.boss?.phase==='exposed'?core:undefined)??inRange.find(f=>f.kind!=='Z')??core;
+}
+function advanceBoss(room:SailChapter,s:SailState,votes:readonly Vote[]){
+  const core=s.foes.find(f=>f.kind==='Z');
+  if(!core){s.boss=null;return;}
+  if(s.cleared||s.hp<=0)return;
+  if(room.tasks[s.task]?.op!=='clear'){s.boss={phase:'wired'};return;}
+  const b=s.boss;
+  if(!b||b.phase==='wired'){s.boss={phase:'guard'};return;}
+  if(b.phase==='guard'){
+    if(distance(s,core)<=sailBeamRange(votes))s.boss={phase:'tell',at:{x:s.x,y:s.y},beats:2};
+  }else if(b.phase==='exposed'){
+    s.boss=b.beats===2?{phase:'exposed',beats:1}:{phase:'guard'};
+  }else if(b.beats===2){
+    s.boss={...b,beats:1};
+  }else if(sailBossDanger(b,s)){
+    s.boss={phase:'guard'};s.hp=Math.max(0,s.hp-2);
+    s.last=s.hp?'涌浪击中船壳（−2）。潮核仍有护盾；下次驶出标记水格。':'船壳被涌浪击破。本航可以重来，之前的选择仍在。';
+  }else{
+    s.boss={phase:'exposed',beats:2};s.last='涌浪落空！潮核失去护盾，趁回流前用波束反击。';
+  }
+}
 function travel(s:SailState,from:Position){
   if(!s.tow)return;
   s.trail=[...s.trail,from];
@@ -83,8 +116,12 @@ export function sailStep(spec:SailSpec,part:number,votes:readonly Vote[],previou
   }else if(input.type==='shoot'){
     s.shots=2;const hit=attackable(s,votes);
     if(!hit)s.last='波束外没有目标；靠近再试。';
-    else if(hit.kind==='Z'&&(task?.op!=='clear'||s.turn%7<2))s.last=task?.op==='clear'?'潮核亮起回流盾，换一步时机再打。':'潮核仍连着岸上电路，先拆灯标和闸桥。';
-    else {hit.hp-=perks.amplified?2:1;hit.flash=3;s.foes=s.foes.filter(f=>f.hp>0);s.last=hit.hp<=0?'目标已击退。':'命中并打断预警。';}
+    else if(hit.kind==='Z'&&(task?.op!=='clear'||s.boss?.phase!=='exposed'))s.last=task?.op==='clear'?'回流盾挡住波束。让涌浪落空，潮核才会露出。':'潮核仍连着岸上电路，先拆灯标和闸桥。';
+    else {
+      const damage=(perks.amplified?2:1)+Number(hit.kind==='Z');
+      hit.hp-=damage;hit.flash=3;s.foes=s.foes.filter(f=>f.hp>0);
+      s.last=hit.kind==='Z'?(hit.hp<=0?'潮核已击退。':`波束命中裸露潮核，削减 ${damage} 格。`):hit.hp<=0?'目标已击退。':'命中并打断预警。';
+    }
   }else if(input.type==='action'){
     if(task&&near&&task.op!=='scan'&&task.op!=='clear'){
       if(task.op==='tune'&&s.dial!==task.value)s.last=`校尺没对齐。${task.hint}`;
@@ -99,32 +136,65 @@ export function sailStep(spec:SailSpec,part:number,votes:readonly Vote[],previou
       s.recovered=[...s.recovered,`${s.x}/${s.y}`];s.hp=Math.min(s.maxHp,s.hp+3);s.last='捡到维修物资，恢复最多三格船壳。';
     }else s.last=task?.op==='scan'&&near?'这是无线电回声，请按 Q 探测。':'还不在交互点。看航图上标记的位置和航向。';
   }
-  if(task?.op==='clear'&&!s.foes.length){s.task++;s.last='航道安静下来了，继续下一个目标。';}
+  if(task?.op==='clear'&&!s.foes.length){s.task++;s.last=previous.boss?'潮核已击退，航道安静下来了。继续下一个目标。':'航道安静下来了，继续下一个目标。';}
   if(!s.cleared)for(const f of s.foes){
-    const d=distance(f,s),period=f.kind==='Z'?5:f.kind==='p'?7:6;
+    if(f.kind==='Z')continue;
+    const d=distance(f,s),period=f.kind==='p'?7:6;
     if(!f.flash&&d<=(f.kind==='m'?1:2)&&s.turn%period===period-1){s.hp=Math.max(0,s.hp-1);s.last=s.hp?'船壳受损：离出射线，再回头打。':'船壳破裂。本航可以重来，之前的选择仍在。';}
     if(f.kind==='m'&&!f.flash&&d>=2&&d<=3&&s.turn%4===1){
       const dest=headings.map(([dx,dy])=>({x:f.x+dx,y:f.y+dy})).find(p=>distance(s,p)<d&&canEnter(room,s,p));
       if(dest){f.x=dest.x;f.y=dest.y;}
     }
   }
+  // Inputs resolve first: the last advertised dodge is legal, and the two
+  // exposed beats are the next two inputs, not the action that dodged the surge.
+  advanceBoss(room,s,votes);
   return s;
+}
+
+function dodgeTell(spec:SailSpec,part:number,votes:readonly Vote[],initial:SailState,core:Position):SailInput|undefined {
+  const room=spec.chapters[part]!,reach=sailBeamRange(votes);
+  let best:SailInput|undefined,score=-1;
+  // The warning has at most two beats. Try legal moves/waits against the real
+  // step function, favoring a safe landing with more of the window in range.
+  function search(s:SailState,first?:SailInput){
+    if(s.hp<=0)return;
+    if(s.boss?.phase==='exposed'&&first){
+      const route=sailPath(room,s,votes,p=>distance(p,core)<=reach);
+      const shots=route?Math.max(0,s.boss.beats-route.length):0;
+      const rank=shots*(s.maxHp+1)+s.hp;
+      if(rank>score){score=rank;best=first;}
+    }else if(s.boss?.phase==='tell'){
+      const actions:SailInput[]=[{type:'wait'}];
+      for(const dir of directions)if(sailNeighbor(room,s,s,dir,votes))actions.push({type:'move',dir});
+      for(const a of actions)search(sailStep(spec,part,votes,s,a),first??a);
+    }
+  }
+  search(initial);return best;
 }
 
 // This witness uses precisely the moves available to the player. A bounded search
 // is a constructive test, not a claim that every build or careless route wins.
 export function proveVoyage(spec:SailSpec,part:number,votes:readonly Vote[],initial?:SailState):SailInput[]|undefined {
-  const room=spec.chapters[part]!,spots=chartPositions(room.map),out:SailInput[]=[];
+  const room=spec.chapters[part]!,spots=chartPositions(room.map),out:SailInput[]=[],reach=sailBeamRange(votes);
   let s=initial??startSail(spec,part,votes);
   const step=(a:SailInput)=>{out.push(a);s=sailStep(spec,part,votes,s,a);};
   for(let n=0;n<560&&s.hp>0&&!s.cleared;n++){
     const task=sailTask(room,s,part,votes);if(!task)break;
     if(s.tow&&s.rope==='long'){step({type:'rope'});continue;}
+    const core=s.foes.find(f=>f.kind==='Z');
+    if(core&&s.boss?.phase==='tell'){
+      const reply=dodgeTell(spec,part,votes,s,core);if(!reply)return;step(reply);continue;
+    }
+    if(core&&s.boss?.phase==='exposed'&&distance(s,core)>reach){
+      const path=sailPath(room,s,votes,p=>distance(p,core)<=reach);
+      if(path?.length&&path.length<s.boss.beats){step({type:'move',dir:path[0]!});continue;}
+    }
     const foe=attackable(s,votes);
-    if(foe&&(foe.kind!=='Z'||task.op==='clear')){step({type:'shoot'});continue;}
+    if(foe&&(foe.kind!=='Z'||s.boss?.phase==='exposed')){step({type:'shoot'});continue;}
     if(task.op==='clear'){
-      if(!s.foes.length){step({type:'wait'});continue;}
-      const path=sailPath(room,s,votes,p=>s.foes.some(f=>distance(p,f)<=(sailPerks(votes).amplified?4:3)));
+      if(!s.foes.length||foe?.kind==='Z'){step({type:'wait'});continue;}
+      const path=sailPath(room,s,votes,p=>s.foes.some(f=>distance(p,f)<=reach));
       if(!path?.length)return;step({type:'move',dir:path[0]!});continue;
     }
     const target=spots[task.at];if(!target)return;
@@ -134,7 +204,7 @@ export function proveVoyage(spec:SailSpec,part:number,votes:readonly Vote[],init
     }
     if(task.op==='tune'&&s.dial!==task.value){step({type:'dial',delta:((task.value-s.dial+6)%6)<=3?1:-1});continue;}
     if(task.op==='dock'&&s.tow&&distance(s,s.tow)>2){
-      const free=([0,1,2,3] as const).find(d=>sailNeighbor(room,s,s,d,votes));if(free===undefined)return;
+      const free=directions.find(d=>sailNeighbor(room,s,s,d,votes));if(free===undefined)return;
       step({type:'move',dir:free});continue;
     }
     step({type:task.op==='scan'?'scan':'action'});
