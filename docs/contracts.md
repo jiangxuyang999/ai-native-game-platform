@@ -89,6 +89,6 @@ V1 的可组合空间：有界场地；角色采用方向键（可选触摸，�
 
 ## S6 · 完整战役运行时
 
-`POST /api/jobs` 可选 `preferences.length: "chapter" | "campaign"`，或只在 `prompt` 中写「完整战役」「完整推理游戏」。已有请求、状态、任务防重复语义不变。Reviewer 用原 `validate` 阶段记录结构、规则与构建摘要；仅已知且可修的局部平衡缺陷可回到 `repair` 一次。不降低用户指定的胜负约束，不静默退回首章。
+`POST /api/jobs` 可选 `preferences.length: "chapter" | "campaign"`，或只在 `prompt` 中写「完整战役」「完整推理游戏」。新版创作台对有完整档的非街机玩法自动补 `length: "campaign"` 后提交；旧 API 客户端不传长度仍兼容首章，明确短局或首章不被升级。已有状态、任务防重复语义不变。Reviewer 用原 `validate` 阶段记录结构、规则与构建摘要；仅已知且可修的局部平衡缺陷可回到 `repair` 一次。不降低用户指定的胜负约束，不静默退回首章。
 
 原 manifest 新增 `runtime: "arcade.campaign/1"`，只接受 `starport.campaign/1` 的 JSON；必须与清单 runtime 匹配。`game.json` 和 manifest 各 ≤64 KiB、总包 ≤8 MiB；签名下载、校验、无网络的受信 iframe 不变。游戏包包含全篇、固定数量的跨章选择和两种终局；运行时解释声明式数据而非执行模型代码。每次章末、选择后、终局保存 `kind: "campaign", part, tick, phase, choices`，tick 是阶段序号，不是实际游玩时长。宿主在每次消息检查可达的下一进度、nonce、版本和次序。进度只在相同浏览器、身份、私有/公开视图、游戏、版本和清单摘要下恢复。

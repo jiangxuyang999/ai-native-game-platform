@@ -1,0 +1,52 @@
+{
+  "cleared": [
+    {
+      "title": "雾海八夜",
+      "gameId": "c392b566-3000-44fa-aa5a-927c596b2677",
+      "versionId": "ba11fb8c-1f43-4b66-971e-4cff79b6063c",
+      "chapters": 8,
+      "digest": "ceb565a92bc5f21bb8bdaae3dcd4b1d5afbc0f78f8faa08ba7c04eb99b53fe21",
+      "family": "adventure",
+      "ending": 1,
+      "restoredAt": 2,
+      "restoredEnding": true,
+      "choices": [
+        1,
+        0,
+        1
+      ]
+    },
+    {
+      "title": "借道的雷",
+      "gameId": "047a95bc-06b1-4460-a105-0a21ad65991e",
+      "versionId": "add1e246-77c8-4cc0-a3cd-16b5fee13f33",
+      "chapters": 6,
+      "digest": "04982f70d97bd27de200afb51abca0776b4e2a502a6f0f8a46a3993f7fa3f3a5",
+      "family": "defense",
+      "ending": 0,
+      "restoredAt": 2,
+      "restoredEnding": true,
+      "choices": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "title": "查无此街",
+      "gameId": "080df5e2-1136-4e4d-90c4-58df25851def",
+      "versionId": "566e4534-2c23-47a5-bf3b-6b35ea2a14ca",
+      "chapters": 6,
+      "digest": "5139d35f098d038fda60d14948e6e0eae2f405c138136797295ac0556ce4d11a",
+      "family": "mystery",
+      "ending": 1,
+      "restoredAt": 2,
+      "restoredEnding": true,
+      "choices": [
+        1,
+        0,
+        1
+      ]
+    }
+  ]
+}

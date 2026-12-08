@@ -1,0 +1,151 @@
+{
+  "method": "bounded reviewer matrix, no browser or human input",
+  "firstPass": 1936,
+  "repaired": [
+    {
+      "field": "yard",
+      "pressure": "mixed",
+      "start": "sweep",
+      "difficulty": "hard",
+      "repairs": false,
+      "length": 15,
+      "first": {
+        "code": "combat",
+        "wave": 15,
+        "route": "volley",
+        "reason": "hpZero"
+      }
+    },
+    {
+      "field": "glass",
+      "pressure": "rush",
+      "start": "sweep",
+      "difficulty": "hard",
+      "repairs": false,
+      "length": 16,
+      "first": {
+        "code": "combat",
+        "wave": 16,
+        "route": "volley",
+        "reason": "hpZero"
+      }
+    },
+    {
+      "field": "glass",
+      "pressure": "crossfire",
+      "start": "sweep",
+      "difficulty": "hard",
+      "repairs": false,
+      "length": 16,
+      "first": {
+        "code": "combat",
+        "wave": 16,
+        "route": "volley",
+        "reason": "hpZero"
+      }
+    }
+  ],
+  "rejected": [
+    {
+      "field": "yard",
+      "pressure": "mixed",
+      "start": "sweep",
+      "difficulty": "hard",
+      "repairs": false,
+      "length": 13,
+      "first": {
+        "code": "combat",
+        "wave": 13,
+        "route": "volley",
+        "reason": "hpZero"
+      },
+      "second": {
+        "code": "combat",
+        "wave": 13,
+        "route": "volley",
+        "reason": "hpZero"
+      }
+    },
+    {
+      "field": "yard",
+      "pressure": "rush",
+      "start": "sweep",
+      "difficulty": "hard",
+      "repairs": false,
+      "length": 13,
+      "first": {
+        "code": "combat",
+        "wave": 13,
+        "route": "volley",
+        "reason": "hpZero"
+      },
+      "second": {
+        "code": "combat",
+        "wave": 13,
+        "route": "volley",
+        "reason": "hpZero"
+      }
+    },
+    {
+      "field": "yard",
+      "pressure": "crossfire",
+      "start": "sweep",
+      "difficulty": "normal",
+      "repairs": false,
+      "length": 13,
+      "first": {
+        "code": "combat",
+        "wave": 13,
+        "route": "volley",
+        "reason": "hpZero"
+      },
+      "second": {
+        "code": "combat",
+        "wave": 13,
+        "route": "volley",
+        "reason": "hpZero"
+      }
+    },
+    {
+      "field": "glass",
+      "pressure": "mixed",
+      "start": "sweep",
+      "difficulty": "normal",
+      "repairs": false,
+      "length": 15,
+      "first": {
+        "code": "combat",
+        "wave": 15,
+        "route": "volley",
+        "reason": "hpZero"
+      },
+      "second": {
+        "code": "combat",
+        "wave": 15,
+        "route": "volley",
+        "reason": "hpZero"
+      }
+    },
+    {
+      "field": "lunar",
+      "pressure": "mixed",
+      "start": "sweep",
+      "difficulty": "hard",
+      "repairs": false,
+      "length": 15,
+      "first": {
+        "code": "combat",
+        "wave": 15,
+        "route": "volley",
+        "reason": "hpZero"
+      },
+      "second": {
+        "code": "combat",
+        "wave": 15,
+        "route": "volley",
+        "reason": "hpZero"
+      }
+    }
+  ],
+  "cases": 1944
+}

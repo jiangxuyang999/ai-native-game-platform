@@ -1,0 +1,42 @@
+{
+  "title": "余烬回收班",
+  "gameId": "d9384138-ecc8-460b-b369-154778f1dcd9",
+  "versionId": "eb6adcff-c801-4a31-866f-7ce6226f11d9",
+  "cleared": [
+    {
+      "won": true,
+      "route": "volley",
+      "hp": 36,
+      "kills": 247,
+      "picked": 304,
+      "simulatedSeconds": 219,
+      "purchases": [
+        "amplifier",
+        "drive",
+        "module:phasecoil",
+        "mortar",
+        "repeater"
+      ],
+      "waves": 12,
+      "module": "phasecoil",
+      "boostedAttacks": 269
+    },
+    {
+      "won": true,
+      "route": "bulwark",
+      "hp": 51,
+      "kills": 234,
+      "picked": 456,
+      "simulatedSeconds": 223,
+      "purchases": [
+        "magnet",
+        "module:winch",
+        "plating",
+        "sweep"
+      ],
+      "waves": 12,
+      "module": "winch",
+      "boostedAttacks": 586
+    }
+  ]
+}

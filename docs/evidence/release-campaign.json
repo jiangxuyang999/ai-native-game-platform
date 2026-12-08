@@ -1,0 +1,929 @@
+{
+  "mode": "demo",
+  "browser": "158.0.4370.61",
+  "scope": "production web, local HTTP API + PostgreSQL + private S3-compatible objects",
+  "runs": [
+    {
+      "variant": "clock-fast",
+      "family": "mystery",
+      "title": "灯塔信袋",
+      "jobId": "74effd51-c1c7-4315-a81c-8f69a0906a4d",
+      "versionId": "1b175ef0-6f8b-420e-a2a0-2b4d55499513",
+      "gameId": "11da2eda-8a51-4b5c-86d2-3088f429ba29",
+      "mode": "demo",
+      "preferences": {
+        "length": "campaign"
+      },
+      "planner": {
+        "beats": [
+          "校时",
+          "叠图",
+          "比对称重",
+          "追查引文源",
+          "印模排除",
+          "复原转运时间窗"
+        ],
+        "stamp": 206,
+        "style": "aurora",
+        "artKit": [
+          "卷宗图集：印记、物证、照片和时钟道具",
+          "可操作刻度与证据使用真实控件"
+        ],
+        "family": "mystery",
+        "length": "campaign",
+        "source": "stated",
+        "artMode": "trusted-library",
+        "chapters": 6,
+        "provider": "bounded-demo",
+        "departure": 205,
+        "clockDelta": 4,
+        "difficulty": "normal",
+        "endCondition": "翻查原件、操作物证仪器、回访并提交可核验的结论。六案串成一条证据链，最终决定如何公开。",
+        "hasPlayerImage": false
+      },
+      "builder": {
+        "forks": 3,
+        "family": "mystery",
+        "endings": 2,
+        "chapters": 6,
+        "provider": "bounded-demo"
+      },
+      "reviewed": {
+        "paths": 18,
+        "actions": 383,
+        "endings": 2,
+        "chapters": 6
+      },
+      "ordered": [
+        [
+          "plan",
+          "system",
+          "queued"
+        ],
+        [
+          "plan",
+          "planner",
+          "started"
+        ],
+        [
+          "plan",
+          "planner",
+          "ok"
+        ],
+        [
+          "build",
+          "builder",
+          "started"
+        ],
+        [
+          "build",
+          "builder",
+          "ok"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "started"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "ok"
+        ],
+        [
+          "store",
+          "worker",
+          "started"
+        ],
+        [
+          "store",
+          "worker",
+          "ok"
+        ],
+        [
+          "done",
+          "worker",
+          "ok"
+        ]
+      ],
+      "plannerHandoffMatches": true,
+      "remote": [
+        "cover.png",
+        "game.json",
+        "manifest.json"
+      ],
+      "draftDenied": true,
+      "sameVersion": true,
+      "full": true,
+      "ending": 0,
+      "restoredAt": 2,
+      "restoredEnding": true,
+      "choices": [
+        0,
+        0,
+        0
+      ],
+      "clock": [
+        133,
+        206,
+        205
+      ],
+      "corrected": "03:22",
+      "sameEarlyVerdict": "accepted"
+    },
+    {
+      "variant": "clock-slow",
+      "family": "mystery",
+      "title": "灯塔信袋",
+      "jobId": "483caaff-12e7-42b4-a3f9-87085c77a942",
+      "versionId": "aacc1169-6df3-492a-882b-254214c95f18",
+      "gameId": "725bd3e3-ae16-46e4-a7a2-bffaf91d93b5",
+      "mode": "demo",
+      "preferences": {
+        "length": "campaign"
+      },
+      "planner": {
+        "beats": [
+          "校时",
+          "叠图",
+          "比对称重",
+          "追查引文源",
+          "印模排除",
+          "复原转运时间窗"
+        ],
+        "stamp": 206,
+        "style": "aurora",
+        "artKit": [
+          "卷宗图集：印记、物证、照片和时钟道具",
+          "可操作刻度与证据使用真实控件"
+        ],
+        "family": "mystery",
+        "length": "campaign",
+        "source": "stated",
+        "artMode": "trusted-library",
+        "chapters": 6,
+        "provider": "bounded-demo",
+        "departure": 205,
+        "clockDelta": -2,
+        "difficulty": "normal",
+        "endCondition": "翻查原件、操作物证仪器、回访并提交可核验的结论。六案串成一条证据链，最终决定如何公开。",
+        "hasPlayerImage": false
+      },
+      "builder": {
+        "forks": 3,
+        "family": "mystery",
+        "endings": 2,
+        "chapters": 6,
+        "provider": "bounded-demo"
+      },
+      "reviewed": {
+        "paths": 18,
+        "actions": 381,
+        "endings": 2,
+        "chapters": 6
+      },
+      "ordered": [
+        [
+          "plan",
+          "system",
+          "queued"
+        ],
+        [
+          "plan",
+          "planner",
+          "started"
+        ],
+        [
+          "plan",
+          "planner",
+          "ok"
+        ],
+        [
+          "build",
+          "builder",
+          "started"
+        ],
+        [
+          "build",
+          "builder",
+          "ok"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "started"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "ok"
+        ],
+        [
+          "store",
+          "worker",
+          "started"
+        ],
+        [
+          "store",
+          "worker",
+          "ok"
+        ],
+        [
+          "done",
+          "worker",
+          "ok"
+        ]
+      ],
+      "plannerHandoffMatches": true,
+      "remote": [
+        "cover.png",
+        "game.json",
+        "manifest.json"
+      ],
+      "draftDenied": true,
+      "sameVersion": true,
+      "full": true,
+      "ending": 1,
+      "restoredAt": 2,
+      "restoredEnding": true,
+      "choices": [
+        1,
+        1,
+        1
+      ],
+      "clock": [
+        127,
+        206,
+        205
+      ],
+      "corrected": "03:28",
+      "sameEarlyVerdict": "contradicted"
+    },
+    {
+      "variant": "rescue-first",
+      "family": "adventure",
+      "title": "潮痕工棚",
+      "jobId": "307f390b-24e2-4038-b6e3-34e550d6629e",
+      "versionId": "64edef54-1d56-488f-8c78-3d755eb829e3",
+      "gameId": "034ad54a-75cb-4fa1-bdd9-13e5468c94c8",
+      "mode": "demo",
+      "preferences": {
+        "length": "campaign"
+      },
+      "planner": {
+        "tide": 4,
+        "beats": [
+          "探灯与补给",
+          "涨潮与双道",
+          "雾区拖带",
+          "开闸与激流",
+          "逆流追踪",
+          "攻守潮核",
+          "转运与复核",
+          "双灯终航"
+        ],
+        "style": "aurora",
+        "artKit": [
+          "港区图集：玩家艇、救援船、潮影、潮核",
+          "程序地形：水域、礁石与航标"
+        ],
+        "family": "adventure",
+        "length": "campaign",
+        "source": "stated",
+        "artMode": "trusted-library",
+        "chapters": 8,
+        "provider": "bounded-demo",
+        "difficulty": "normal",
+        "rescueFirst": true,
+        "endCondition": "循航标探路、调潮尺、接救援缆并守住双灯。各航结束可休整；你带走的装备会改变之后的操作。",
+        "hasPlayerImage": false
+      },
+      "builder": {
+        "forks": 3,
+        "family": "adventure",
+        "endings": 2,
+        "chapters": 8,
+        "provider": "bounded-demo"
+      },
+      "reviewed": {
+        "paths": 33,
+        "actions": 1130,
+        "endings": 2,
+        "chapters": 8
+      },
+      "ordered": [
+        [
+          "plan",
+          "system",
+          "queued"
+        ],
+        [
+          "plan",
+          "planner",
+          "started"
+        ],
+        [
+          "plan",
+          "planner",
+          "ok"
+        ],
+        [
+          "build",
+          "builder",
+          "started"
+        ],
+        [
+          "build",
+          "builder",
+          "ok"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "started"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "ok"
+        ],
+        [
+          "store",
+          "worker",
+          "started"
+        ],
+        [
+          "store",
+          "worker",
+          "ok"
+        ],
+        [
+          "done",
+          "worker",
+          "ok"
+        ]
+      ],
+      "plannerHandoffMatches": true,
+      "remote": [
+        "cover.png",
+        "game.json",
+        "manifest.json"
+      ],
+      "draftDenied": true,
+      "sameVersion": true,
+      "full": true,
+      "ending": 1,
+      "restoredAt": 2,
+      "restoredEnding": true,
+      "choices": [
+        1,
+        0,
+        1
+      ]
+    },
+    {
+      "variant": "scan-first",
+      "family": "adventure",
+      "title": "潮痕工棚",
+      "jobId": "d0172b4a-e7f0-426c-a42f-ada5da30d2ed",
+      "versionId": "c757892a-e0d7-44c6-9bb6-0f98a880b2eb",
+      "gameId": "79a3766e-5518-45cb-9372-ae1186f68ed4",
+      "mode": "demo",
+      "preferences": {
+        "length": "campaign"
+      },
+      "planner": {
+        "tide": 4,
+        "beats": [
+          "探灯与补给",
+          "涨潮与双道",
+          "雾区拖带",
+          "开闸与激流",
+          "逆流追踪",
+          "攻守潮核",
+          "转运与复核",
+          "双灯终航"
+        ],
+        "style": "aurora",
+        "artKit": [
+          "港区图集：玩家艇、救援船、潮影、潮核",
+          "程序地形：水域、礁石与航标"
+        ],
+        "family": "adventure",
+        "length": "campaign",
+        "source": "stated",
+        "artMode": "trusted-library",
+        "chapters": 8,
+        "provider": "bounded-demo",
+        "difficulty": "normal",
+        "rescueFirst": false,
+        "endCondition": "循航标探路、调潮尺、接救援缆并守住双灯。各航结束可休整；你带走的装备会改变之后的操作。",
+        "hasPlayerImage": false
+      },
+      "builder": {
+        "forks": 3,
+        "family": "adventure",
+        "endings": 2,
+        "chapters": 8,
+        "provider": "bounded-demo"
+      },
+      "reviewed": {
+        "paths": 33,
+        "actions": 1141,
+        "endings": 2,
+        "chapters": 8
+      },
+      "ordered": [
+        [
+          "plan",
+          "system",
+          "queued"
+        ],
+        [
+          "plan",
+          "planner",
+          "started"
+        ],
+        [
+          "plan",
+          "planner",
+          "ok"
+        ],
+        [
+          "build",
+          "builder",
+          "started"
+        ],
+        [
+          "build",
+          "builder",
+          "ok"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "started"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "ok"
+        ],
+        [
+          "store",
+          "worker",
+          "started"
+        ],
+        [
+          "store",
+          "worker",
+          "ok"
+        ],
+        [
+          "done",
+          "worker",
+          "ok"
+        ]
+      ],
+      "plannerHandoffMatches": true,
+      "remote": [
+        "cover.png",
+        "game.json",
+        "manifest.json"
+      ],
+      "draftDenied": true,
+      "sameVersion": true,
+      "full": true,
+      "ending": 0,
+      "restoredAt": 2,
+      "restoredEnding": true,
+      "choices": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "variant": "protect-upper",
+      "family": "defense",
+      "title": "风堤配电间",
+      "jobId": "ecd7318d-5f1b-482d-91cc-8884ea16fef5",
+      "versionId": "124c5bb0-fb8a-4211-b40d-42ef1e65cff6",
+      "gameId": "0213c283-dac8-419f-8fd8-0cb1271e7ae3",
+      "mode": "demo",
+      "preferences": {
+        "length": "campaign"
+      },
+      "planner": {
+        "beats": [
+          "双线与功率",
+          "听辨呼叫",
+          "干扰与取舍",
+          "反向来波",
+          "放行与反证",
+          "末站交班"
+        ],
+        "style": "aurora",
+        "artKit": [
+          "电轨图集：三种塔、来敌与友方信号",
+          "程序轨道：来波方向、射程与功率状态"
+        ],
+        "family": "defense",
+        "length": "campaign",
+        "source": "stated",
+        "artMode": "trusted-library",
+        "chapters": 6,
+        "provider": "bounded-demo",
+        "difficulty": "normal",
+        "endCondition": "布塔、配电，拦住危险涌流，给友方呼号留出通路。方向和负载每波变化；远征选择会改变后续电路。",
+        "protectedLane": "upper",
+        "hasPlayerImage": false
+      },
+      "builder": {
+        "forks": 3,
+        "family": "defense",
+        "endings": 2,
+        "chapters": 6,
+        "provider": "bounded-demo"
+      },
+      "reviewed": {
+        "paths": 21,
+        "actions": 852,
+        "endings": 2,
+        "chapters": 6
+      },
+      "ordered": [
+        [
+          "plan",
+          "system",
+          "queued"
+        ],
+        [
+          "plan",
+          "planner",
+          "started"
+        ],
+        [
+          "plan",
+          "planner",
+          "ok"
+        ],
+        [
+          "build",
+          "builder",
+          "started"
+        ],
+        [
+          "build",
+          "builder",
+          "ok"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "started"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "ok"
+        ],
+        [
+          "store",
+          "worker",
+          "started"
+        ],
+        [
+          "store",
+          "worker",
+          "ok"
+        ],
+        [
+          "done",
+          "worker",
+          "ok"
+        ]
+      ],
+      "plannerHandoffMatches": true,
+      "remote": [
+        "cover.png",
+        "game.json",
+        "manifest.json"
+      ],
+      "draftDenied": true,
+      "sameVersion": true,
+      "full": true,
+      "ending": 0,
+      "restoredAt": 2,
+      "restoredEnding": true,
+      "choices": [
+        1,
+        1,
+        0
+      ]
+    },
+    {
+      "variant": "protect-lower",
+      "family": "defense",
+      "title": "风堤配电间",
+      "jobId": "2994f887-9d39-4275-9407-85493a51ec29",
+      "versionId": "78b93fb6-4de0-427a-ba08-ed4d3aabd995",
+      "gameId": "6927a674-05b9-4c88-9a2d-a1ae89476005",
+      "mode": "demo",
+      "preferences": {
+        "length": "campaign"
+      },
+      "planner": {
+        "beats": [
+          "双线与功率",
+          "听辨呼叫",
+          "干扰与取舍",
+          "反向来波",
+          "放行与反证",
+          "末站交班"
+        ],
+        "style": "aurora",
+        "artKit": [
+          "电轨图集：三种塔、来敌与友方信号",
+          "程序轨道：来波方向、射程与功率状态"
+        ],
+        "family": "defense",
+        "length": "campaign",
+        "source": "stated",
+        "artMode": "trusted-library",
+        "chapters": 6,
+        "provider": "bounded-demo",
+        "difficulty": "normal",
+        "endCondition": "布塔、配电，拦住危险涌流，给友方呼号留出通路。方向和负载每波变化；远征选择会改变后续电路。",
+        "protectedLane": "lower",
+        "hasPlayerImage": false
+      },
+      "builder": {
+        "forks": 3,
+        "family": "defense",
+        "endings": 2,
+        "chapters": 6,
+        "provider": "bounded-demo"
+      },
+      "reviewed": {
+        "paths": 21,
+        "actions": 860,
+        "endings": 2,
+        "chapters": 6
+      },
+      "ordered": [
+        [
+          "plan",
+          "system",
+          "queued"
+        ],
+        [
+          "plan",
+          "planner",
+          "started"
+        ],
+        [
+          "plan",
+          "planner",
+          "ok"
+        ],
+        [
+          "build",
+          "builder",
+          "started"
+        ],
+        [
+          "build",
+          "builder",
+          "ok"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "started"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "ok"
+        ],
+        [
+          "store",
+          "worker",
+          "started"
+        ],
+        [
+          "store",
+          "worker",
+          "ok"
+        ],
+        [
+          "done",
+          "worker",
+          "ok"
+        ]
+      ],
+      "plannerHandoffMatches": true,
+      "remote": [
+        "cover.png",
+        "game.json",
+        "manifest.json"
+      ],
+      "draftDenied": true,
+      "sameVersion": true,
+      "full": true,
+      "ending": 1,
+      "restoredAt": 2,
+      "restoredEnding": true,
+      "choices": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "ab": {
+    "adventure": {
+      "changed": "chapters[0].tasks",
+      "tide": 4,
+      "sameAction": {
+        "target": "h",
+        "moves": [
+          1,
+          1,
+          1,
+          1,
+          2,
+          2
+        ],
+        "control": "sail-action"
+      },
+      "outcomes": [
+        {
+          "variant": "rescue-first",
+          "versionId": "64edef54-1d56-488f-8c78-3d755eb829e3",
+          "chapterOneTasks": [
+            "tow@h:0",
+            "scan@a:0",
+            "scan@c:0",
+            "dock@X:0"
+          ],
+          "browser": {
+            "taskAfter": 1,
+            "feedback": "已完成：先接住芦口小艇。",
+            "capture": "campaign-sail-rescue-first-opening.png"
+          }
+        },
+        {
+          "variant": "scan-first",
+          "versionId": "c757892a-e0d7-44c6-9bb6-0f98a880b2eb",
+          "chapterOneTasks": [
+            "scan@a:0",
+            "scan@b:0",
+            "scan@c:0",
+            "tow@h:0",
+            "dock@X:0"
+          ],
+          "browser": {
+            "taskAfter": 0,
+            "feedback": "还不在交互点。看航图上标记的位置和航向。",
+            "capture": "campaign-sail-scan-first-opening.png"
+          }
+        }
+      ]
+    },
+    "defense": {
+      "changed": "chapters[*].losses (plus mirrored briefing)",
+      "sameSetup": [
+        {
+          "lane": 0,
+          "slot": 3,
+          "tower": "piercer"
+        },
+        {
+          "lane": 1,
+          "slot": 9,
+          "tower": "arc"
+        }
+      ],
+      "outcomes": [
+        {
+          "variant": "protect-upper",
+          "versionId": "124c5bb0-fb8a-4211-b40d-42ef1e65cff6",
+          "lossesByChapter": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "browser": {
+            "result": "lost",
+            "wave": 1,
+            "leaks": [
+              1,
+              0
+            ],
+            "feedback": "上轨失守 · 超出护壳损伤额度。重试只重置本章。",
+            "capture": "campaign-grid-protect-upper-opening.png"
+          }
+        },
+        {
+          "variant": "protect-lower",
+          "versionId": "78b93fb6-4de0-427a-ba08-ed4d3aabd995",
+          "lossesByChapter": [
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "browser": {
+            "result": "prep",
+            "wave": 2,
+            "leaks": [
+              1,
+              0
+            ],
+            "feedback": "上波回单 · 截 2 / 2 · 台呼 0 / 0 · 损 1 / 0",
+            "capture": "campaign-grid-protect-lower-opening.png"
+          }
+        }
+      ]
+    },
+    "mystery": {
+      "changed": "chapters[0] clock and evidence",
+      "sameClaim": 0,
+      "outcomes": [
+        {
+          "variant": "clock-fast",
+          "versionId": "1b175ef0-6f8b-420e-a2a0-2b4d55499513",
+          "clock": [
+            129,
+            133,
+            206,
+            205
+          ],
+          "corrected": "03:22",
+          "verdict": "accepted"
+        },
+        {
+          "variant": "clock-slow",
+          "versionId": "aacc1169-6df3-492a-882b-254214c95f18",
+          "clock": [
+            129,
+            127,
+            206,
+            205
+          ],
+          "corrected": "03:28",
+          "verdict": "contradicted"
+        }
+      ]
+    }
+  },
+  "rejected": {
+    "code": "MYSTERY_TIMES",
+    "stage": "plan",
+    "visibleInCreate": true,
+    "noVersion": true
+  }
+}

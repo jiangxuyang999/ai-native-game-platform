@@ -1,0 +1,394 @@
+{
+  "mode": "demo",
+  "browser": "158.0.4370.61",
+  "scope": "isolated Web, actual API, PostgreSQL and private S3-compatible objects",
+  "clock": "Browser RAF advanced by test harness; dispatches ordinary movement and UI actions; no engine state injection.",
+  "runs": [
+    {
+      "jobId": "6ed6ec85-e5a8-42e7-88a6-37cba02f99a1",
+      "versionId": "2f793d5b-7454-4b34-8e35-623e82a3f98d",
+      "gameId": "48136e35-8e5e-48dd-a22c-8c9fba429cad",
+      "order": [
+        [
+          "plan",
+          "system",
+          "queued"
+        ],
+        [
+          "plan",
+          "planner",
+          "started"
+        ],
+        [
+          "plan",
+          "planner",
+          "ok"
+        ],
+        [
+          "build",
+          "builder",
+          "started"
+        ],
+        [
+          "build",
+          "builder",
+          "ok"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "started"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "ok"
+        ],
+        [
+          "store",
+          "worker",
+          "started"
+        ],
+        [
+          "store",
+          "worker",
+          "ok"
+        ],
+        [
+          "done",
+          "worker",
+          "ok"
+        ]
+      ],
+      "plan": {
+        "beats": [
+          "进入回收场",
+          "走位拾荒",
+          "波间工位",
+          "第三波选核心",
+          "终波首领与交班"
+        ],
+        "field": "glass",
+        "style": "moss",
+        "waves": 12,
+        "artKit": [
+          "回收场图集：夜班回收员四帧、四类来敌、监察机与废料",
+          "程序地面与危险提示"
+        ],
+        "family": "rogue",
+        "length": "campaign",
+        "artMode": "trusted-library",
+        "repairs": false,
+        "pressure": "mixed",
+        "provider": "bounded-demo",
+        "difficulty": "normal",
+        "constraints": [
+          "薄荷连射开局 · 你指定",
+          "12 波 · 你指定",
+          "禁止维修 · 你指定",
+          "混合敌群 · 系统补全",
+          "温室 · 你指定"
+        ],
+        "startWeapon": "repeater",
+        "endCondition": "活到终波并击破回收监察机",
+        "hasPlayerImage": false
+      },
+      "review": {
+        "waves": 12,
+        "method": "same-engine replay (not human QA)",
+        "routes": [
+          "bulwark · magnet / module:winch / plating / sweep · 拾取 412 · 存活 32 HP",
+          "volley · amplifier / drive / module:phasecoil / mortar / repeater · 拾取 228 · 存活 24 HP"
+        ],
+        "strategies": [
+          "bulwark",
+          "volley"
+        ],
+        "bossDefeated": true,
+        "replaySeconds": 442,
+        "triggerEvidence": [
+          "winch · 强化出手 575 次",
+          "phasecoil · 强化出手 292 次"
+        ],
+        "stationaryStopsAt": 6
+      },
+      "probe": {
+        "atMs": 2000,
+        "kills": 1
+      },
+      "controls": {
+        "from": 480,
+        "to": 606,
+        "paused": true
+      },
+      "files": [
+        "cover.png",
+        "game.json",
+        "manifest.json"
+      ],
+      "ownerOnlyBeforeRelease": true,
+      "exactVersionAfterRelease": true,
+      "won": true,
+      "route": "volley",
+      "hp": 24,
+      "kills": 239,
+      "picked": 228,
+      "simulatedSeconds": 219,
+      "purchases": [
+        "amplifier",
+        "drive",
+        "module:phasecoil",
+        "mortar",
+        "repeater"
+      ],
+      "waves": 12,
+      "module": "phasecoil",
+      "boostedAttacks": 292
+    },
+    {
+      "jobId": "62c300aa-b33d-4f20-91b5-a93e1852eacc",
+      "versionId": "e2fd7235-4c75-4fd4-8b36-4ad15a2b975d",
+      "gameId": "2e2544a2-27d7-4044-8fd0-4f26c351f949",
+      "order": [
+        [
+          "plan",
+          "system",
+          "queued"
+        ],
+        [
+          "plan",
+          "planner",
+          "started"
+        ],
+        [
+          "plan",
+          "planner",
+          "ok"
+        ],
+        [
+          "build",
+          "builder",
+          "started"
+        ],
+        [
+          "build",
+          "builder",
+          "ok"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "started"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "ok"
+        ],
+        [
+          "store",
+          "worker",
+          "started"
+        ],
+        [
+          "store",
+          "worker",
+          "ok"
+        ],
+        [
+          "done",
+          "worker",
+          "ok"
+        ]
+      ],
+      "plan": {
+        "beats": [
+          "进入回收场",
+          "走位拾荒",
+          "波间工位",
+          "第三波选核心",
+          "终波首领与交班"
+        ],
+        "field": "glass",
+        "style": "moss",
+        "waves": 12,
+        "artKit": [
+          "回收场图集：夜班回收员四帧、四类来敌、监察机与废料",
+          "程序地面与危险提示"
+        ],
+        "family": "rogue",
+        "length": "campaign",
+        "artMode": "trusted-library",
+        "repairs": false,
+        "pressure": "mixed",
+        "provider": "bounded-demo",
+        "difficulty": "normal",
+        "constraints": [
+          "碎铁横扫开局 · 你指定",
+          "12 波 · 你指定",
+          "禁止维修 · 你指定",
+          "混合敌群 · 系统补全",
+          "温室 · 你指定"
+        ],
+        "startWeapon": "sweep",
+        "endCondition": "活到终波并击破回收监察机",
+        "hasPlayerImage": false
+      },
+      "review": {
+        "waves": 12,
+        "method": "same-engine replay (not human QA)",
+        "routes": [
+          "bulwark · arc / magnet / module:winch / plating / sweep · 拾取 480 · 存活 35 HP",
+          "volley · amplifier / drive / module:phasecoil / mortar · 拾取 355 · 存活 28 HP"
+        ],
+        "strategies": [
+          "bulwark",
+          "volley"
+        ],
+        "bossDefeated": true,
+        "replaySeconds": 450,
+        "triggerEvidence": [
+          "winch · 强化出手 331 次",
+          "phasecoil · 强化出手 135 次"
+        ],
+        "stationaryStopsAt": 5
+      },
+      "probe": {
+        "atMs": 2000,
+        "kills": 0
+      },
+      "controls": null,
+      "files": [
+        "cover.png",
+        "game.json",
+        "manifest.json"
+      ],
+      "ownerOnlyBeforeRelease": true,
+      "exactVersionAfterRelease": true,
+      "won": true,
+      "route": "bulwark",
+      "hp": 35,
+      "kills": 248,
+      "picked": 480,
+      "simulatedSeconds": 222,
+      "purchases": [
+        "arc",
+        "magnet",
+        "module:winch",
+        "plating",
+        "sweep"
+      ],
+      "waves": 12,
+      "module": "winch",
+      "boostedAttacks": 331
+    }
+  ],
+  "repair": {
+    "jobId": "b9d74cfa-6164-43dd-8830-b60abb75e5c7",
+    "versionId": "b24c4605-cb7c-4a27-9dad-7a6dca207ce6",
+    "completed": [
+      [
+        "plan",
+        "ok"
+      ],
+      [
+        "build",
+        "ok"
+      ],
+      [
+        "validate",
+        "error"
+      ],
+      [
+        "repair",
+        "ok"
+      ],
+      [
+        "validate",
+        "ok"
+      ],
+      [
+        "store",
+        "ok"
+      ],
+      [
+        "done",
+        "ok"
+      ]
+    ],
+    "diagnosed": {
+      "code": "combat",
+      "wave": 16,
+      "route": "volley",
+      "reason": "hpZero"
+    },
+    "patch": {
+      "to": 39,
+      "from": 37,
+      "waves": 16,
+      "family": "rogue",
+      "provider": "bounded-demo",
+      "finalBoss": true,
+      "adjustedWave": 16,
+      "adjustedField": "pulse"
+    },
+    "repairedRun": {
+      "won": true,
+      "route": "volley",
+      "hp": 18,
+      "kills": 325,
+      "picked": 526,
+      "simulatedSeconds": 310,
+      "purchases": [
+        "amplifier",
+        "drive",
+        "module:phasecoil",
+        "mortar"
+      ],
+      "waves": 16,
+      "module": "phasecoil",
+      "boostedAttacks": 224
+    }
+  },
+  "reviewRefused": {
+    "code": "ROGUE_REVIEW",
+    "sequence": [
+      [
+        "validate",
+        "started"
+      ],
+      [
+        "validate",
+        "error"
+      ],
+      [
+        "repair",
+        "started"
+      ],
+      [
+        "repair",
+        "ok"
+      ],
+      [
+        "validate",
+        "started"
+      ],
+      [
+        "validate",
+        "error"
+      ]
+    ],
+    "noDraft": true
+  },
+  "refused": {
+    "code": "ROGUE_SCOPE",
+    "stage": "plan",
+    "noDraft": true
+  },
+  "touch": {
+    "width": 390,
+    "moved": true,
+    "noHorizontalOverflow": true,
+    "undistortedBoard": true
+  }
+}

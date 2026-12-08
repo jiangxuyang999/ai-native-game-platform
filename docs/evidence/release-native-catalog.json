@@ -1,0 +1,26 @@
+{
+  "replayed": true,
+  "published": 10,
+  "campaigns": [
+    {
+      "title": "余烬回收班",
+      "gameId": "d9384138-ecc8-460b-b369-154778f1dcd9",
+      "publishedVersionId": "eb6adcff-c801-4a31-866f-7ce6226f11d9"
+    },
+    {
+      "title": "查无此街",
+      "gameId": "080df5e2-1136-4e4d-90c4-58df25851def",
+      "publishedVersionId": "566e4534-2c23-47a5-bf3b-6b35ea2a14ca"
+    },
+    {
+      "title": "借道的雷",
+      "gameId": "047a95bc-06b1-4460-a105-0a21ad65991e",
+      "publishedVersionId": "add1e246-77c8-4cc0-a3cd-16b5fee13f33"
+    },
+    {
+      "title": "雾海八夜",
+      "gameId": "c392b566-3000-44fa-aa5a-927c596b2677",
+      "publishedVersionId": "ba11fb8c-1f43-4b66-971e-4cff79b6063c"
+    }
+  ]
+}

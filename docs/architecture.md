@@ -29,7 +29,7 @@ flowchart LR
 | 后端 | Node.js + TypeScript + Fastify；遵循项目受限规则协议，手写严格运行时白名单校验 | API 负责授权、入队、预览和发布，长任务交独立 Worker。比起同时维护 Java/Python 服务和 TS 前端，这次优先共用游戏规则与校验；不是基于未经测试的性能排名。schema 属于代码库；用户和模型只能给**数据**。游戏规则拒绝未知指令/字段，不靠自动删改当作通过。 |
 | 数据库与任务调度 | PostgreSQL；实现默认用 `pg`、参数化 SQL、版本化迁移，每个 Node Worker 并发 1（默认只启一个实例） | 用户、任务、阶段事件、版本与发布指针是关联数据。Worker 用短事务认领，必要时跳过已锁任务；调用模型和传文件不持 DB 锁。前端约每秒轮询到终态。不额外维护 Redis/Kafka/消息队列，吞吐量成瓶颈后再评估。 |
 | 对象存储 | SeaweedFS 单节点私有 S3 桶，服务端 `put/get/head/signRead` 适配器 | 本地 Compose 能提供实际对象服务，评审不必持云账号。规则、manifest、图片由浏览器通过短效 HTTP 地址读取，不能换成 `file://`。MinIO 也是备选，但不同时维护两套；换 OSS 时适配签名、endpoint 和 CORS 并重跑浏览器测试，不声称仅改地址就已兼容。 |
-| Agent 框架 | 不引入通用框架，用 TypeScript 有限状态机编排 Planner → Builder → 确定性校验/打包，最多一次反馈修复 | 两个语义角色各有独立输入、输出和日志，可用同一模型。不把校验器叫作第三个智能体。S6 参考行业信息助手的固定节点、结构化传参和审核回路，但保留同一 Worker；[完整战役的节点与回退](campaign-flow.md)。不为一次有界回退引入第二套运行时。 |
+| Agent 框架 | 用 TypeScript 状态机编排 Planner（大纲＋美术方案）→ Builder（规则）→ Reviewer（回放）→ 私有打包；必要时一次定向返修 | 角色之间传结构化数据，各有输入、输出、耗时和失败原因。Planner/Builder 当前是受限演示逻辑，Reviewer 是同引擎可重复的验收角色，不是第三个在线模型。不为一次回退引入另一套服务；可替换已有模型适配而保留状态机和质量门。[制作顺序与分工](release-workplan.md)。 |
 | 模型服务 | Worker 的 `ModelPort` 分 `demo` 与 `live`。首选一个支持 Responses 协议的服务端 HTTP 适配器；具体供应商与模型 ID **待产品调用授权后确认** | `demo` 只替代两个角色的模型判断，现场仍走真实存储、发布和 Play。`live` 若服务与模型支持结构化输出，就要求项目定义的 JSON，仍做本地校验及业务规则检查；失败不静默切模式。题方 Sol 是开发入口，个人 Astra 用作设计/评审，都不当产品的默认密钥或默认费用来源。 |
 | 游戏运行时 | HTML Canvas 2D + `packages/runtime` 中的可信规则解释器 + 沙箱 iframe | 远端文件决定实体、碰撞和胜负，不按 gameId 切本地组件，也不允许模型投递任意 JS。只支持可解释的二维玩法；不为本次两类核心玩法引入通用游戏引擎。 |
 | 部署 | Docker Compose，优先本地一键复现 | Web、API、Worker、DB、对象存储有确定的启动与初始化顺序；不把公网部署或 Kubernetes 当成交卷前置。 |
@@ -37,7 +37,7 @@ flowchart LR
 
 **构建基线：** Node 24.21.0、Nginx 1.30.2、PostgreSQL 17.9、SeaweedFS 4.56；关键依赖按锁文件：React 19.3.1、Vite 8.4.1、Fastify 5.12.8、`pg` 8.23.1、Sharp 0.35.6、`@fastify/busboy` 3.2.7、Playwright Core 1.65.2。M0 最先证实的是从浏览器读到一个私有对象，M2 再验证整套游戏产物；容器内读取不等同于浏览器验收。没有真实 `live` 调用结果。
 
-**Compose 拓扑**：`web`（默认回环 8080）、`api`、`worker`、`db`、`objects`（默认回环 8333），以及一次性 `init`（迁移、建桶/CORS、curated 样例）。API 与 Worker 共用镜像；`init` 等 DB 和 S3 健康，API/Worker 等 `init` 完成。一次性 `seed` 等 API/Worker 就绪，使用保留账号的短效会话和固定幂等键，走正常 Create Job 和发布 API，始终使用 `demo`。Web 等 `seed` 成功退出；重建时不覆盖已有样例。当前启动命令及实测场景见 [README](../README.md)。
+**Compose 拓扑**：`web`（默认回环 8080）、`api`、`worker`、`db`、`objects`（默认回环 8333），以及一次性 `init`（迁移、建桶/CORS、curated 样例）。API 与 Worker 共用镜像；`init` 等 DB 和 S3 健康，API/Worker 等 `init` 完成。一次性 `seed` 等 API/Worker 就绪，使用保留账号的短效会话和固定幂等键，走正常 Create Job 和发布 API，始终使用 `demo`。默认 demo 引导 1 个街机创作样例和 4 个完整档，另有 2 个策划街机由 `init` 安装。Web 等 `seed` 成功退出；重建时不覆盖已有样例。当前启动命令及实测场景见 [README](../README.md)。
 
 **四个界面只围绕演示动作设计：** Home 的首屏让玩家直接选中卡片开始，不先逼登录；Auth 登录后回到原目标 Create；Create 同屏看到「创意与素材 → 当前步骤 → 预览与发布」，生成中保留输入，失败能看原因；Play 首屏有操作提示、得分/时间和重开/返回，视觉首先服务于可玩性。两天内不用独立编辑器，也不把原题或架构图当成首页。
 
@@ -81,6 +81,6 @@ flowchart LR
 
 邮箱注册/登录/刷新/登出及 Create 保护要真实。**Google 与 GitHub 都要设计，不强制真正接入**：一次性 `state`、PKCE、短期回调事务；Google 验证 OIDC 签名、issuer/audience/nonce，使用 `sub`；GitHub 服务端换码后从受信接口拿稳定用户 ID。不用用户名或邮箱当身份主键。`auth_identities(provider,subject)` 唯一映射本地 user。邮箱相同不自动合并，原账户重认证后才明确绑定。限制回调地址；失败不建立会话，secret 不入前端/日志，不做假登录按钮。
 
-**先砍这些**：真实社交登录、云部署、Remix、社区互动、视频理解、任意代码构建、多 Worker 集群。多轮对话改稿、触屏输入、内容审核、成规模的限额和性能压测也未实现。加载指标只在浏览器本地记录，不存在上报、运营仪表板或线上 SLO。
+**先砍这些**：真实社交登录、云部署、Remix、社区互动、视频理解、任意代码构建、多 Worker 集群。多轮对话改稿、上线级内容审核、规模化限额和性能压测未实现；触屏在部分游戏以浏览器模拟验证，不宣称真实设备适配。加载指标只在浏览器本地记录，不存在上报、运营仪表板或线上 SLO。
 
 技术核对线索：Docker Docs / Control startup and shutdown order；SeaweedFS 官方仓库 / Quick Start；PostgreSQL / SELECT 锁定子句；WHATWG HTML Standard / iframe sandbox；Amazon S3 / presigned URLs。采用这些机制不等于部署已验证。

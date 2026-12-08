@@ -1,0 +1,368 @@
+{
+  "mode": "demo",
+  "browser": "158.0.4370.61",
+  "scope": "isolated Web, actual API, PostgreSQL and private S3-compatible objects",
+  "clock": "Browser RAF advanced by test harness; dispatches ordinary movement and UI actions; no engine state injection.",
+  "runs": [
+    {
+      "jobId": "921db53f-adff-4491-8b92-4d8442feac7c",
+      "versionId": "5d297da2-9874-486d-8929-b6affe21f6e8",
+      "gameId": "0eb0376d-bdfa-4af3-9bfd-433155ae442b",
+      "order": [
+        [
+          "plan",
+          "system",
+          "queued"
+        ],
+        [
+          "plan",
+          "planner",
+          "started"
+        ],
+        [
+          "plan",
+          "planner",
+          "ok"
+        ],
+        [
+          "build",
+          "builder",
+          "started"
+        ],
+        [
+          "build",
+          "builder",
+          "ok"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "started"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "ok"
+        ],
+        [
+          "store",
+          "worker",
+          "started"
+        ],
+        [
+          "store",
+          "worker",
+          "ok"
+        ],
+        [
+          "done",
+          "worker",
+          "ok"
+        ]
+      ],
+      "plan": {
+        "field": "glass",
+        "style": "moss",
+        "waves": 12,
+        "family": "rogue",
+        "length": "campaign",
+        "repairs": false,
+        "pressure": "mixed",
+        "provider": "bounded-demo",
+        "difficulty": "normal",
+        "constraints": [
+          "薄荷连射开局 · 你指定",
+          "12 波 · 你指定",
+          "禁止维修 · 你指定",
+          "混合敌群 · 系统补全",
+          "温室 · 你指定"
+        ],
+        "startWeapon": "repeater",
+        "hasPlayerImage": false
+      },
+      "review": {
+        "waves": 12,
+        "method": "same-engine replay (not human QA)",
+        "routes": [
+          "bulwark · magnet / module:winch / plating / sweep · 拾取 412 · 存活 32 HP",
+          "volley · amplifier / drive / module:phasecoil / mortar / repeater · 拾取 228 · 存活 24 HP"
+        ],
+        "strategies": [
+          "bulwark",
+          "volley"
+        ],
+        "bossDefeated": true,
+        "replaySeconds": 442,
+        "triggerEvidence": [
+          "winch · 强化出手 575 次",
+          "phasecoil · 强化出手 292 次"
+        ],
+        "stationaryStopsAt": 6
+      },
+      "probe": {
+        "atMs": 2000,
+        "kills": 1
+      },
+      "controls": {
+        "from": 480,
+        "to": 606,
+        "paused": true
+      },
+      "files": [
+        "cover.png",
+        "game.json",
+        "manifest.json"
+      ],
+      "ownerOnlyBeforeRelease": true,
+      "exactVersionAfterRelease": true,
+      "won": true,
+      "route": "volley",
+      "hp": 24,
+      "kills": 239,
+      "picked": 228,
+      "simulatedSeconds": 219,
+      "purchases": [
+        "amplifier",
+        "drive",
+        "module:phasecoil",
+        "mortar",
+        "repeater"
+      ],
+      "waves": 12,
+      "module": "phasecoil",
+      "boostedAttacks": 292
+    },
+    {
+      "jobId": "1f22a419-579a-4fcc-809c-75208dad0dba",
+      "versionId": "7546f110-00aa-426a-a11c-e9c28294c36f",
+      "gameId": "49e179ae-ac3c-42c2-80a4-8866f83476e1",
+      "order": [
+        [
+          "plan",
+          "system",
+          "queued"
+        ],
+        [
+          "plan",
+          "planner",
+          "started"
+        ],
+        [
+          "plan",
+          "planner",
+          "ok"
+        ],
+        [
+          "build",
+          "builder",
+          "started"
+        ],
+        [
+          "build",
+          "builder",
+          "ok"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "started"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "ok"
+        ],
+        [
+          "store",
+          "worker",
+          "started"
+        ],
+        [
+          "store",
+          "worker",
+          "ok"
+        ],
+        [
+          "done",
+          "worker",
+          "ok"
+        ]
+      ],
+      "plan": {
+        "field": "glass",
+        "style": "moss",
+        "waves": 12,
+        "family": "rogue",
+        "length": "campaign",
+        "repairs": false,
+        "pressure": "mixed",
+        "provider": "bounded-demo",
+        "difficulty": "normal",
+        "constraints": [
+          "碎铁横扫开局 · 你指定",
+          "12 波 · 你指定",
+          "禁止维修 · 你指定",
+          "混合敌群 · 系统补全",
+          "温室 · 你指定"
+        ],
+        "startWeapon": "sweep",
+        "hasPlayerImage": false
+      },
+      "review": {
+        "waves": 12,
+        "method": "same-engine replay (not human QA)",
+        "routes": [
+          "bulwark · arc / magnet / module:winch / plating / sweep · 拾取 480 · 存活 35 HP",
+          "volley · amplifier / drive / module:phasecoil / mortar · 拾取 355 · 存活 28 HP"
+        ],
+        "strategies": [
+          "bulwark",
+          "volley"
+        ],
+        "bossDefeated": true,
+        "replaySeconds": 450,
+        "triggerEvidence": [
+          "winch · 强化出手 331 次",
+          "phasecoil · 强化出手 135 次"
+        ],
+        "stationaryStopsAt": 5
+      },
+      "probe": {
+        "atMs": 2000,
+        "kills": 0
+      },
+      "controls": null,
+      "files": [
+        "cover.png",
+        "game.json",
+        "manifest.json"
+      ],
+      "ownerOnlyBeforeRelease": true,
+      "exactVersionAfterRelease": true,
+      "won": true,
+      "route": "bulwark",
+      "hp": 35,
+      "kills": 248,
+      "picked": 480,
+      "simulatedSeconds": 222,
+      "purchases": [
+        "arc",
+        "magnet",
+        "module:winch",
+        "plating",
+        "sweep"
+      ],
+      "waves": 12,
+      "module": "winch",
+      "boostedAttacks": 331
+    }
+  ],
+  "repair": {
+    "jobId": "5a0e2949-7477-4f0b-9599-7aa1bbdad1d5",
+    "versionId": "fe22cb20-534f-4008-8372-10413a7c2798",
+    "completed": [
+      [
+        "plan",
+        "ok"
+      ],
+      [
+        "build",
+        "ok"
+      ],
+      [
+        "validate",
+        "error"
+      ],
+      [
+        "repair",
+        "ok"
+      ],
+      [
+        "validate",
+        "ok"
+      ],
+      [
+        "store",
+        "ok"
+      ],
+      [
+        "done",
+        "ok"
+      ]
+    ],
+    "diagnosed": {
+      "code": "combat",
+      "wave": 16,
+      "route": "volley",
+      "reason": "hpZero"
+    },
+    "patch": {
+      "to": 39,
+      "from": 37,
+      "waves": 16,
+      "family": "rogue",
+      "provider": "bounded-demo",
+      "finalBoss": true,
+      "adjustedWave": 16,
+      "adjustedField": "pulse"
+    },
+    "repairedRun": {
+      "won": true,
+      "route": "volley",
+      "hp": 18,
+      "kills": 325,
+      "picked": 526,
+      "simulatedSeconds": 310,
+      "purchases": [
+        "amplifier",
+        "drive",
+        "module:phasecoil",
+        "mortar"
+      ],
+      "waves": 16,
+      "module": "phasecoil",
+      "boostedAttacks": 224
+    }
+  },
+  "reviewRefused": {
+    "code": "ROGUE_REVIEW",
+    "sequence": [
+      [
+        "validate",
+        "started"
+      ],
+      [
+        "validate",
+        "error"
+      ],
+      [
+        "repair",
+        "started"
+      ],
+      [
+        "repair",
+        "ok"
+      ],
+      [
+        "validate",
+        "started"
+      ],
+      [
+        "validate",
+        "error"
+      ]
+    ],
+    "noDraft": true
+  },
+  "refused": {
+    "code": "ROGUE_SCOPE",
+    "stage": "plan",
+    "noDraft": true
+  },
+  "touch": {
+    "width": 390,
+    "moved": true,
+    "noHorizontalOverflow": true,
+    "undistortedBoard": true
+  }
+}

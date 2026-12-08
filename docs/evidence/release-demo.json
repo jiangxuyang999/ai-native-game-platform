@@ -1,0 +1,266 @@
+{
+  "kind": "automated-production-loopback-capture",
+  "scope": "disposable demo stack; partial model simulation only",
+  "browser": "158.0.4370.61",
+  "video": "submission-demo.mp4",
+  "seconds": 111.5,
+  "sha256": "daa1a021a3978a9971639ac7642e3dfc9edcda1281a25cad141710590248b23b",
+  "width": 1440,
+  "height": 900,
+  "fps": 24,
+  "frames": 148,
+  "cdpFrames": 86,
+  "recording": "actual Chromium viewport frames; static waits may be shortened; cards are labeled excerpts; no audio",
+  "auth": {
+    "registered": 201,
+    "loggedOut": 204,
+    "loggedIn": 200
+  },
+  "prompt": "「雨栈回邮案」：做一部雨水邮局推理游戏：机戳 02:17，夜船 02:16 离栈，分拣钟快四分钟。",
+  "jobId": "e80280e1-0bbd-458f-858e-61cf67d705c0",
+  "gameId": "95225475-c912-4724-9a08-90aab801df6a",
+  "versionId": "cb2d914a-be9a-4d5c-ad5c-0f1c1c9aec2a",
+  "stages": [
+    {
+      "seq": 1,
+      "stage": "plan",
+      "role": "system",
+      "outcome": "queued",
+      "elapsedMs": 0
+    },
+    {
+      "seq": 2,
+      "stage": "plan",
+      "role": "planner",
+      "outcome": "started",
+      "elapsedMs": 0
+    },
+    {
+      "seq": 3,
+      "stage": "plan",
+      "role": "planner",
+      "outcome": "ok",
+      "elapsedMs": 1
+    },
+    {
+      "seq": 4,
+      "stage": "build",
+      "role": "builder",
+      "outcome": "started",
+      "elapsedMs": 0
+    },
+    {
+      "seq": 5,
+      "stage": "build",
+      "role": "builder",
+      "outcome": "ok",
+      "elapsedMs": 0
+    },
+    {
+      "seq": 6,
+      "stage": "validate",
+      "role": "reviewer",
+      "outcome": "started",
+      "elapsedMs": 0
+    },
+    {
+      "seq": 7,
+      "stage": "validate",
+      "role": "reviewer",
+      "outcome": "ok",
+      "elapsedMs": 2
+    },
+    {
+      "seq": 8,
+      "stage": "store",
+      "role": "worker",
+      "outcome": "started",
+      "elapsedMs": 0
+    },
+    {
+      "seq": 9,
+      "stage": "store",
+      "role": "worker",
+      "outcome": "ok",
+      "elapsedMs": 33
+    },
+    {
+      "seq": 10,
+      "stage": "done",
+      "role": "worker",
+      "outcome": "ok",
+      "elapsedMs": 0
+    }
+  ],
+  "preview": {
+    "anonymousBeforePublish": 401,
+    "owner": 200
+  },
+  "publicPlay": {
+    "anonymousAccount": 401,
+    "beforePublish": 404,
+    "afterPublish": 200,
+    "files": [
+      "cover.png",
+      "game.json",
+      "manifest.json"
+    ],
+    "sameVersion": true,
+    "verifiedSpecSha256": "fe4f7b88147d7687926502edd856c537fce252453aee2824119ff73294e55fbe",
+    "firstCaseActions": 16,
+    "shownCase": 2,
+    "totalCases": 6
+  },
+  "database": {
+    "draft": {
+      "jobId": "e80280e1-0bbd-458f-858e-61cf67d705c0",
+      "status": "succeeded",
+      "stage": "done",
+      "mode": "demo",
+      "gameId": "95225475-c912-4724-9a08-90aab801df6a",
+      "versionId": "cb2d914a-be9a-4d5c-ad5c-0f1c1c9aec2a",
+      "sourceKind": "create",
+      "manifestSha256": "2fc4189fa3eb43208cf89f80b36fc6c426f61f100532f72f7a811ccd5ba21c62",
+      "objectIds": [
+        "cover",
+        "manifest",
+        "spec"
+      ],
+      "publishedVersionId": null,
+      "publishedAt": null,
+      "eventCount": 10
+    },
+    "published": {
+      "jobId": "e80280e1-0bbd-458f-858e-61cf67d705c0",
+      "status": "succeeded",
+      "stage": "done",
+      "mode": "demo",
+      "gameId": "95225475-c912-4724-9a08-90aab801df6a",
+      "versionId": "cb2d914a-be9a-4d5c-ad5c-0f1c1c9aec2a",
+      "sourceKind": "create",
+      "manifestSha256": "2fc4189fa3eb43208cf89f80b36fc6c426f61f100532f72f7a811ccd5ba21c62",
+      "objectIds": [
+        "cover",
+        "manifest",
+        "spec"
+      ],
+      "publishedVersionId": "cb2d914a-be9a-4d5c-ad5c-0f1c1c9aec2a",
+      "publishedAt": "2026-12-08T16:47:55.561Z",
+      "eventCount": 10
+    }
+  },
+  "console": [
+    {
+      "event": "play.requested",
+      "loadAttemptId": "aa9851f5-b07f-4e77-924c-0598ad07a6cc",
+      "scope": "preview",
+      "elapsedMs": 0
+    },
+    {
+      "event": "play.ready",
+      "loadAttemptId": "aa9851f5-b07f-4e77-924c-0598ad07a6cc",
+      "scope": "preview",
+      "elapsedMs": 326,
+      "gameId": "95225475-c912-4724-9a08-90aab801df6a",
+      "versionId": "cb2d914a-be9a-4d5c-ad5c-0f1c1c9aec2a"
+    },
+    {
+      "event": "play.requested",
+      "loadAttemptId": "2b27fa68-d35f-46e4-b776-f182cab1a8d0",
+      "scope": "play",
+      "elapsedMs": 0
+    },
+    {
+      "event": "play.ready",
+      "loadAttemptId": "2b27fa68-d35f-46e4-b776-f182cab1a8d0",
+      "scope": "play",
+      "elapsedMs": 143,
+      "gameId": "95225475-c912-4724-9a08-90aab801df6a",
+      "versionId": "cb2d914a-be9a-4d5c-ad5c-0f1c1c9aec2a"
+    }
+  ],
+  "serviceLogs": {
+    "api": [
+      {
+        "ts": "2026-12-08T16:47:36.957Z",
+        "event": "job_enqueued",
+        "requestId": "req-15",
+        "jobId": "e80280e1-0bbd-458f-858e-61cf67d705c0",
+        "mode": "demo"
+      },
+      {
+        "ts": "2026-12-08T16:47:49.135Z",
+        "event": "preview_issued",
+        "requestId": "req-1d",
+        "versionId": "cb2d914a-be9a-4d5c-ad5c-0f1c1c9aec2a"
+      },
+      {
+        "ts": "2026-12-08T16:47:55.561Z",
+        "event": "version_published",
+        "requestId": "req-1e",
+        "versionId": "cb2d914a-be9a-4d5c-ad5c-0f1c1c9aec2a"
+      }
+    ],
+    "worker": [
+      {
+        "ts": "2026-12-08T16:47:36.971Z",
+        "event": "job_claimed",
+        "jobId": "e80280e1-0bbd-458f-858e-61cf67d705c0",
+        "attempt": 1
+      },
+      {
+        "ts": "2026-12-08T16:47:37.022Z",
+        "event": "job_succeeded",
+        "jobId": "e80280e1-0bbd-458f-858e-61cf67d705c0",
+        "versionId": "cb2d914a-be9a-4d5c-ad5c-0f1c1c9aec2a"
+      }
+    ]
+  },
+  "segments": [
+    {
+      "label": "STARPORT / LOCAL DEMO",
+      "seconds": 6,
+      "kind": "evidence-card"
+    },
+    {
+      "label": "邮箱注册、退出、重新登录",
+      "seconds": 10.65,
+      "kind": "live-browser"
+    },
+    {
+      "label": "一句话 Create 与 Agent 时间线",
+      "seconds": 15.13,
+      "kind": "live-browser"
+    },
+    {
+      "label": "创作者打开私有试玩",
+      "seconds": 7.11,
+      "kind": "live-browser"
+    },
+    {
+      "label": "显式单击发布并取得公开版本",
+      "seconds": 4.9,
+      "kind": "live-browser"
+    },
+    {
+      "label": "新会话从 Home 匿名游玩并通过第一案",
+      "seconds": 28.71,
+      "kind": "live-browser"
+    },
+    {
+      "label": "EVIDENCE 01 / POSTGRESQL",
+      "seconds": 13,
+      "kind": "evidence-card"
+    },
+    {
+      "label": "EVIDENCE 02 / BROWSER CONSOLE",
+      "seconds": 13,
+      "kind": "evidence-card"
+    },
+    {
+      "label": "EVIDENCE 03 / BACKEND SERVICES",
+      "seconds": 13,
+      "kind": "evidence-card"
+    }
+  ]
+}
