@@ -1,0 +1,73 @@
+/* Folded-rail tactical console. Included by the fixed runner's hashed CSS, never an inline attribute. */
+.campaign-grid {
+  --grid-text: #edf5f6;
+  --grid-muted: #afc6cd;
+  --grid-line: #445f6b;
+  box-sizing: border-box;
+  width: 100%;
+  color: var(--grid-text);
+  background: #14212b;
+  padding: 8px;
+  display: grid;
+  gap: 6px;
+  font: 560 13px/1.38 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.campaign-grid *, .campaign-grid *::before, .campaign-grid *::after { box-sizing: border-box; }
+.campaign-grid [hidden] { display: none !important; }
+.campaign-grid p { margin: 0; }
+.campaign-grid__top { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; }
+.campaign-grid__progress { color: #aedddf; }
+.campaign-grid__credit { margin-inline-start: auto; color: #f8d4a3; white-space: nowrap; }
+.campaign-grid__wave-dots { display: flex; gap: 3px; }
+.campaign-grid__wave-dots span { display: grid; place-items: center; min-width: 17px; height: 17px; border-radius: 4px; background: #233744; color: #adccd4; font-size: 10px; }
+.campaign-grid__wave-dots span[data-state='active'] { background: #d5e8de; color: #162830; }
+.campaign-grid__wave-dots span[data-state='done'] { background: #305a57; color: #c4f0df; }
+.campaign-grid canvas.campaign-grid__map { display: block; width: 100%; height: auto; aspect-ratio: 900 / 248; border: 1px solid var(--grid-line); border-radius: 6px; touch-action: pan-y; }
+.campaign-grid__legend, .campaign-grid__selection, .campaign-grid__report { color: var(--grid-muted); font-size: 12px; }
+.campaign-grid__legend[data-signal='true'] { color: #e6c9fc; }
+.campaign-grid__lanes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.campaign-grid__lane { min-width: 0; padding: 6px; display: grid; gap: 4px; border: 1px solid var(--grid-line); background: #1a2a36; border-radius: 6px; }
+.campaign-grid__lane--0 { border-inline-start: 3px solid #8be4d9; }
+.campaign-grid__lane--1 { border-inline-start: 3px solid #f6c48a; }
+.campaign-grid__lane-top, .campaign-grid__lane-power { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 3px 7px; }
+.campaign-grid__lane-top strong { color: #e2f2ec; }
+.campaign-grid__hull, .campaign-grid__preview { color: #bacfd5; font-size: 12px; }
+.campaign-grid__hull[data-strict='true'] { color: #ffce9e; }
+.campaign-grid__sockets, .campaign-grid__build, .campaign-grid__dispatch { display: flex; flex-wrap: wrap; align-items: stretch; gap: 4px; }
+.campaign-grid button {
+  margin: 0;
+  padding: 4px 6px;
+  min-height: 32px;
+  background: #253944;
+  border: 1px solid #597683;
+  border-radius: 5px;
+  color: var(--grid-text);
+  font: inherit;
+  cursor: pointer;
+}
+.campaign-grid button:hover:not(:disabled), .campaign-grid button[aria-pressed='true'] { background: #36535b; border-color: #d8f6e7; }
+.campaign-grid button:focus-visible, .campaign-grid summary:focus-visible { outline: 2px solid #ffde9f; outline-offset: 1px; }
+.campaign-grid button:disabled { opacity: .57; cursor: not-allowed; }
+.campaign-grid__sockets button { flex: 1 1 36px; padding-inline: 2px; white-space: nowrap; }
+.campaign-grid__sockets button[data-power='on'] { color: #abf5d8; border-color: #77b3a4; }
+.campaign-grid__sockets button[data-power='off'] { color: #ffd0a5; border-style: dashed; }
+.campaign-grid__lane-power button { min-height: 29px; font-size: 12px; }
+.campaign-grid__lane-power span { color: #bdd7db; font-size: 12px; }
+.campaign-grid__action-area { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px; }
+.campaign-grid__build { flex: 1 1 auto; }
+.campaign-grid__build button { flex: 1 1 auto; }
+.campaign-grid__dispatch { flex: 1 0 auto; }
+.campaign-grid__dispatch button { flex: 1 1 auto; }
+.campaign-grid button.campaign-grid__primary { color: #092923; background: #a1e2cd; border-color: #bddccd; font-weight: 760; }
+.campaign-grid button.campaign-grid__primary:hover:not(:disabled) { background: #c6f5e3; }
+.campaign-grid__status { color: #e2f1ed; font-weight: 650; }
+.campaign-grid__status[data-danger='true'] { color: #ffd2a0; }
+.campaign-grid__brief { border-top: 1px solid #354e57; padding-top: 3px; color: #c2d6de; font-size: 12px; }
+.campaign-grid__brief summary { cursor: pointer; color: #cfe8ed; }
+.campaign-grid__brief p { margin-block-start: 5px; }
+@media (max-width: 440px), (pointer: coarse) {
+  .campaign-grid button { min-height: 40px; }
+  .campaign-grid__sockets button { flex-basis: 24px; }
+}

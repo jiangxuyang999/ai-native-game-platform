@@ -18,9 +18,9 @@ class SeedFailure extends Error {
 
 async function seedCreate(): Promise<void> {
   const args=process.argv.slice(2);
-  if(args.length>1||args.some(flag=>flag!=='--chapters'))throw new SeedFailure('seed_bad_flag');
-  const chapters=args.length===1;
-  if(chapters&&generationMode()!=='demo')throw new SeedFailure('seed_chapters_demo_only');
+  if(new Set(args).size!==args.length||args.some(flag=>flag!=='--chapters'&&flag!=='--campaigns'))throw new SeedFailure('seed_bad_flag');
+  const chapters=args.includes('--chapters'),campaigns=args.includes('--campaigns');
+  if((chapters||campaigns)&&generationMode()!=='demo')throw new SeedFailure('seed_chapters_demo_only');
   const origin = httpOrigin('WEB_ORIGIN');
   const api = httpOrigin('SEED_API_ORIGIN');
   const parsed = new URL(api);
@@ -58,7 +58,7 @@ async function seedCreate(): Promise<void> {
       return await response.json() as T;
     }
     const deadline = Date.now() + waitMs;
-    for (const {key:seedKey,input,genre} of createSeeds(chapters)) {
+    for (const {key:seedKey,input,genre} of createSeeds(chapters,campaigns)) {
       const queued = await call<SubmitJobResult>('/api/jobs', 202, { body: input, key: seedKey });
       if (typeof queued.jobId !== 'string' || !gameIdLooksValid(queued.jobId)) throw new SeedFailure('seed_job_identity');
       let job: JobDetails | undefined;

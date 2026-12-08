@@ -1,8 +1,12 @@
 import { runnerScript, runnerScriptHash, runnerStyle, runnerStyleHash } from 'virtual:starport-runner';
 import { arena, gameStats, initialGameState } from '../../../../packages/runtime/src/index.ts';
 import { stageStep } from '../../../../packages/runtime/src/stage/adventure.ts';
-import { expectedStageStart, parseCheckpoint } from '../../../../packages/runtime/src/stage/checkpoint.ts';
-import type { StageCheckpoint } from '../../../../packages/runtime/src/stage/checkpoint.ts';
+import { expectedStageStart } from '../../../../packages/runtime/src/stage/checkpoint.ts';
+import { parsePlayCheckpoint } from './play-checkpoint.ts';
+import type { PlayCheckpoint } from './play-checkpoint.ts';
+import { isCampaign } from '../../../../packages/runtime/src/campaign/spec.ts';
+import { advanceJourney, campaignStats, clearJourney, launchJourney } from '../../../../packages/runtime/src/campaign/journey.ts';
+import type { CampaignCheckpoint } from '../../../../packages/runtime/src/campaign/journey.ts';
 import { isDefense, isStage } from '../../../../packages/runtime/src/stage/spec.ts';
 import type { PlayArtifact } from './load-artifact.ts';
 import { exact, runnerProtocol, validStats } from './runner-protocol.ts';
@@ -36,8 +40,8 @@ type Phase = 'frame' | 'binding' | 'init' | 'ready' | 'ended' | 'closed';
 export function mountRunner(container: HTMLElement, artifact: PlayArtifact, callbacks: {
   onReport: (kind: 'READY' | 'STATE' | 'END', stats: PlayStats) => void;
   onFailure: () => void;
-  initialCheckpoint:StageCheckpoint|null;
-  onCheckpoint: (save:StageCheckpoint)=>void;
+  initialCheckpoint:PlayCheckpoint|null;
+  onCheckpoint: (save:PlayCheckpoint)=>void;
 }): () => void {
   const frame = document.createElement('iframe');
   frame.title = '隔离游戏画布';
@@ -52,6 +56,8 @@ export function mountRunner(container: HTMLElement, artifact: PlayArtifact, call
   let seq = -1;
   let elapsed = 0;
   let lastChapter = 0;
+  const beginning=callbacks.initialCheckpoint;
+  let journey:CampaignCheckpoint=beginning?.kind==='campaign'?beginning:launchJourney();
   const timer = window.setTimeout(fail, 8_000);
 
   function destroy() {
@@ -108,11 +114,20 @@ export function mountRunner(container: HTMLElement, artifact: PlayArtifact, call
         data.protocol !== runnerProtocol || data.nonce !== nonce || data.versionId !== artifact.versionId || data.seq !== seq + 1 ||
         !validStats(data.stats, artifact.spec) || data.stats.elapsedMs < elapsed) return fail();
     const stats=data.stats,spec=artifact.spec;
-    let checkpoint:StageCheckpoint|undefined;
-    if(hasSave){
+    let checkpoint:PlayCheckpoint|undefined;
+    if(isCampaign(spec)&&phase==='ready'&&!hasSave)return fail();
+    if(hasSave&&isCampaign(spec)){
+      if(phase!=='ready')return fail();
+      checkpoint=parsePlayCheckpoint(data.checkpoint,spec);
+      if(checkpoint?.kind!=='campaign'||!sameStats(stats,campaignStats(spec,checkpoint)))return fail();
+      const next=journey.phase==='chapter'?clearJourney(spec,journey):advanceJourney(spec,journey,
+        spec.chapters[journey.part]?.fork?checkpoint.choices.at(-1):undefined);
+      if(next===journey||!sameStats(checkpoint,next)||data.kind!==(next.phase==='ending'?'END':'STATE'))return fail();
+      journey=checkpoint;
+    }else if(hasSave){
       if(phase!=='ready'||data.kind!=='STATE'||!isStage(spec)||!('chapter' in stats))return fail();
-      checkpoint=parseCheckpoint(data.checkpoint,spec);
-      if(!checkpoint||checkpoint.part+1!==stats.chapter||Math.round(checkpoint.tick*stageStep)>stats.elapsedMs)return fail();
+      checkpoint=parsePlayCheckpoint(data.checkpoint,spec);
+      if(!checkpoint||checkpoint.kind==='campaign'||checkpoint.part+1!==stats.chapter||Math.round(checkpoint.tick*stageStep)>stats.elapsedMs)return fail();
       const checkpointElapsed=Math.round(checkpoint.tick*stageStep);
       if(checkpoint.kind==='adventure'&&(stats.chapter!==lastChapter+1||stats.event!=='start'||stats.elapsedMs-checkpointElapsed>67))return fail();
       if(checkpoint.kind==='defense') {
@@ -128,9 +143,9 @@ export function mountRunner(container: HTMLElement, artifact: PlayArtifact, call
           checkpoint.resolved!==(stats.mystery.phase==='resolved')))return fail();
     }
     if (phase === 'init') {
-      const initial=isStage(spec) ? expectedStageStart(spec,callbacks.initialCheckpoint) : gameStats(initialGameState(spec));
+      const initial=isCampaign(spec)?campaignStats(spec,journey):isStage(spec) ? expectedStageStart(spec,beginning?.kind==='campaign'?null:beginning) : gameStats(initialGameState(spec));
       if(data.kind!=='READY'||!sameStats(stats,initial))return fail();
-      phase = 'ready';
+      phase = isCampaign(spec)&&journey.phase==='ending'?'ended':'ready';
       clearTimeout(timer);
     } else {
       if (stats.elapsedMs <= elapsed || (data.kind === 'STATE' ? stats.result !== 'playing' : data.kind !== 'END' || stats.result === 'playing')) return fail();

@@ -11,4 +11,9 @@ export const chapterShowcase:readonly CreateSeed[]=[
   {key:'create-demo-switchyard-v1',genre:'defense',input:{assets:[],prompt:'「废电轨」：遗迹深处的输电站。\n在双轨布塔，优先保护下轨的能源箱；守四波，能换轨支援。'}},
   {key:'create-demo-night-mail-v1',genre:'mystery',input:{assets:[],prompt:'「末班夜邮」：雨后的海港，最后一班船离栈。\n翻找信袋物证，机戳 02:17，开船 02:16，分拣钟慢两分。'}},
 ];
-export const createSeeds=(chapters:boolean)=>chapters?[original,...chapterShowcase]:[original];
+export const campaignShowcase:readonly CreateSeed[]=[
+  {key:'create-campaign-fog-lamps-v1',genre:'adventure',input:{assets:[],prompt:'「雾海八夜」：在星港雾海制作完整战役，俯视探索 RPG，先救援浮屋的小艇，潮尺调四格。'}},
+  {key:'create-campaign-borrow-thunder-v1',genre:'defense',input:{assets:[],prompt:'「借道的雷」：在废弃电轨做完整塔防，优先保护下轨，让呼号安全出站。'}},
+  {key:'create-campaign-dead-letter-v1',genre:'mystery',input:{assets:[],prompt:'「查无此街」：做一部潮港死信科完整推理游戏，机戳 02:17，夜船 02:16 离栈，分拣钟快四分钟。'}},
+];
+export const createSeeds=(chapters:boolean,campaigns=false)=>[original,...(chapters?chapterShowcase:[]),...(campaigns?campaignShowcase:[])];

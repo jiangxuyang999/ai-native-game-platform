@@ -2,6 +2,8 @@ import { crc32, deflateSync } from 'node:zlib';
 import { isDefense, isMystery, isStage } from '../../../../packages/runtime/src/stage/spec.ts';
 import type { AdventureSpec, DefenseSpec, MysterySpec, PlaySpec } from '../../../../packages/runtime/src/stage/spec.ts';
 import { styleColors } from './stage.ts';
+import { isCampaign } from '../../../../packages/runtime/src/campaign/spec.ts';
+import type { CampaignSpec } from '../../../../packages/runtime/src/campaign/spec.ts';
 
 function chunk(tag: string, body: Buffer): Buffer {
   const bytes = Buffer.alloc(body.length + 12);
@@ -15,6 +17,7 @@ function chunk(tag: string, body: Buffer): Buffer {
 // Trusted, deterministic illustration of the validated rules, not model pixels
 // or a reused curated cover. Neither this renderer nor the port reads asset URLs.
 export function renderGenerationCover(spec: PlaySpec): Uint8Array {
+  if (isCampaign(spec)) return campaignCover(spec);
   if (isStage(spec)) return isDefense(spec)?defenseCover(spec):isMystery(spec)?mysteryCover(spec):stageCover(spec);
   const w = 320, h = 180, stride = w * 3 + 1;
   const pixels = Buffer.alloc(stride * h);
@@ -128,6 +131,43 @@ function mysteryCover(spec:MysterySpec):Uint8Array {
       : paper?(y%19===0&&x>219&&x<338?[154,130,110]:[223+dots,200+dots,170+dots])
       : [19+halo*28+dots*.45,29+halo*27+dots*.47,40+halo*31+dots*.52];
     for(let k=0;k<3;k++) pixels[y*stride+1+x*3+k]=shades[k]!;
+  }
+  const header=Buffer.alloc(13);header.writeUInt32BE(w);header.writeUInt32BE(h,4);header[8]=8;header[9]=2;
+  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',header),chunk('IDAT',deflateSync(pixels)),chunk('IEND',Buffer.alloc(0))]);
+}
+
+function campaignCover(spec:CampaignSpec) {
+  const w=384,h=192,stride=w*3+1,pixels=Buffer.alloc(stride*h);
+  const [,water,accent,bright]=styleColors[spec.style];
+  const map=spec.family==='adventure'?spec.chapters[0]!.map:undefined;
+  const clock=spec.family==='mystery'?spec.chapters[0]!.readings:undefined;
+  const tilt=(spec.seed%42)-21;
+  function color(hex:string){return [1,3,5].map(i=>Number.parseInt(hex.slice(i,i+2),16));}
+  const blue=color(water),glow=color(accent),highlight=color(bright);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=y*stride+1+x*3,haze=Math.max(0,1-Math.hypot((x-270)/282,(y-93)/148)),grain=((x*97+y*31+spec.seed)%7)*.7;
+    let rgb=[16+haze*19+grain,27+haze*35+grain,41+haze*37+grain];
+    if(map){
+      const gx=Math.floor((x-113+(y-60)*.18)/11),gy=Math.floor((y-16)/12),tile=map[gy]?.[gx];
+      if(tile==='.'||tile==='>')rgb=blue.map((n,k)=>.46*n+(rgb[k]??0)*.64+(x%18===0?9:0));
+      else if(tile==='#')rgb=[27+grain,47+grain,52+grain];
+      else if(tile)rgb=tile==='+'?[97,153,126]:highlight;
+      const beam=Math.abs(y-105-(x-190)*.24);
+      if(x>190&&x<343&&beam<4+(x-190)*.17)rgb=rgb.map((n,k)=>n*.66+(glow[k]??0)*.34);
+    }else if(clock){
+      const rad=Math.hypot(x-187,y-94),angle=Math.atan2(x-187,94-y),hand=(clock[1]!-clock[0]!)*Math.PI/12;
+      if(rad<61)rgb=[197+grain,178+grain,144+grain];
+      if(rad>61&&rad<68||rad>53&&rad<59&&Math.abs(Math.sin(angle*12))<.2)rgb=[118,138,120];
+      if(rad<52&&Math.cos(angle-hand)>.998)rgb=[165,72,67];
+      if(x>257&&x<355&&y>68+(x-257)*.1&&y<152+(x-257)*.1)rgb=y%17!==0?[210+grain,189+grain,151+grain]:[139,131,104];
+    }else{
+      const rail=Math.abs(y-64-tilt*.16)<3||Math.abs(y-136+tilt*.16)<3;
+      if(x>42&&x<352&&rail)rgb=glow;
+      if([120,182,237,300].some(cx=>Math.hypot(x-cx,y-(cx%2===0?52:60))<8)||[145,213,272,325].some(cx=>Math.abs(x-cx)+Math.abs(y-136)<12))rgb=highlight;
+      if(x>189&&x<194&&y>47&&y<150)rgb=[121,101,147];
+    }
+    if(x>18&&x<102&&y>151&&y<166&&(x-18)%11<7&&Math.floor((x-18)/11)<spec.chapters.length)rgb=glow;
+    for(let k=0;k<3;k++)pixels[i+k]=rgb[k]!;
   }
   const header=Buffer.alloc(13);header.writeUInt32BE(w);header.writeUInt32BE(h,4);header[8]=8;header[9]=2;
   return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',header),chunk('IDAT',deflateSync(pixels)),chunk('IEND',Buffer.alloc(0))]);

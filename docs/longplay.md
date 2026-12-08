@@ -1,6 +1,6 @@
 # 星港三作 · 能玩几小时的游戏怎么做
 
-**2026-12-08｜长篇设计与实机范围分列。** M3 的三款默认样例仍是 25–30 秒街机；新版已有 [RPG](evidence/s0-stage.md)、[塔防](evidence/s1-defense.md)、[物证调查](evidence/s2-mystery.md)三个可玩首段和[本机检查点](evidence/s4-checkpoints.md)，不是下文的完整战役。[旧版实测](evidence/m3.md)和[上一轮短切片](night-shift.md)都保留。[S5](evidence/s5-adventure.md) 已实测触屏 RPG 和「先送货，再护送／恢复供电」的两段组合。本页仍是多小时战役的内容工作单，不把首章机制算作长篇。[点开三段规则桌测](longplay-table.html)：可以操作，不是产品的 Create 或 Play，也不证明整章已做好。
+**2026-12-08｜长篇设计与实机范围分列。** M3 的三款默认样例仍是 25–30 秒街机；新版已有 [RPG](evidence/s0-stage.md)、[塔防](evidence/s1-defense.md)、[物证调查](evidence/s2-mystery.md)三个可玩首段和[本机检查点](evidence/s4-checkpoints.md)，不是下文的完整战役。[旧版实测](evidence/m3.md)和[上一轮短切片](night-shift.md)都保留。[S5](evidence/s5-adventure.md) 已实测触屏 RPG 和「先送货，再护送／恢复供电」的两段组合。下方仍是初版多小时内容设计，不等于当前已实现每项细节。S6 已交付八航／六远征／六案的可通关本地版本；以[实际取证](evidence/s6-campaign.md)为准，不把目标时长或设计条目写成实测。[点开三段规则桌测](longplay-table.html)：可以操作，不是产品的 Create 或 Play，也不证明整章已做好。
 
 **导航：** [选哪三款](#picks) · [探索 RPG](#g1) · [路线肉鸽塔防](#g2) · [互动推理](#g3) · [首批美术](#art) · [开发与验收流程](#production) · [玩家怎样创作](#creation) · [三类实机操作](#perform) · [几行创意与首页同水准的验收线](#parity)。以下分钟数都是**初见首通调优目标**，不含挂机、失败重刷、二周目或强制等文本；没有玩家计时数据。每款有独立入口、存档和结局。
 

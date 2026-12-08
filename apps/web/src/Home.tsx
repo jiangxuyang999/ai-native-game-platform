@@ -24,6 +24,7 @@ function OrbitIllustration() {
   </svg>;
 }
 
+const isCampaign=(game:GameCard)=>game.tags.includes('完整战役');
 const isChapter=(game:GameCard)=>game.tags.includes('可试玩首章');
 
 function CatalogCard({ game, refreshCover }: { game: GameCard; refreshCover: () => void }) {
@@ -33,7 +34,7 @@ function CatalogCard({ game, refreshCover }: { game: GameCard; refreshCover: () 
     <div className="card-art">
       {!failed ? <img src={game.coverUrl} alt="" width="640" height="320" loading="lazy" referrerPolicy="no-referrer"
         onError={() => { setFailed(true); refreshCover(); }} /> : <span className="art-unavailable">封面暂不可用</span>}
-      <span className="card-badge"><span aria-hidden="true">◆</span> {isChapter(game)?'首章试玩':'已发布'}</span>
+      <span className="card-badge"><span aria-hidden="true">◆</span> {isCampaign(game)?'完整战役':isChapter(game)?'首章试玩':'已发布'}</span>
     </div>
     <div className="card-body">
       <div className="card-tags" aria-label="标签">{game.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
@@ -67,7 +68,7 @@ export function Home() {
     })();
     return () => abort.abort();
   }, [reload]);
-  const chapters=games?.filter(isChapter)??[],quick=games?.filter(game=>!isChapter(game))??[];
+  const campaigns=games?.filter(isCampaign)??[],chapters=games?.filter(isChapter)??[],quick=games?.filter(game=>!isChapter(game)&&!isCampaign(game))??[];
   const card=(game:GameCard)=><CatalogCard key={game.gameId} game={game} refreshCover={()=>{
     if(Date.now()-coverRefreshAt>20_000){setCoverRefreshAt(Date.now());setReload(n=>n+1);}
   }} />;
@@ -87,6 +88,10 @@ export function Home() {
       {failed && <div className="notice" role="alert"><span>未能获取游戏列表。</span><button className="button button-secondary" onClick={() => { setFailed(false); setReload(n => n + 1); }}>重试</button></div>}
       {!failed && !games && <p role="status" className="notice">正在同步游戏列表…</p>}
       {games?.length === 0 && <p className="notice">还没有发布的游戏。<a href="/create">去创作台</a></p>}
+      {campaigns.length>0 && <section className="catalog-group" data-testid="catalog-campaigns" aria-labelledby="campaign-heading">
+        <div className="catalog-group__intro"><h3 id="campaign-heading">完整战役</h3><p>从开场玩到终局，章末选择会影响后续路线。也可以在创作台写一句话制作。</p></div>
+        <div className="game-grid">{campaigns.map(card)}</div>
+      </section>}
       {chapters.length>0 && <section className="catalog-group" data-testid="catalog-chapters" aria-labelledby="chapter-heading">
         <div className="catalog-group__intro"><h3 id="chapter-heading">可操作首章</h3><p>这些作品使用创作台的首章玩法；本地演示不是已完成的长篇。</p></div>
         <div className="game-grid">{chapters.map(card)}</div>

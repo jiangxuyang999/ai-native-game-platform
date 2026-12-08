@@ -50,3 +50,6 @@
 .m1-play__viewport--mystery iframe { position: absolute; inset: 0; }
 .m1-play__viewport--adventure { position: relative; box-sizing: content-box; padding-bottom: 108px; }
 .m1-play__viewport--adventure iframe { position: absolute; inset: 0; }
+
+.m1-play__viewport--campaign { aspect-ratio:auto; height:clamp(37rem,75vw,43rem); }
+.m1-play__viewport--campaign-mystery { height:clamp(38rem,80vw,47rem); }

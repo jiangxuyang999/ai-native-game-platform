@@ -1,5 +1,6 @@
-import { artifactBudget, artifactFormat, canvasRuntime, stageRuntime } from '@starport/contracts';
+import { artifactBudget, artifactFormat, canvasRuntime, stageRuntime, campaignRuntime } from '@starport/contracts';
 import type { ArtifactFile, ArtifactManifest, PlayDescriptor, SignedFile } from '@starport/contracts';
+import { isCampaign } from '../../../../packages/runtime/src/campaign/spec.ts';
 import { isStage, validatePlaySpec } from '../../../../packages/runtime/src/stage/spec.ts';
 import type { PlaySpec } from '../../../../packages/runtime/src/stage/spec.ts';
 import { decodePng } from './png.ts';
@@ -139,7 +140,7 @@ function descriptor(data: unknown, selected: PlaySelection, origin: string): Tic
 
 function manifestFor(data: unknown, ticket: Ticket): ArtifactManifest {
   if (!exact(data, ['format', 'versionId', 'runtime', 'entry', 'files']) || data.format !== artifactFormat ||
-      data.versionId !== ticket.versionId || (data.runtime !== canvasRuntime && data.runtime !== stageRuntime) || data.entry !== 'spec' ||
+      data.versionId !== ticket.versionId || (data.runtime !== canvasRuntime && data.runtime !== stageRuntime && data.runtime !== campaignRuntime) || data.entry !== 'spec' ||
       !Array.isArray(data.files) || data.files.length !== Object.keys(ticket.downloads).length) fail('MANIFEST');
   const manifestPath = new URL(ticket.manifest.url).pathname;
   const parentPath = manifestPath.slice(0, manifestPath.lastIndexOf('/') + 1);
@@ -196,7 +197,7 @@ async function materialize(ticket: Ticket, signal: AbortSignal): Promise<PlayArt
   const data = json(await download(rules, 'application/json', signal), 'SPEC');
   let spec: PlaySpec;
   try { spec = validatePlaySpec(data); } catch { return fail('SPEC'); }
-  if (isStage(spec) !== (manifest.runtime === stageRuntime)) fail('SPEC');
+  if (manifest.runtime !== (isCampaign(spec) ? campaignRuntime : isStage(spec) ? stageRuntime : canvasRuntime)) fail('SPEC');
   if (spec.player.imageRef && !Object.hasOwn(ticket.downloads, spec.player.imageRef)) fail('SPEC');
   let cover: Blob | undefined;
   let playerPng: ArrayBuffer | null = null;

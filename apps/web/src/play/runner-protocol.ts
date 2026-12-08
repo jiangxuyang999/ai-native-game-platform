@@ -1,6 +1,9 @@
 import { arena, runtimeLimits } from '../../../../packages/runtime/src/index.ts';
 import { adventureLife, stageEvents } from '../../../../packages/runtime/src/stage/adventure.ts';
-import type { StageCheckpoint } from '../../../../packages/runtime/src/stage/checkpoint.ts';
+import type { PlayCheckpoint } from './play-checkpoint.ts';
+import { isCampaign } from '../../../../packages/runtime/src/campaign/spec.ts';
+import { campaignReport } from '../../../../packages/runtime/src/campaign/journey.ts';
+import type { CampaignStats } from '../../../../packages/runtime/src/campaign/journey.ts';
 import type { StageStats } from '../../../../packages/runtime/src/stage/adventure.ts';
 import { defenseEvents, maxDefenseCredits } from '../../../../packages/runtime/src/stage/defense.ts';
 import type { DefenseStats } from '../../../../packages/runtime/src/stage/defense.ts';
@@ -21,16 +24,16 @@ export function exact(value: unknown, keys: readonly string[]): value is Record<
 }
 
 export type Init = { kind: 'INIT'; protocol: typeof runnerProtocol; nonce: string; versionId: string;
-  spec: PlaySpec; playerPng: ArrayBuffer | null; checkpoint:StageCheckpoint|null };
+  spec: PlaySpec; playerPng: ArrayBuffer | null; checkpoint:PlayCheckpoint|null };
 export type Report = { kind: 'READY' | 'STATE' | 'END'; protocol: typeof runnerProtocol; nonce: string; versionId: string;
-  seq: number; stats: PlayStats; checkpoint?:StageCheckpoint };
+  seq: number; stats: PlayStats; checkpoint?:PlayCheckpoint };
 export type RunnerFailure = { kind: 'FAIL'; protocol: typeof runnerProtocol; nonce: string };
 
 function inRange(value: unknown, min: number, max: number): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
 }
 
-export type PlayStats = GameStats | StageStats | DefenseStats | MysteryStats;
+export type PlayStats = GameStats | StageStats | DefenseStats | MysteryStats | CampaignStats;
 function mysteryReport(value:unknown,spec:MysterySpec):value is MysteryStats {
   if(!exact(value,['x','y','hp','score','elapsedMs','result','reason','chapter','event','mystery']) || value.hp!==1 ||
       !inRange(value.chapter,1,spec.rooms.length)||!Number.isSafeInteger(value.chapter)||
@@ -75,6 +78,7 @@ function defenseReport(value: unknown,spec:DefenseSpec):value is DefenseStats {
     (value.reason==='hpZero'?min===0&&value.event==='breach':value.reason==='timeout'&&value.event==='timeout');
 }
 export function validStats(value: unknown, spec: PlaySpec): value is PlayStats {
+  if(isCampaign(spec))return campaignReport(value,spec);
   if (isStage(spec)) {
     if (isDefense(spec)) return defenseReport(value,spec);
     if (isMystery(spec)) return mysteryReport(value,spec);

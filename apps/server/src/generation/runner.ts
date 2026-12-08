@@ -9,6 +9,8 @@ import { renderGenerationCover } from './cover.ts';
 import { buildFamily, certifyFamily, describeFamily, planFamily, summarizeFamilyDraft, summarizeFamilyPlan } from './family.ts';
 import { proposeGenre } from '../../../../packages/runtime/src/stage/intent.ts';
 import { demoModel } from './demo.ts';
+import { describeCampaign } from './campaign/production.ts';
+import { produceCampaign } from './campaign/workflow.ts';
 import { GenerationError, validateBuild, validatePlan } from './model.ts';
 import type { AssetSlot, GamePlan, ModelFeedback, ModelPort } from './model.ts';
 import { beginModelStep, claimNextJob, completeJob, defaultLeaseMs, failJob, recordStage, renewLease } from './repository.ts';
@@ -75,7 +77,7 @@ async function processClaim(deps: WorkerDeps, job: ClaimedJob, signal: AbortSign
       throw reason;
     }
     await record({ stage: event.stage, role: event.role, outcome: 'ok',
-      summary: event.stage === 'plan' ? '玩法策划已通过结构校验。' : '已收到规则候选，等待本地校验。',
+      summary: event.stage === 'plan' ? '玩法策划已通过结构校验。' : event.stage === 'repair' ? '已收到修复候选，等待复审。' : '已收到规则候选，等待本地校验。',
       output: summarize(result), elapsedMs: elapsed(start) });
     return result;
   }
@@ -116,6 +118,21 @@ async function processClaim(deps: WorkerDeps, job: ClaimedJob, signal: AbortSign
     const assetSlots: readonly AssetSlot[] = player ? ['player'] : [];
     const prefs = job.preferences ?? {};
     const proposed = proposeGenre(job.prompt, prefs);
+    // Campaign routing goes through the same queue, not a seed-only endpoint.
+    if (proposed.length === 'campaign') {
+      if (job.mode === 'live') throw new GenerationError('CAMPAIGN_LIVE_UNVERIFIED');
+      const spec=await produceCampaign({prompt:job.prompt,prefs,assetSlots},{execute:modelStep,record,signal});
+      const gameId=randomUUID(),versionId=randomUUID();
+      await record({stage:'store',role:'worker',outcome:'started',summary:'打包完整战役，核对私有对象摘要。'});
+      const start=performance.now();
+      const staged=await deps.stageArtifact({gameId,versionId,spec,cover:renderGenerationCover(spec),player})
+        .catch(()=>{throw new GenerationError('ARTIFACT_STORE_FAILED');});
+      signal.throwIfAborted();
+      if(!await completeJob(pool,job,{gameId,versionId,index:staged.index,title:spec.title,
+        ...describeCampaign(spec),instructions:spec.instructions},elapsed(start)))throw new LostLease();
+      deps.report?.('job_succeeded',{jobId:job.id,mode:job.mode,gameId,versionId});
+      return;
+    }
     // Existing live and injected-provider contracts remain arcade-only. No live fallback for stage requests.
     if (job.mode === 'live' && (proposed.error || proposed.genre !== 'arcade' && proposed.source !== 'default')) {
       throw new GenerationError('STAGE_LIVE_UNVERIFIED');

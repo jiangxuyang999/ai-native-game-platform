@@ -13,6 +13,7 @@ export interface StorageProbeDescriptor {
 export const artifactFormat = 'arcade.manifest/1';
 export const canvasRuntime = 'arcade.canvas/1';
 export const stageRuntime = 'arcade.stage/1';
+export const campaignRuntime = 'arcade.campaign/1';
 export const artifactBudget = { jsonBytes: 64 * 1024, totalBytes: 8 * 1024 * 1024 } as const;
 
 export interface GameCard {
@@ -52,7 +53,7 @@ export interface ArtifactFile {
 export interface ArtifactManifest {
   format: typeof artifactFormat;
   versionId: string;
-  runtime: typeof canvasRuntime | typeof stageRuntime;
+  runtime: typeof canvasRuntime | typeof stageRuntime | typeof campaignRuntime;
   entry: 'spec';
   files: ArtifactFile[];
 }
@@ -76,7 +77,9 @@ export const difficulties = ['relaxed', 'normal', 'hard'] as const;
 export type GameGenre = (typeof genres)[number];
 export type GameStyle = (typeof styles)[number];
 export type GameDifficulty = (typeof difficulties)[number];
-export interface GamePreferences { genre?: GameGenre; style?: GameStyle; difficulty?: GameDifficulty }
+export const lengths = ['chapter', 'campaign'] as const;
+export type GameLength = (typeof lengths)[number];
+export interface GamePreferences { genre?: GameGenre; style?: GameStyle; difficulty?: GameDifficulty; length?: GameLength }
 export interface SubmitJobInput { prompt: string; assets: Array<{ id: string; slot: 'player' }>; preferences?: GamePreferences }
 export interface SubmitJobResult { jobId: string; status: JobStatus }
 export interface JobDetails extends SubmitJobResult {

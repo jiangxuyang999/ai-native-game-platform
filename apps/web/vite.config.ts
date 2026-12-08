@@ -8,7 +8,8 @@ const moduleId = 'virtual:starport-runner';
 const resolvedId = `\0${moduleId}`;
 const webRoot = fileURLToPath(new URL('.', import.meta.url));
 const entry = fileURLToPath(new URL('./src/play/runner-entry.ts', import.meta.url));
-const styleFile = fileURLToPath(new URL('./src/play/runner-frame.css', import.meta.url));
+const styleFiles = ['runner-frame.css','campaign/campaign.css','campaign/sail.css','campaign/grid.css','campaign/archive.css']
+  .map(file => fileURLToPath(new URL('./src/play/'+file, import.meta.url)));
 const hash = (text: string) => createHash('sha256').update(text, 'utf8').digest('base64');
 const lf = (text: string) => text.replace(/\r\n?/gu, '\n');
 
@@ -32,8 +33,8 @@ function fixedRunner(): Plugin {
       const bundle = output[0];
       if (output.length !== 1 || !bundle || bundle.type !== 'chunk' || bundle.imports.length || bundle.dynamicImports.length) throw new Error('The Play runner must build as one self-contained classic script');
       for (const module of bundle.moduleIds) this.addWatchFile(module);
-      this.addWatchFile(styleFile);
-      const script = lf(bundle.code), style = lf(await readFile(styleFile, 'utf8'));
+      for(const file of styleFiles) this.addWatchFile(file);
+      const script = lf(bundle.code), style = lf((await Promise.all(styleFiles.map(file=>readFile(file,'utf8')))).join('\n'));
       if (/<\/script|<!--/iu.test(script) || /<\/style/iu.test(style)) throw new Error('Invalid fixed runner markup');
       return [
         `export const runnerScript = ${JSON.stringify(script)};`,

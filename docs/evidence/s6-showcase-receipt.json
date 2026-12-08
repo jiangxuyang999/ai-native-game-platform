@@ -1,0 +1,21 @@
+{
+  "replayed": true,
+  "published": 9,
+  "campaigns": [
+    {
+      "title": "查无此街",
+      "gameId": "2c1c6e76-840e-4cc3-9ffa-0763a112b6df",
+      "publishedVersionId": "e8b3d5e5-c8a7-4dc0-83ef-326fa396cc70"
+    },
+    {
+      "title": "借道的雷",
+      "gameId": "bfad5472-0dec-423a-99bf-8a53c85bc98b",
+      "publishedVersionId": "57e94db8-e3d3-49a0-b461-2b1a8c80e403"
+    },
+    {
+      "title": "雾海八夜",
+      "gameId": "dc408da3-abec-4015-9974-d1e8a5221ffb",
+      "publishedVersionId": "35f576ae-4f24-4ef0-9675-9206892cb8bf"
+    }
+  ]
+}

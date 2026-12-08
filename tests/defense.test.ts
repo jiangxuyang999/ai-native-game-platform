@@ -64,5 +64,5 @@ test('ordinary prompts have a reproducible winning layout verified on the same e
   const legal=build('上轨要零漏');
   const bad=structuredClone(legal);bad.rooms[0]!.bays[0]=[2,3,10];
   assert.throws(()=>validatePlaySpec(bad),/defenseBayOrder/u);
-  assert.throws(()=>planDefense('布塔守住海港一共八波。',{},false),/二维首章/u);
+  assert.throws(()=>planDefense('布塔守住海港一共八波。',{},false),{code:'UNSUPPORTED_STAGE'});
 });

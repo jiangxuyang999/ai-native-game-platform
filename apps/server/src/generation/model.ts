@@ -4,7 +4,9 @@ import type { EntitySpec, GameSpec, TouchRule } from '../../../../packages/runti
 const failureMessages = {
   UNSUPPORTED_PROMPT: '演示模式支持限时收集星星或躲避障碍生存，请注明 10–90 秒及收集目标。',
   PREFERENCE_CONFLICT: '所选类型与文字中明确的玩法冲突。请调整类型或修改创意，再开始生成。',
-  UNSUPPORTED_STAGE: '当前仅可制作已开放的二维首章；暂不支持该类型、时长或未验证的玩法组合。',
+  UNSUPPORTED_STAGE: '当前仅可制作已开放的二维玩法；暂不支持该类型、时长或玩法组合。',
+  CAMPAIGN_REVIEW: '部分章节未通过试跑，未生成可发布草稿。请简化玩法约束后再试。',
+  CAMPAIGN_LIVE_UNVERIFIED: '完整战役目前只在演示模式开放，未调用真实模型。',
   MYSTERY_TIMES: '时间条件无法形成明确的先后。请设一个 1–9 分钟的机钟偏差，并给出能区分先后的同日时间。',
   MYSTERY_WITNESS: '这宗案子的证据链未能验证。请检查校钟、原戳和登记条件后再生成。',
   UNPROVEN_ADVENTURE: '没找到满足当前限时和任务条件的通关路线，未生成草稿。可放宽限时或简化第二段任务后重试。',

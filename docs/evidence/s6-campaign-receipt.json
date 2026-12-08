@@ -1,0 +1,470 @@
+{
+  "mode": "demo",
+  "browser": "158.0.4370.61",
+  "scope": "production web, local HTTP API + PostgreSQL + private S3-compatible objects",
+  "runs": [
+    {
+      "family": "mystery",
+      "title": "雨水邮局 · 死信卷宗",
+      "jobId": "c5d7d638-538e-41cd-b756-237706e5a201",
+      "versionId": "be088cbb-e078-485e-bb77-abd527a7a31c",
+      "gameId": "27d88c52-6239-4c4f-b75d-e2935580316e",
+      "mode": "demo",
+      "planner": {
+        "beats": [
+          "校时",
+          "叠图",
+          "比对称重",
+          "追查引文源",
+          "印模排除",
+          "复原转运时间窗"
+        ],
+        "stamp": 137,
+        "style": "aurora",
+        "family": "mystery",
+        "length": "campaign",
+        "source": "stated",
+        "chapters": 6,
+        "provider": "bounded-demo",
+        "departure": 136,
+        "clockDelta": 4,
+        "difficulty": "normal",
+        "hasPlayerImage": false
+      },
+      "builder": {
+        "forks": 3,
+        "family": "mystery",
+        "endings": 2,
+        "chapters": 6,
+        "provider": "bounded-demo"
+      },
+      "reviewed": {
+        "paths": 18,
+        "actions": 383,
+        "endings": 2,
+        "chapters": 6
+      },
+      "ordered": [
+        [
+          "plan",
+          "system",
+          "queued"
+        ],
+        [
+          "plan",
+          "planner",
+          "started"
+        ],
+        [
+          "plan",
+          "planner",
+          "ok"
+        ],
+        [
+          "build",
+          "builder",
+          "started"
+        ],
+        [
+          "build",
+          "builder",
+          "ok"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "started"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "ok"
+        ],
+        [
+          "store",
+          "worker",
+          "started"
+        ],
+        [
+          "store",
+          "worker",
+          "ok"
+        ],
+        [
+          "done",
+          "worker",
+          "ok"
+        ]
+      ],
+      "plannerHandoffMatches": true,
+      "remote": [
+        "cover.png",
+        "game.json",
+        "manifest.json"
+      ],
+      "draftDenied": true,
+      "sameVersion": true,
+      "full": true,
+      "ending": 0,
+      "restoredAt": 2,
+      "restoredEnding": true,
+      "choices": [
+        0,
+        0,
+        0
+      ],
+      "clock": [
+        133,
+        137,
+        136
+      ],
+      "corrected": "02:13",
+      "sameEarlyVerdict": "accepted"
+    },
+    {
+      "family": "mystery",
+      "title": "雨水邮局 · 死信卷宗",
+      "jobId": "aeb289bc-a213-41cb-8390-d12d50e0a8c7",
+      "versionId": "37976592-1490-4709-a72e-4f895f49b56c",
+      "gameId": "1827303d-3003-4e7c-bb6d-d4295f364121",
+      "mode": "demo",
+      "planner": {
+        "beats": [
+          "校时",
+          "叠图",
+          "比对称重",
+          "追查引文源",
+          "印模排除",
+          "复原转运时间窗"
+        ],
+        "stamp": 137,
+        "style": "aurora",
+        "family": "mystery",
+        "length": "campaign",
+        "source": "stated",
+        "chapters": 6,
+        "provider": "bounded-demo",
+        "departure": 136,
+        "clockDelta": -2,
+        "difficulty": "normal",
+        "hasPlayerImage": false
+      },
+      "builder": {
+        "forks": 3,
+        "family": "mystery",
+        "endings": 2,
+        "chapters": 6,
+        "provider": "bounded-demo"
+      },
+      "reviewed": {
+        "paths": 18,
+        "actions": 381,
+        "endings": 2,
+        "chapters": 6
+      },
+      "ordered": [
+        [
+          "plan",
+          "system",
+          "queued"
+        ],
+        [
+          "plan",
+          "planner",
+          "started"
+        ],
+        [
+          "plan",
+          "planner",
+          "ok"
+        ],
+        [
+          "build",
+          "builder",
+          "started"
+        ],
+        [
+          "build",
+          "builder",
+          "ok"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "started"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "ok"
+        ],
+        [
+          "store",
+          "worker",
+          "started"
+        ],
+        [
+          "store",
+          "worker",
+          "ok"
+        ],
+        [
+          "done",
+          "worker",
+          "ok"
+        ]
+      ],
+      "plannerHandoffMatches": true,
+      "remote": [
+        "cover.png",
+        "game.json",
+        "manifest.json"
+      ],
+      "draftDenied": true,
+      "sameVersion": true,
+      "full": true,
+      "ending": 1,
+      "restoredAt": 2,
+      "restoredEnding": true,
+      "choices": [
+        1,
+        1,
+        1
+      ],
+      "clock": [
+        127,
+        137,
+        136
+      ],
+      "corrected": "02:19",
+      "sameEarlyVerdict": "contradicted"
+    },
+    {
+      "family": "adventure",
+      "title": "雾海八夜",
+      "jobId": "bf26fab6-c734-4386-86bb-bcc296e96823",
+      "versionId": "14a8abac-f2e9-4702-b26e-a96b952c519c",
+      "gameId": "c131425b-84d4-4488-9841-b84e4d2e979e",
+      "mode": "demo",
+      "planner": {
+        "tide": 4,
+        "beats": [
+          "探灯与补给",
+          "涨潮与双道",
+          "雾区拖带",
+          "开闸与激流",
+          "逆流追踪",
+          "攻守潮核",
+          "转运与复核",
+          "双灯终航"
+        ],
+        "style": "aurora",
+        "family": "adventure",
+        "length": "campaign",
+        "source": "stated",
+        "chapters": 8,
+        "provider": "bounded-demo",
+        "difficulty": "normal",
+        "rescueFirst": true,
+        "hasPlayerImage": false
+      },
+      "builder": {
+        "forks": 3,
+        "family": "adventure",
+        "endings": 2,
+        "chapters": 8,
+        "provider": "bounded-demo"
+      },
+      "reviewed": {
+        "paths": 33,
+        "actions": 1142,
+        "endings": 2,
+        "chapters": 8
+      },
+      "ordered": [
+        [
+          "plan",
+          "system",
+          "queued"
+        ],
+        [
+          "plan",
+          "planner",
+          "started"
+        ],
+        [
+          "plan",
+          "planner",
+          "ok"
+        ],
+        [
+          "build",
+          "builder",
+          "started"
+        ],
+        [
+          "build",
+          "builder",
+          "ok"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "started"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "ok"
+        ],
+        [
+          "store",
+          "worker",
+          "started"
+        ],
+        [
+          "store",
+          "worker",
+          "ok"
+        ],
+        [
+          "done",
+          "worker",
+          "ok"
+        ]
+      ],
+      "plannerHandoffMatches": true,
+      "remote": [
+        "cover.png",
+        "game.json",
+        "manifest.json"
+      ],
+      "draftDenied": true,
+      "sameVersion": true,
+      "full": true,
+      "ending": 1,
+      "restoredAt": 2,
+      "restoredEnding": true,
+      "choices": [
+        1,
+        0,
+        1
+      ]
+    },
+    {
+      "family": "defense",
+      "title": "借道的雷",
+      "jobId": "c512c213-6351-4bdb-883a-f16c6d49e064",
+      "versionId": "0053c3f8-124a-40ef-a8a3-333019f847eb",
+      "gameId": "b663c49e-7801-428f-aebd-f6c1495b86ff",
+      "mode": "demo",
+      "planner": {
+        "beats": [
+          "双线与功率",
+          "听辨呼叫",
+          "干扰与取舍",
+          "反向来波",
+          "放行与反证",
+          "末站交班"
+        ],
+        "style": "aurora",
+        "family": "defense",
+        "length": "campaign",
+        "source": "stated",
+        "chapters": 6,
+        "provider": "bounded-demo",
+        "difficulty": "normal",
+        "protectedLane": "lower",
+        "hasPlayerImage": false
+      },
+      "builder": {
+        "forks": 3,
+        "family": "defense",
+        "endings": 2,
+        "chapters": 6,
+        "provider": "bounded-demo"
+      },
+      "reviewed": {
+        "paths": 21,
+        "actions": 860,
+        "endings": 2,
+        "chapters": 6
+      },
+      "ordered": [
+        [
+          "plan",
+          "system",
+          "queued"
+        ],
+        [
+          "plan",
+          "planner",
+          "started"
+        ],
+        [
+          "plan",
+          "planner",
+          "ok"
+        ],
+        [
+          "build",
+          "builder",
+          "started"
+        ],
+        [
+          "build",
+          "builder",
+          "ok"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "started"
+        ],
+        [
+          "validate",
+          "reviewer",
+          "ok"
+        ],
+        [
+          "store",
+          "worker",
+          "started"
+        ],
+        [
+          "store",
+          "worker",
+          "ok"
+        ],
+        [
+          "done",
+          "worker",
+          "ok"
+        ]
+      ],
+      "plannerHandoffMatches": true,
+      "remote": [
+        "cover.png",
+        "game.json",
+        "manifest.json"
+      ],
+      "draftDenied": true,
+      "sameVersion": true,
+      "full": true,
+      "ending": 1,
+      "restoredAt": 2,
+      "restoredEnding": true,
+      "choices": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "rejected": {
+    "code": "MYSTERY_TIMES",
+    "stage": "plan",
+    "visibleInCreate": true,
+    "noVersion": true
+  }
+}

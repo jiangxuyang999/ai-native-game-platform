@@ -86,3 +86,9 @@ V1 的可组合空间：有界场地；角色采用方向键（可选触摸，�
 3. **隔离真有效**：生成的数据不进 HTML 或 JS 动态执行；父页只传受限数据，runner 无应用权限/外网能力。
 4. **发布真原子**：发布前另一个账号/匿名看不到草稿或预览；同版本重复发布仍只一条公开记录。
 5. **种子可追溯**：冷启动自动准备两份标明来源的 curated 游戏；第三份必须从实际 Create 入口走 Worker、产物校验、存储，再调用发布服务，保留 `jobId ↔ versionId`。可使用本地 bootstrap 用户短期合法会话与固定幂等键。重复启动不重复生成/发布、不消耗外部模型额度；种子调用用明确 `demo` 模式而非静默切换用户任务。
+
+## S6 · 完整战役运行时
+
+`POST /api/jobs` 可选 `preferences.length: "chapter" | "campaign"`，或只在 `prompt` 中写「完整战役」「完整推理游戏」。已有请求、状态、任务防重复语义不变。Reviewer 用原 `validate` 阶段记录结构、规则与构建摘要；仅已知且可修的局部平衡缺陷可回到 `repair` 一次。不降低用户指定的胜负约束，不静默退回首章。
+
+原 manifest 新增 `runtime: "arcade.campaign/1"`，只接受 `starport.campaign/1` 的 JSON；必须与清单 runtime 匹配。`game.json` 和 manifest 各 ≤64 KiB、总包 ≤8 MiB；签名下载、校验、无网络的受信 iframe 不变。游戏包包含全篇、固定数量的跨章选择和两种终局；运行时解释声明式数据而非执行模型代码。每次章末、选择后、终局保存 `kind: "campaign", part, tick, phase, choices`，tick 是阶段序号，不是实际游玩时长。宿主在每次消息检查可达的下一进度、nonce、版本和次序。进度只在相同浏览器、身份、私有/公开视图、游戏、版本和清单摘要下恢复。

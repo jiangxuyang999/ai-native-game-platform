@@ -1,0 +1,9 @@
+.sail-ui { display:grid; gap:.48rem; padding:.45rem .8rem .8rem; background:#112530; color:#d9eee8; }
+.sail-ui__chart { width:100%;height:auto;aspect-ratio:24 / 14;border:1px solid #47656c;border-radius:.35rem;touch-action:pan-y; }
+.sail-ui__row,.sail-ui__actions { display:flex;flex-wrap:wrap;align-items:center;gap:.38rem .5rem; }
+.sail-ui__hp { color:#f5c8a2;font-variant-numeric:tabular-nums; }
+.sail-ui__gauges,.sail-ui__legend { color:#aecbc6;font-size:.76rem; }
+.sail-ui__reset { margin-inline-start:auto; }
+.sail-ui__control { flex:0 1 auto; }
+.sail-ui__target { color:#f3e1ac; }
+.sail-ui__status { min-height:1.3em;margin:0;color:#b8d3c3;font-size:.86rem; }

@@ -1,6 +1,6 @@
-import type { GameGenre, GamePreferences } from '@starport/contracts';
+import type { GameGenre, GameLength, GamePreferences } from '@starport/contracts';
 
-export type GenreDecision = { genre:GameGenre; source:'selected'|'stated'|'inferred'|'default'; error?:'conflict'|'unsupported' };
+export type GenreDecision = { genre:GameGenre; source:'selected'|'stated'|'inferred'|'default'; length?:GameLength; error?:'conflict'|'unsupported' };
 // Keep the intent vocabulary wider than the families that can actually be built and played.
 export const creatableGenres: readonly GameGenre[] = ['arcade','adventure','defense','mystery'];
 export const genreLabels:Record<GameGenre,string> = {arcade:'街机挑战',adventure:'俯视探索 RPG',defense:'布塔守线',mystery:'找线索破案',puzzle:'推箱解谜'};
@@ -12,7 +12,9 @@ export function splitIdea(text:string) {
 export function proposeGenre(prompt:string,prefs:GamePreferences={}):GenreDecision {
   const {text}=splitIdea(prompt);
   const terms=text.replace(/(?:不要|不做|不是|无需|不用)(?:真\s*)?(?:3d|三维|多人|联机|战斗|塔防|布塔|RPG|街机)/giu,'');
-  const unsupported=/\b3d\b|三维|联机|多人|开放世界|赛车|大逃杀|(?:\d+|[一二两三四五六七八九十]+)\s*(?:个?小时|h\b)|(?:长篇|完整战役)|平台跳跃|射击|放置挂机|挂机游戏|增量游戏|卡牌构筑|开放经营|实时对战|(?:[5-9]|[1-9]\d+)\s*分钟/u.test(terms.toLowerCase());
+  const requested = /完整战役|长篇|全(?:部|篇|流程)?通关|完整(?:的)?(?:推理游戏|塔防|RPG|冒险)|从.{0,6}(?:开始|开场|开局).{0,8}(?:结局|通关)|从头玩到/u.test(terms);
+  const length=prefs.length??(requested?'campaign':undefined);
+  const unsupported=/\b3d\b|三维|联机|多人|开放世界|赛车|大逃杀|(?:\d+|[一二两三四五六七八九十]+)\s*(?:个?小时|h\b)|平台跳跃|射击|放置挂机|挂机游戏|增量游戏|卡牌构筑|开放经营|实时对战|(?:[5-9]|[1-9]\d+)\s*分钟/u.test(terms.toLowerCase());
   const stated=(['arcade','adventure','defense','mystery','puzzle'] as const).filter(g=>({arcade:/街机/u,
     adventure:/\bRPG\b|角色扮演|俯视探索|动作冒险/iu, defense:/塔防/u,mystery:/推理游戏|互动调查|刑侦|物证调查/u,puzzle:/推箱|仓库谜题/u})[g].test(terms));
   const arcade=/[0-9零〇一二两三四五六七八九十]+\s*秒/u.test(terms)&&/(?:收集|集齐|拾取|捡|取|拿).{0,12}星|(?:躲|闪避|避开).{0,16}(?:碎片|陨石|障碍)|(?:坚持|生存|存活|撑过).{0,14}秒/u.test(terms);
@@ -27,7 +29,7 @@ export function proposeGenre(prompt:string,prefs:GamePreferences={}):GenreDecisi
   const genre=prefs.genre??inferred??'adventure';
   const source=prefs.genre?'selected':stated.length?'stated':inferred?'inferred':'default';
   const mismatch=!!prefs.genre&&!!inferred&&!candidates.includes(prefs.genre);
-  return {genre,source,...(unsupported ? {error:'unsupported' as const}
-    : mismatch || !prefs.genre && candidates.length > 1 ? {error:'conflict' as const}
+  return {genre,source,...(length?{length}:{}),...(unsupported || length==='campaign'&&genre==='arcade' ? {error:'unsupported' as const}
+    : mismatch || prefs.length==='chapter'&&requested || !prefs.genre && candidates.length > 1 ? {error:'conflict' as const}
     : !creatableGenres.includes(genre) ? {error:'unsupported' as const} : {})};
 }

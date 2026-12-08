@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { genres, styles, difficulties } from '@starport/contracts';
+import { genres, styles, difficulties, lengths } from '@starport/contracts';
 import type { GamePreferences, SubmitJobInput } from '@starport/contracts';
 
 export const jobKeyPattern = /^[A-Za-z0-9._:-]{1,96}$/u;
@@ -11,9 +11,9 @@ function object(value: unknown): Record<string, unknown> | undefined {
 
 export function canonicalPreferences(value: unknown): GamePreferences | undefined {
   const body=object(value);
-  if (!body || Object.keys(body).some(k => k !== 'genre' && k !== 'style' && k !== 'difficulty')) return undefined;
+  if (!body || Object.keys(body).some(k => k !== 'genre' && k !== 'style' && k !== 'difficulty' && k !== 'length')) return undefined;
   const out:GamePreferences={};
-  for (const [key,values] of [['genre',genres],['style',styles],['difficulty',difficulties]] as const) {
+  for (const [key,values] of [['genre',genres],['style',styles],['difficulty',difficulties],['length',lengths]] as const) {
     if (!Object.hasOwn(body,key)) continue;
     const found=values.find(value=>value===body[key]);
     if (!found) return undefined;

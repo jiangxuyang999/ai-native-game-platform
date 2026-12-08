@@ -35,7 +35,7 @@ try {
     await page.goto(`${web}/create`);
     if(await page.getByTestId('create-new').isVisible())await page.getByTestId('create-new').click();
     await page.getByTestId('create-prompt').fill(prompts[i]);
-    if(i===2){await page.getByTestId('genre-adventure').click();await page.getByText('画风与挑战（可选）',{exact:true}).click();await page.getByLabel('挑战',{exact:true}).selectOption('relaxed');}
+    if(i===2){await page.getByTestId('genre-adventure').click();await page.getByTestId('create-options').click();await page.getByLabel('挑战',{exact:true}).selectOption('relaxed');}
     assert.equal(await page.getByTestId('create-recommendation').getAttribute('data-genre'),'adventure');
     const submitted=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/jobs'&&r.request().method()==='POST');
     await page.getByTestId('create-submit').click();const res=await submitted;assert.equal(res.status(),202);

@@ -3,6 +3,9 @@ import type { StageCheckpoint } from '../../../../packages/runtime/src/stage/che
 import { startStage } from './stage-runner.ts';
 import { startMystery } from './mystery-runner.ts';
 import { startDefense } from './defense-runner.ts';
+import { startCampaign } from './campaign/campaign-runner.ts';
+import { isCampaign } from '../../../../packages/runtime/src/campaign/spec.ts';
+import { parseCampaignCheckpoint } from '../../../../packages/runtime/src/campaign/journey.ts';
 import type { PlayStats } from './runner-protocol.ts';
 import { isDefense, isMystery, isStage, validatePlaySpec } from '../../../../packages/runtime/src/stage/spec.ts';
 import { arena, arrowKeys, createEngine, gameStats, stepMs } from '../../../../packages/runtime/src/index.ts';
@@ -126,6 +129,16 @@ function bind(event: MessageEvent<unknown>) {
       const ctx = canvas.getContext('2d', { alpha: false });
       if (!ctx) return fail();
 
+      if (isCampaign(spec)) {
+        const checkpoint=input.checkpoint===null?null:parseCampaignCheckpoint(input.checkpoint,spec);
+        if(checkpoint===undefined)return fail();
+        let next=0;
+        stopStage=startCampaign(canvas,spec,checkpoint,bitmap,(kind,stats,save)=>{
+          const report:Report={kind,protocol:runnerProtocol,nonce,versionId,seq:next++,stats,...(save?{checkpoint:save}:{})};
+          port.postMessage(report);
+        },fail);
+        return;
+      }
       if (isStage(spec)) {
         const checkpoint=input.checkpoint===null?null:parseCheckpoint(input.checkpoint,spec);
         if(checkpoint===undefined)return fail();

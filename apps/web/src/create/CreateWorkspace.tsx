@@ -15,7 +15,7 @@ export type CreateWorkspaceProps = { userId: string; onSessionExpired: () => voi
 const statusLabels: Record<JobStatus, string> = { pending: '等待执行', running: '正在生成', succeeded: '已生成草稿', failed: '生成失败' };
 const stageLabels: Record<JobStage, string> = { plan: '玩法策划', build: '编写规则', validate: '校验规则', repair: '修正规则', store: '打包与存储', done: '生成结束' };
 const outcomeLabels: Record<string, string> = { queued: '已入队', started: '已开始', running: '进行中', succeeded: '已完成', failed: '失败', error: '失败', rejected: '未通过', repaired: '已修正', ok: '通过' };
-const roleLabels: Record<string, string> = { planner: 'Planner · 策划', builder: 'Builder · 构建', validator: '规则校验', system: '系统', worker: 'Worker' };
+const roleLabels: Record<string, string> = { reviewer: 'Reviewer · 逐章试跑', planner: 'Planner · 策划', builder: 'Builder · 构建', validator: '规则校验', system: '系统', worker: 'Worker' };
 
 export function CreateWorkspace({ userId, onSessionExpired }: CreateWorkspaceProps) {
   const jobs = useCreateJobs(userId, onSessionExpired);
@@ -96,16 +96,19 @@ export function CreateWorkspace({ userId, onSessionExpired }: CreateWorkspacePro
                   onClick={()=>setPrefs(current=>{ const next={...current}; if(g)next.genre=g;else delete next.genre;return next; })}>{g?genreLabels[g]:'帮我选'}</button>)}
               </div>
               {count>0 && <p className="m2-create__help" data-testid="create-recommendation" data-genre={recommendation.genre} data-source={recommendation.source}>
-                {recommendation.error==='conflict'?'所选玩法和文字中的玩法冲突，请改其中一处。':recommendation.error==='unsupported'?'当前只开放已验证的二维制作范围。不会自动转换成另一种玩法。':
-                 `${recommendation.source==='selected'||recommendation.source==='stated'?'已指定':'建议'}：${genreLabels[recommendation.genre]} · ${recommendation.genre==='arcade'?'短局':'可试玩首章'}`}
+                {recommendation.error==='conflict'?'文字与选项中的玩法或长度冲突，请改其中一处。':recommendation.error==='unsupported'?'当前只开放已验证的二维制作范围。不会自动转换成另一种玩法。':
+                 `${recommendation.source==='selected'||recommendation.source==='stated'?'已指定':'建议'}：${genreLabels[recommendation.genre]} · ${recommendation.length==='campaign'?'完整战役':recommendation.genre==='arcade'?'短局':'可试玩首章'}`}
               </p>}
-              <details><summary>画风与挑战（可选）</summary><div className="m2-create__settings">
+              <details><summary data-testid="create-options">长度、画风与挑战（可选）</summary><div className="m2-create__settings">
+                <label>长度<select aria-label="游戏长度" data-testid="create-length" value={prefs.length??''} onChange={e=>{const value=e.target.value;setPrefs(old=>{const next={...old};if(value==='campaign'||value==='chapter')next.length=value;else delete next.length;return next;});}}>
+                  <option value="">按描述自动选</option><option value="chapter">短局 / 首章</option><option value="campaign">完整战役</option>
+                </select></label>
                 <label>画风<select aria-label="画风" value={prefs.style??''} onChange={e=>{ const value=styles.find(s=>s===e.target.value);setPrefs(old=>{const next={...old};if(value)next.style=value;else delete next.style;return next;}); }}>
                   <option value="">随题材</option>{styles.map((s,i)=><option key={s} value={s}>{['极光青','苔径绿','余烬橙','靛蓝夜'][i]}</option>)}
                 </select></label>
                 <label>挑战<select aria-label="挑战" value={prefs.difficulty??''} onChange={e=>{const value=difficulties.find(s=>s===e.target.value);setPrefs(old=>{const next={...old};if(value)next.difficulty=value;else delete next.difficulty;return next;});}}>
                   <option value="">默认</option>{difficulties.map((s,i)=><option key={s} value={s}>{['轻松','标准','挑战'][i]}</option>)}
-                </select></label></div><p className="m2-create__help">画风与挑战适用于首章玩法。长篇未开放。</p></details>
+                </select></label></div><p className="m2-create__help">写「完整战役」可直接制作多章游戏；完整档使用本地演示编排，仅开放三种二维玩法。</p></details>
             </fieldset>
             {(recommendation.genre==='defense'||recommendation.genre==='mystery')&&<p className="m2-create__help">选传的图片会作为{recommendation.genre==='defense'?'调度徽记':'调查员徽记'}出现在画面里，不会改动碰撞或真相。</p>}
             <AssetInput state={asset.state} disabled={busy || unresolved} choose={asset.choose} remove={asset.remove} retry={asset.retry} />
