@@ -2,7 +2,7 @@
 
 交付目标是可复现的互动平台原型，不是发行面向公众的 3A 游戏。四类完整档用同一策划、受信美术搭配、规则构建、Reviewer 回放、必要时限次返修的流程；只在验收成功后保存私有预览，预览不自动公开。构建、日志与验证入口见 [README](../README.md)。
 
-先看 [逐项评分、扣分风险与本人贡献](submission-review.md)。主交 GitHub 源码链接和视频链接；本地 ZIP/bundle 只作备份。未经确认不对外上传。
+先看 [本人贡献：流程设计、多款游戏试玩与精选决策](contributions.md) 和 [逐项评分及扣分风险](submission-review.md)。主交 GitHub 源码链接和视频链接；本地 ZIP/bundle 只作备份。未经确认不对外上传。
 
 ## 提交模板导航
 
@@ -18,7 +18,7 @@
 | 8 | 技术栈与取舍 | React/Vite、Fastify/Node、PostgreSQL、SeaweedFS S3、受限解释器、自研队列编排、Linux Compose；[决策与备选](architecture.md)。 |
 | 9 | 测试与证据 | [验收矩阵](acceptance.md) · [R3 复验](evidence/r3.md) · [历史实机与规则 A/B](evidence/release.md)；人工试手感和自动通关单列。 |
 | 10 | 完成度/Mock/一周计划 | 见下面。 |
-| 11 | AI 协作记录 | [关键提示、实现者、review、测试与候选人已做的决定](ai-log.md)；不伪造人工修复、验收或贡献占比。 |
+| 11 | AI 协作与本人贡献 | [本人贡献与多款游戏人工试玩](contributions.md) · [关键提示、实现者、评审和测试方法](ai-log.md)。候选人做流程设计、人工试玩、质量判断与展示决策；AI 承担实现与自动化复验。 |
 
 ## 验收顺序
 

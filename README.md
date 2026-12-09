@@ -9,7 +9,7 @@
 | **查无此街** · 物证推理 | 6 案：对时、叠图、称重、溯源、验印、转运入卷；用证据作结。 |
 | **余烬回收班** · 实时波次肉鸽 | 样例 12 波：走位和自动武器、收废料、两条核心构筑、终波监察机和通关结算。 |
 
-**从这三页进入：** [交付清单与限制](docs/submission.md) · [大纲、素材与制作工作流](docs/release-workplan.md) · [架构、接口与安全取舍](docs/architecture.md)。[S6 的三战役基线](docs/evidence/s6-campaign.md)和[当前 R3 复验](docs/evidence/r3.md)区分真实系统、合成输入与自动化试玩。
+**评审入口：** [本人贡献与多款游戏人工试玩](docs/contributions.md) · [交付清单与限制](docs/submission.md) · [大纲、素材与制作工作流](docs/release-workplan.md) · [架构、接口与安全取舍](docs/architecture.md)。[S6 的三战役基线](docs/evidence/s6-campaign.md)和[当前 R3 复验](docs/evidence/r3.md)区分真实系统、合成输入与自动化试玩。
 
 ## 启动和复验
 
@@ -71,7 +71,7 @@ Windows 浏览器复验默认用已安装的 Edge；可设 `BROWSER_CHANNEL=chro
 | 把工作交给 Sol，有序推进两天 | [工作单、里程碑、可复制的首条指令](docs/sol-handoff.md) |
 | 对照必做、加分和扣分；验收、录视频、提交 | [评分对照、验收矩阵与提交清单](docs/acceptance.md) |
 | 看实际运行证据，而不是设计稿 | [M0 私有存储](docs/evidence/m0.md) · [M1 邮箱与 Play](docs/evidence/m1.md) · [M2 创作发布](docs/evidence/m2.md) · [M3 最终回归](docs/evidence/m3.md) · [首章续玩复验](docs/evidence/s4-checkpoints.md) · [RPG 新画面与两段任务](docs/evidence/s5-adventure.md) |
-| 记录 AI 与候选人各自实际做了什么 | [AI 协作记录](docs/ai-log.md) |
+| 记录 AI 与候选人各自实际做了什么 | [本人贡献、流程设计与人工试玩](docs/contributions.md) · [AI 协作记录](docs/ai-log.md) |
 
 发行版已在本机专用 Linux 客机里完成 Compose 冷启动和客机内 Chromium 检查；另用 Windows 原生套件实际跑完四款样例与陌生创意。两环境共用协议和生产 Web 构建；本机并未修改 Windows 启动设置。证据和未覆盖项见[发行复验](docs/evidence/release.md)。
 
