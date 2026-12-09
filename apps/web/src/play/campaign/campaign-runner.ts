@@ -75,6 +75,13 @@ export function startCampaign(canvas: HTMLCanvasElement, spec: CampaignSpec, ini
       const clear = () => { if (active === token) dispatch(clearJourney(spec,position)); };
       unmount = spec.family === 'adventure' ? mountSail(body,spec,part,choices,clear,bitmap,art) :
         spec.family === 'defense' ? mountGrid(body,spec,part,choices,clear,art) : mountArchive(body,spec,part,choices,clear,art);
+      const curtain = make('aside','campaign-scene__curtain'); curtain.setAttribute('aria-hidden','true');
+      curtain.append(
+        make('small','',`第 ${String(part + 1).padStart(2,'0')} ${route.unit} · ${room.location}`),
+        make('strong','',room.name),
+        make('p','',`${room.speaker}：「${room.opening}」`),
+      );
+      body.append(curtain);
       if (moveFocus) body.querySelector<HTMLElement>('canvas[tabindex],button:not(:disabled)')?.focus({preventScroll:true});
       return;
     }

@@ -123,6 +123,11 @@ export function mountArchive(parent: HTMLElement, spec: ArchiveSpec, part: numbe
   function proofSlip() { const slip=el('aside','case-lab-slip'); slip.append(el('strong','','检验签　'),doc.createTextNode(verifiedNote)); return slip; }
   function objects() {
     const table=el('section','case-table');
+    if (art?.backdrop) {
+      const bg=el('canvas','case-table__bg'); bg.width=art.backdrop.width; bg.height=art.backdrop.height; bg.setAttribute('aria-hidden','true');
+      bg.getContext('2d')?.drawImage(art.backdrop,0,0);
+      table.append(bg);
+    }
     const light=el('div','case-inspection',undefined,'archive-inspection-mat');light.dataset.drop='inspect';light.setAttribute('aria-label','检视灯，放入原件以翻查');
     if(selected!==undefined && state.filed.includes(selected)) light.append(sheet(selected));
     else { light.append(el('span','case-loupe','',undefined),el('strong','','检视灯'),el('small','','把原件移到光下')); }

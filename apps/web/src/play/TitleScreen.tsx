@@ -16,15 +16,10 @@ function Cover({ blob }: { blob: Blob }) {
 
 function TitleHelp({ bill }: { bill: Billing }) {
   return <details className="title-help">
-    <summary><span className="title-help__chevron" aria-hidden="true"/>怎么玩</summary>
+    <summary><span className="title-help__chevron" aria-hidden="true"/>上手提示</summary>
     <div className="title-help__body">
-      <p><strong>新局第一步</strong> {bill.first}</p>
-      <ul className="title-help__controls" aria-label="操作图例">
-        {bill.controls.map(({ input, action, keyboard }) => <li key={input}>
-          {keyboard ? <kbd>{input}</kbd> : <b>{input}</b>} {action}
-        </li>)}
-      </ul>
-      {bill.tip && <p>{bill.tip}</p>}
+      <p><strong>开局第一步</strong> {bill.first}</p>
+      {bill.tip && <p className="title-help__tip">{bill.tip}</p>}
     </div>
   </details>;
 }
@@ -38,21 +33,26 @@ export function TitleScreen({ artifact, bill, onStart, onResume, progress }: {
     <div className="title-screen__painting"><Cover blob={artifact.cover}/></div>
     <div className="title-screen__mast">
       <span className="title-screen__series"><i aria-hidden="true"/>{bill.mark}</span>
-      <span data-testid="play-status" data-state="title">{bill.genre}<b aria-hidden="true"> / </b>{bill.span}</span>
+      <span data-testid="play-status" data-state="title">{bill.genre}<b aria-hidden="true"> · </b>{bill.span}</span>
     </div>
     <div className="title-screen__body">
-      <div className="title-screen__locator"><i className="play-emblem" aria-hidden="true"/>{bill.place}</div>
+      <div className="title-screen__locator"><i className="play-emblem" aria-hidden="true"/>{bill.place} · {bill.role}</div>
       <h1 id="play-game-title">{artifact.spec.title}</h1>
       <div className="title-screen__brief">
-        <p className="title-screen__hook"><strong>你是{bill.role}。</strong>{bill.hook}</p>
-        <p className="title-screen__goal"><strong>目标</strong> {bill.goal}</p>
+        {bill.hook && <p className="title-screen__hook">{bill.hook}</p>}
+        <p className="title-screen__goal">{bill.goal}</p>
       </div>
+      <ul className="title-screen__keys" aria-label="核心操作">
+        {bill.controls.map(({ input, action, keyboard }) => <li key={input}>
+          {keyboard ? <kbd>{input}</kbd> : <b>{input}</b>}<span>{action}</span>
+        </li>)}
+      </ul>
       <div className="title-screen__menu">
         <button type="button" ref={start} className="play-button play-button--primary" data-testid="play-start" onClick={onStart}>
-          <span aria-hidden="true">▶</span> {onResume ? '从头开始' : '开始游戏'}
+          <span aria-hidden="true">▶</span> {onResume ? '重新开始' : '开始游戏'}
         </button>
         {onResume && <button type="button" className="play-button play-button--glass" data-testid="play-resume" onClick={onResume}>
-          <span data-testid="play-continue"><span aria-hidden="true">↶</span> 继续游戏</span>
+          <span data-testid="play-continue"><span aria-hidden="true">↶</span> 继续上次进度</span>
         </button>}
       </div>
       {progress}

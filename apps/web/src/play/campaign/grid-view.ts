@@ -15,13 +15,13 @@ const serial = (n: number) => String(n).padStart(2, '0');
 const socketsName = ({ lane, slot }: Socket) => `${rails[lane]} ${serial(slot)}`;
 const recipes = ['arc', 'piercer', 'reply'] as const, traffic = ['surge', 'armor', 'signal'] as const;
 const targetNames = { surge: '浪涌', armor: '装甲', signal: '友军台呼' } as const;
-const duty = { arc: '截浪涌 · 未验码会误伤', piercer: '破装甲 · 不伤台呼', reply: '验台呼 · 不开火' } as const;
+const duty = { arc: '清浪涌 · 未验码会误伤友军', piercer: '破装甲 · 不伤友军台呼', reply: '验友军码 · 放行紫环' } as const;
 const feedback: Record<GridState['notice'], string> = {
-  ready: '调度台待命。', built: '塔已就位。', upgraded: '强化完成。', 'no-upgrade': '这座塔不能再强化。',
-  refunded: '塔已撤回，电荷全额退还。', occupied: '地台已有塔，撤塔后才能换装。', 'bad-slot': '这里没有地台。',
-  'no-credit': '电荷不足；可撤回别处的塔。', locked: '开闸中，只能转接供电。', started: '闸已开，来波入轨。',
-  shifted: '已转入 1 W。', unavailable: '另一轨已到保底，或转接尚未冷却。', intercept: '浪涌已截断。', leak: '有敌波穿过防线。',
-  answered: '紫环已验码，放它出站。', delivered: '友军台呼已出站。', next: '下一波已到闸口。', clear: '末波已清，接收舱守住了。', lost: '防线失守。',
+  ready: '防线就绪，选地台建塔吧。', built: '防御塔已上线！', upgraded: '火力升级完成！', 'no-upgrade': '这座塔已满级。',
+  refunded: '已撤塔，电荷全额退还。', occupied: '这里已有塔，先撤塔再换装。', 'bad-slot': '此处不能建塔。',
+  'no-credit': '电荷不够啦，可先撤回别处的塔。', locked: '激战中无法拆建，只能实时拨电！', started: '开闸放波！',
+  shifted: '已向该轨紧急拨入 +1 W！', unavailable: '另一轨已达保底，或拨电冷却中。', intercept: '成功拦截敌波！', leak: '警告：有敌波突破防线！',
+  answered: '友军紫环验码通过，安全放行！', delivered: '友军台呼已顺利出站！', next: '下一波逼近闸口！', clear: '全波守住，防线稳了！', lost: '防线失守！',
 };
 function text(node: HTMLElement, value: string) { if (node.textContent !== value) node.textContent = value; }
 

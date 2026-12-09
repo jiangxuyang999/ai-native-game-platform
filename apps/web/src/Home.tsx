@@ -88,10 +88,10 @@ export function Home() {
     <section className="hero" aria-labelledby="home-heading">
       <OrbitIllustration />
       <div className="hero-content">
-        <p className="eyebrow"><span className="signal"/> 星 港 频 道&nbsp; / &nbsp;ARCADE WORKSHOP</p>
-        <h1 id="home-heading">靠港。<br />挑一局<span>出发。</span></h1>
-        <p className="hero-copy">掌舵过雾海，守住两道轨，或翻开一封没有地址的信。</p>
-        <div className="hero-actions"><a className="button" href="#game-catalog">探索游戏 <span aria-hidden="true">↓</span></a></div>
+        <p className="eyebrow"><span className="signal"/> STARPORT GAME WORKSHOP</p>
+        <h1 id="home-heading">点开就能玩，<br />也能<span>自己造一局。</span></h1>
+        <p className="hero-copy">挑一款现成的小游戏直接开局，或者去创作台写几句话，做一款只属于你的 2D 游戏。</p>
+        <div className="hero-actions"><a className="button" href="#game-catalog">挑一款开玩 <span aria-hidden="true">↓</span></a></div>
       </div>
     </section>
     <section id="game-catalog" className="catalog" aria-labelledby="catalog-heading">
@@ -133,7 +133,7 @@ export function Home() {
           onClick={() => { setQuery(''); setActiveTag(''); searchInput.current?.focus(); }}>清空筛选</button>
       </div>}
       {campaigns.length>0 && <section className="catalog-group" data-testid="catalog-campaigns" aria-labelledby="campaign-heading">
-        <div className="catalog-group__intro"><h3 id="campaign-heading">完整战役</h3><p>章末的决定和波间的装备，会改变下一段旅程。</p></div>
+        <div className="catalog-group__intro"><h3 id="campaign-heading">完整战役</h3><p>四款玩法完全不同的完整作品，不用登录，点开直接玩。</p></div>
         <div className="game-grid">{campaigns.map(card)}</div>
       </section>}
       {chapters.length>0 && <section className="catalog-group" data-testid="catalog-chapters" aria-labelledby="chapter-heading">

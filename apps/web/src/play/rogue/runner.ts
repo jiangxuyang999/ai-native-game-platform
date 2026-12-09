@@ -102,7 +102,7 @@ export function startRogue(canvas:HTMLCanvasElement,ctx:CanvasRenderingContext2D
     const surge=rogueSurgeTicks(s);moduleHUD.hidden=!s.module;data(moduleHUD,'hot',surge>0);
     if(s.module)setText(moduleHUD,`${rogueModuleInfo[s.module].name} · ${surge?`过载 ${(surge*rogueTickMs/1000).toFixed(1)}s`:'待机'}`);
     arrival.hidden=s.phase!=='fight'||paused||s.time>=(round.boss?180:s.wave===0?200:120);data(arrival,'boss',round.boss);
-    if(!arrival.hidden){setText(arrivalTag,round.boss?chapter.speaker:s.wave===0?'夜班接通':'闸门开启');setText(arrivalText,round.boss?chapter.dialogue:s.wave===0?story.open:`第 ${s.wave+1} 波 · ${round.name}`);}
+    if(!arrival.hidden){setText(arrivalTag,round.boss?`${chapter.speaker} · 终波警报`:s.wave===0?`${chapter.speaker} · 第 01 波`:`第 ${String(s.wave+1).padStart(2,'0')} 波 · ${round.name}`);setText(arrivalText,round.boss||s.wave===0?chapter.dialogue:chapter.objective);}
     footer.hidden=line.hidden=s.phase!=='fight';if(!line.hidden){const [kind,label,message]=battleLine();data(root,'threat',kind!);setText(threat,label!);setText(notice,message!);}else data(root,'threat','none');
     tutorial();
   }

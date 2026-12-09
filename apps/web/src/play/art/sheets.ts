@@ -3,8 +3,11 @@ import salvage from './salvage.webp?inline';
 import harbor from './harbor.webp?inline';
 import rail from './rail.webp?inline';
 import archive from './archive.webp?inline';
+import sailSea from './sail-sea.webp?inline';
+import railBridge from './rail-bridge.webp?inline';
+import deskWood from './desk-wood.webp?inline';
 
-export type Sheet = { bitmap: ImageBitmap; tile: number; columns: number; close: () => void };
+export type Sheet = { bitmap: ImageBitmap; tile: number; columns: number; backdrop?: ImageBitmap; close: () => void };
 export type RogueArt = { units: Sheet; deck?: ImageBitmap; close: () => void };
 const prefix = 'data:image/webp;base64,';
 
@@ -18,9 +21,14 @@ async function decode(data: string, width: number, height: number): Promise<Imag
   if (image.width !== width || image.height !== height) { image.close(); throw new Error('BUILTIN_ART_DIMENSIONS'); }
   return image;
 }
-async function sheet(data: string, tile: number, columns: number, rows: number): Promise<Sheet> {
+async function sheet(data: string, tile: number, columns: number, rows: number, backdropSpec?: readonly [string, number, number]): Promise<Sheet> {
   const bitmap = await decode(data, tile * columns, tile * rows);
-  return { bitmap, tile, columns, close: () => bitmap.close() };
+  let backdrop: ImageBitmap | undefined;
+  if (backdropSpec) {
+    try { backdrop = await decode(backdropSpec[0], backdropSpec[1], backdropSpec[2]); }
+    catch (error) { bitmap.close(); throw error; }
+  }
+  return { bitmap, tile, columns, ...(backdrop ? { backdrop } : {}), close: () => { bitmap.close(); backdrop?.close(); } };
 }
 export async function loadRogueArt(lunar: boolean): Promise<RogueArt> {
   const units = await sheet(salvage, 96, 4, 3);
@@ -30,7 +38,9 @@ export async function loadRogueArt(lunar: boolean): Promise<RogueArt> {
   } catch (error) { units.close(); throw error; }
 }
 export function loadCampaignArt(family: 'adventure' | 'defense' | 'mystery'): Promise<Sheet> {
-  return family === 'adventure' ? sheet(harbor, 104, 2, 2) : family === 'defense' ? sheet(rail, 104, 3, 2) : sheet(archive, 128, 2, 2);
+  if (family === 'adventure') return sheet(harbor, 104, 2, 2, [sailSea, 768, 448]);
+  if (family === 'defense') return sheet(rail, 104, 3, 2, [railBridge, 960, 420]);
+  return sheet(archive, 128, 2, 2, [deskWood, 960, 540]);
 }
 export function artCell(ctx: CanvasRenderingContext2D, art: Sheet, index: number, x: number, y: number, size: number) {
   const { bitmap, tile, columns } = art;

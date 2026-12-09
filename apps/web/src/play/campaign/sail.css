@@ -1,36 +1,60 @@
-/* The shared chapter log stays in the masthead; below it is the helm, not a second briefing. */
-.campaign-scene[data-family=adventure][data-phase=chapter] {height:100%;min-height:32rem;background:#102532}
-.sail-ui {flex:1;display:flex;flex-direction:column;gap:.32rem;min-width:0;min-height:0;padding:.4rem clamp(.48rem,2vw,1rem) .45rem;color:#e6efe6;background:linear-gradient(155deg,#102c38,#0f232d 65%);font-variant-numeric:tabular-nums}
-.sail-ui [hidden] {display:none!important}
-.sail-ui__row,.sail-ui__hull,.sail-ui__bearing,.sail-ui__radio,.sail-ui__helm,.sail-ui__rack,.sail-ui__secondary {display:flex;align-items:center;gap:.45rem}
-.sail-ui__row {order:-1;flex:none;min-height:1.7rem;color:#b2d2cf;font-size:.75rem}
-.sail-ui__hp {color:#e0eddf;white-space:nowrap}.sail-ui__life {width:3.6rem;height:.68rem}.sail-ui__life::-webkit-meter-bar {background:#263943;border:0}.sail-ui__life::-webkit-meter-optimum-value{background:#8fd9b2}.sail-ui__life::-webkit-meter-suboptimum-value{background:#ff986d}
-.sail-ui__gauges {flex:1;text-align:end;color:#dbcca8;min-width:0}.sail-ui button.sail-ui__reset {min-height:28px;min-width:36px;padding:0;text-align:center;border:0;background:transparent;color:#b9d5cd;font-size:1.15rem}
-.sail-ui__field {flex:1 1 auto;min-height:9rem;min-width:0;position:relative;display:grid;place-items:center;container-type:size;overflow:hidden;border-block:1px solid #526b68;background:radial-gradient(ellipse at center,#1e424b,#102732 76%)}
-.sail-ui__chart {display:block;width:min(100%,calc(100cqh * 24 / 14));height:auto;aspect-ratio:24/14;touch-action:none;cursor:grab;user-select:none}.sail-ui__chart:active {cursor:grabbing}
-.sail-ui__chart:focus-visible {outline:2px solid #9dd5c6;outline-offset:-2px}
-.sail-ui__bearing {min-width:0;margin-top:.12rem}.sail-ui__signal {flex:none;width:.55rem;height:.55rem;transform:rotate(45deg);background:#eac988;box-shadow:0 0 .42rem #edbd6080}.sail-ui[data-near=true] .sail-ui__signal {background:#fff0b1;box-shadow:0 0 .58rem #f6cc72}
-.sail-ui__target {color:#f2e1b9;line-height:1.25;font-size:clamp(.83rem,2.6vw,1.04rem);overflow-wrap:anywhere}.sail-ui__distance {margin-inline-start:auto;flex:none;color:#ced7bd;font-size:.72rem}
-.sail-ui__radio {min-height:1.6em;align-items:baseline;font-size:.79rem;color:#c1d8d5}.sail-ui__speaker {color:#90bfb7;font-size:.72rem;flex:none}.sail-ui__status {overflow-wrap:anywhere}
-.sail-ui__boss {margin:.1rem 0;border-left:3px solid #bc9ec4;padding:.24rem .5rem;background:#243643;color:#e5d8e5;font-size:.81rem}.sail-ui[data-boss-phase=tell] .sail-ui__boss {background:#493525;border-color:#f9b97f;color:#ffe0b0}.sail-ui[data-boss-phase=exposed] .sail-ui__boss {background:#193e38;border-color:#85e3bc;color:#b5f7d4}
-.sail-ui__helm {flex:none;justify-content:space-between;border-top:1px solid #35505a;padding-block-start:.36rem}
-.sail-ui__wheel {display:grid;flex:none;grid-template-columns:repeat(3,2.65rem);grid-template-rows:repeat(2,2.05rem);gap:2px;align-content:center;background:radial-gradient(circle,#36515b66,transparent 67%)}
-.sail-ui button.sail-ui__oar {background:#213d49;border-color:#516e75;color:#d4e9df;padding:0;min-height:0;text-align:center;font-size:1.15rem;touch-action:none;user-select:none}.sail-ui__oar[data-dir="0"] {grid-area:1/2}.sail-ui__oar[data-dir="1"] {grid-area:2/3}.sail-ui__oar[data-dir="2"] {grid-area:2/2}.sail-ui__oar[data-dir="3"] {grid-area:2/1}
-.sail-ui__levers {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.25rem;min-width:0}.sail-ui__rack,.sail-ui__secondary {justify-content:flex-end;flex-wrap:wrap;gap:.25rem}.sail-ui button.sail-ui__key,.sail-ui button.sail-ui__tools {min-height:2.45rem;background:#1d3843;border-color:#4e6a70;text-align:center;font-weight:680;touch-action:manipulation}.sail-ui button[data-primary=true] {background:#ded099;color:#1d3436;border-color:#f0dda2}.sail-ui button[data-lit=true] {box-shadow:inset 0 0 0 2px #ffda82;color:#fce9a5;background:#4c4932}.sail-ui button:hover:not(:disabled) {filter:brightness(1.12)}.sail-ui button:active:not(:disabled){transform:translateY(1px)}.sail-ui button.sail-ui__tools {min-width:2.45rem;font-size:1.1rem}.sail-ui__secondary button.sail-ui__key {font-size:.78rem}
-@media (pointer:coarse) {.sail-ui__wheel {grid-template-rows:repeat(2,2.65rem)}.sail-ui button.sail-ui__key,.sail-ui button.sail-ui__tools {min-height:2.7rem}}
-@media (max-width:480px) {.campaign-scene[data-family=adventure][data-phase=chapter] .campaign-scene__where {font-size:.67rem}.sail-ui__helm {align-items:center}.sail-ui__rack,.sail-ui__secondary {gap:.2rem}.sail-ui__levers {display:grid;justify-items:end}.sail-ui button.sail-ui__key {padding-inline:.4rem}.sail-ui__radio {font-size:.75rem}}
+/* Midnight nautical exploration HUD — deep Prussian navy, moonlit silver-blue & warm lighthouse amber. */
+.campaign-scene[data-family=adventure][data-phase=chapter] { height:100%; min-height:32rem; background:#091424; }
+.sail-ui { flex:1; display:flex; flex-direction:column; gap:.34rem; min-width:0; min-height:0; padding:.42rem clamp(.48rem,2vw,1rem) .48rem; color:#e8eef6; background:linear-gradient(155deg,#0b1729,#08111f 70%); font-variant-numeric:tabular-nums; }
+.sail-ui [hidden] { display:none!important; }
+.sail-ui__row,.sail-ui__hull,.sail-ui__bearing,.sail-ui__radio,.sail-ui__helm,.sail-ui__rack,.sail-ui__secondary { display:flex; align-items:center; gap:.45rem; }
+.sail-ui__row { order:-1; flex:none; min-height:1.7rem; color:#a8c3de; font-size:.75rem; }
+.sail-ui__hp { color:#e8f0fa; white-space:nowrap; }
+.sail-ui__life { width:3.8rem; height:.68rem; }
+.sail-ui__life::-webkit-meter-bar { background:#1c2940; border:0; border-radius:3px; }
+.sail-ui__life::-webkit-meter-optimum-value { background:#6ec8f5; border-radius:3px; }
+.sail-ui__life::-webkit-meter-suboptimum-value { background:#ff9466; border-radius:3px; }
+.sail-ui__gauges { flex:1; text-align:end; color:#e8cc92; min-width:0; }
+.sail-ui button.sail-ui__reset { min-height:28px; min-width:36px; padding:0; text-align:center; border:0; background:transparent; color:#aac4df; font-size:1.15rem; }
+.sail-ui__field { flex:1 1 auto; min-height:9rem; min-width:0; position:relative; display:grid; place-items:center; container-type:size; overflow:hidden; border-block:1px solid #2b4263; background:radial-gradient(ellipse at center,#122845,#081221 78%); }
+.sail-ui__chart { display:block; width:min(100%,calc(100cqh * 24 / 14)); height:auto; aspect-ratio:24/14; touch-action:none; cursor:grab; user-select:none; box-shadow:0 6px 24px #04091499; }
+.sail-ui__chart:active { cursor:grabbing; }
+.sail-ui__chart:focus-visible { outline:2px solid #8ad2f7; outline-offset:-2px; }
+.sail-ui__bearing { min-width:0; margin-top:.12rem; }
+.sail-ui__signal { flex:none; width:.55rem; height:.55rem; transform:rotate(45deg); background:#f5ca74; box-shadow:0 0 .5rem #f5bc5499; }
+.sail-ui[data-near=true] .sail-ui__signal { background:#fff0ad; box-shadow:0 0 .65rem #ffd06b; }
+.sail-ui__target { color:#fae6bc; line-height:1.25; font-size:clamp(.84rem,2.6vw,1.04rem); overflow-wrap:anywhere; }
+.sail-ui__distance { margin-inline-start:auto; flex:none; color:#b8cbe0; font-size:.72rem; }
+.sail-ui__radio { min-height:1.6em; align-items:baseline; font-size:.79rem; color:#c8d8eb; }
+.sail-ui__speaker { color:#8ac6e8; font-size:.72rem; flex:none; }
+.sail-ui__status { overflow-wrap:anywhere; }
+.sail-ui__boss { margin:.1rem 0; border-left:3px solid #b694e0; padding:.26rem .55rem; background:#1c253b; color:#e5dcf2; font-size:.81rem; border-radius:0 4px 4px 0; }
+.sail-ui[data-boss-phase=tell] .sail-ui__boss { background:#45261c; border-color:#ffaa66; color:#ffe0ba; }
+.sail-ui[data-boss-phase=exposed] .sail-ui__boss { background:#18334d; border-color:#78d9ff; color:#d2f2ff; }
 
-/* Bridge orders: a slim log above the chart, not a cover over it. */
-.sail-ui { background:linear-gradient(155deg,#132735,#0f1c2a 70%); }
-.sail-ui__orders { flex:none;min-width:0;border-bottom:1px solid #4b6470; }
-.sail-ui__orders[open] { padding:0 .65rem .47rem;border-left:2px solid #81bccb;background:linear-gradient(90deg,#1c3848,#152733 78%); }
-.sail-ui__orders-title { width:fit-content;min-height:1.9rem;align-content:center;color:#b9dce5;font-size:.75rem;font-weight:700;cursor:pointer; }
-.sail-ui__orders-title:focus-visible { outline:2px solid #b9dce5; }
-.sail-ui__mission { display:block;color:#fff0cf;font-size:.94rem;overflow-wrap:anywhere; }
-.sail-ui__situation,.sail-ui__manual { margin:.15rem 0 0;color:#d0e4e8;font-size:.77rem;overflow-wrap:anywhere; }
-.sail-ui__manual { color:#b3cad2; }
+.sail-ui__helm { flex:none; justify-content:space-between; border-top:1px solid #243854; padding-block-start:.4rem; }
+.sail-ui__wheel { display:grid; flex:none; grid-template-columns:repeat(3,2.65rem); grid-template-rows:repeat(2,2.05rem); gap:3px; align-content:center; background:radial-gradient(circle,#223b5e55,transparent 68%); }
+.sail-ui button.sail-ui__oar { background:#162740; border-color:#3a567a; color:#d9ebff; padding:0; min-height:0; text-align:center; font-size:1.15rem; touch-action:none; user-select:none; }
+.sail-ui__oar[data-dir="0"] { grid-area:1/2; }
+.sail-ui__oar[data-dir="1"] { grid-area:2/3; }
+.sail-ui__oar[data-dir="2"] { grid-area:2/2; }
+.sail-ui__oar[data-dir="3"] { grid-area:2/1; }
+.sail-ui__levers { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.28rem; min-width:0; }
+.sail-ui__rack,.sail-ui__secondary { justify-content:flex-end; flex-wrap:wrap; gap:.28rem; }
+.sail-ui button.sail-ui__key,.sail-ui button.sail-ui__tools { min-height:2.45rem; background:#15243b; border-color:#3b5578; text-align:center; font-weight:680; touch-action:manipulation; }
+.sail-ui button[data-primary=true] { background:linear-gradient(#f7d083,#dead57); color:#19130a; border-color:#ffe3a8; font-weight:800; }
+.sail-ui button[data-lit=true] { box-shadow:inset 0 0 0 2px #ffda82; color:#ffebb0; background:#3d2f1b; }
+.sail-ui button:hover:not(:disabled) { filter:brightness(1.12); }
+.sail-ui button:active:not(:disabled) { transform:translateY(1px); }
+.sail-ui button.sail-ui__tools { min-width:2.45rem; font-size:1.1rem; }
+.sail-ui__secondary button.sail-ui__key { font-size:.78rem; }
+
+.sail-ui__orders { flex:none; min-width:0; border-bottom:1px solid #2b4261; }
+.sail-ui__orders[open] { padding:.08rem .68rem .5rem; border-left:3px solid #7ec6ed; background:linear-gradient(90deg,#142842,#0e1b2e 78%); border-radius:0 4px 4px 0; }
+.sail-ui__orders-title { width:fit-content; min-height:1.9rem; align-content:center; color:#9bd4f5; font-size:.75rem; font-weight:750; cursor:pointer; }
+.sail-ui__orders-title:focus-visible { outline:2px solid #9bd4f5; }
+.sail-ui__mission { display:block; color:#fff0cf; font-size:.94rem; overflow-wrap:anywhere; }
+.sail-ui__situation,.sail-ui__manual { margin:.16rem 0 0; color:#cddff0; font-size:.78rem; overflow-wrap:anywhere; }
+.sail-ui__manual { color:#a4bdd6; }
 .sail-ui__orders[data-reading=intro] .sail-ui__manual { display:none; }
-.sail-ui__progress { flex:none;color:#a8c6cb;font-size:.72rem;white-space:nowrap; }
-.sail-ui__lesson { flex:none;margin:0;padding:.15rem 0 .15rem .5rem;border-left:2px solid #88bccb;color:#d8e9ef;font-size:.79rem;line-height:1.4;overflow-wrap:anywhere; }
-.sail-ui__lesson:is([data-step=dodge],[data-step=strike],[data-step=lost]) { border-color:#f7b27c;color:#ffdbb4; }
-@media (max-width:480px) { .sail-ui__situation,.sail-ui__lesson { font-size:.75rem; } }
+.sail-ui__progress { flex:none; color:#9ec2de; font-size:.72rem; white-space:nowrap; }
+.sail-ui__lesson { flex:none; margin:0; padding:.18rem 0 .18rem .55rem; border-left:3px solid #7ac5eb; color:#dcebf7; font-size:.79rem; line-height:1.4; overflow-wrap:anywhere; }
+.sail-ui__lesson:is([data-step=dodge],[data-step=strike],[data-step=lost]) { border-color:#ffab6b; color:#ffdfb8; }
+
+@media (pointer:coarse) { .sail-ui__wheel { grid-template-rows:repeat(2,2.65rem); } .sail-ui button.sail-ui__key,.sail-ui button.sail-ui__tools { min-height:2.7rem; } }
+@media (max-width:480px) { .campaign-scene[data-family=adventure][data-phase=chapter] .campaign-scene__where { font-size:.67rem; } .sail-ui__helm { align-items:center; } .sail-ui__rack,.sail-ui__secondary { gap:.2rem; } .sail-ui__levers { display:grid; justify-items:end; } .sail-ui button.sail-ui__key { padding-inline:.4rem; } .sail-ui__radio { font-size:.75rem; } .sail-ui__situation,.sail-ui__lesson { font-size:.75rem; } }

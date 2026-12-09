@@ -7,9 +7,9 @@ import type { GridSpec } from '../../../../../packages/runtime/src/campaign/spec
 export type Socket = { lane: GridLane; slot: number };
 export type RailFlash = { at: number; text: string; tint: string; until: number };
 export const tile = { arc: 0, piercer: 1, reply: 2, surge: 3, armor: 4 } as const;
-export const tint = { arc: '#ffbd65', piercer: '#86dcff', reply: '#d1a9ff' } as const;
-const accent = ['#96ebd1', '#ffc784'] as const;
-const colors = { tide: ['#17383e', '#192d33'], frost: ['#233e51', '#24313f'], cinder: ['#422f36', '#302930'], moss: ['#293e34', '#212e2a'] } as const;
+export const tint = { arc: '#ffb957', piercer: '#6ee2ff', reply: '#d1a3ff' } as const;
+const accent = ['#6ee2ff', '#ffbe5c'] as const;
+const colors = { tide: ['#111a2b', '#1b2434'], frost: ['#142136', '#1f2b3d'], cinder: ['#231a26', '#2a222d'], moss: ['#141c2b', '#1d2635'] } as const;
 const key = (lane: GridLane, slot: number) => `${lane}/${slot}`;
 // Same 19 equally spaced columns as the native, focusable sockets on the quay.
 const trackX = (w: number, slot: number) => w * (.04 + .92 * (slot + .5) / (gridEnd + 1));
@@ -41,32 +41,39 @@ export function railIcon(c: CanvasRenderingContext2D, kind: GridTowerKind | Grid
   }
 }
 
-function landscape(c: CanvasRenderingContext2D, w: number, h: number, palette: GridSpec['palette']) {
+function landscape(c: CanvasRenderingContext2D, w: number, h: number, palette: GridSpec['palette'], backdrop?: ImageBitmap) {
   const [water, steel] = colors[palette];
-  const gradient = c.createLinearGradient(0, 0, w * .72, h); gradient.addColorStop(0, water); gradient.addColorStop(1, '#0b171d');
-  c.fillStyle = gradient; c.fillRect(0, 0, w, h);
-  // Black water showing between the bridge spans; reflections, tie rods and sleepers have no gameplay hitboxes.
-  for (let i = 0; i < w * h / 1600; i++) {
-    const x = (i * 317 + 13) % w, y = (i * 79 + 12) % h;
-    stroke(c, x, y, x + 6 + i % 18, y, '#98d8ca18');
+  if (backdrop) {
+    c.drawImage(backdrop, 0, 0, w, h);
+    const veil = c.createLinearGradient(0, 0, 0, h);
+    veil.addColorStop(0, '#0a0f1855'); veil.addColorStop(.5, '#090d1633'); veil.addColorStop(1, '#0a0f1866');
+    c.fillStyle = veil; c.fillRect(0, 0, w, h);
+  } else {
+    const gradient = c.createLinearGradient(0, 0, w * .72, h); gradient.addColorStop(0, water); gradient.addColorStop(1, '#0b111c');
+    c.fillStyle = gradient; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < w * h / 1600; i++) {
+      const x = (i * 317 + 13) % w, y = (i * 79 + 12) % h;
+      stroke(c, x, y, x + 6 + i % 18, y, '#8bbbe818');
+    }
   }
   for (const lane of gridLanes) {
     const railY = pointY(h, lane, .69), top = pointY(h, lane, .24), floor = railY + 16;
     const l = w * .018, r = w - l;
-    rect(c, l, top + 5, r - l, floor - top, '#060f14aa', 9);
-    rect(c, l, top, r - l, floor - top, steel, 8);
-    for (let x = l + 13; x < r - 8; x += 48) {
-      stroke(c, x, top + 4, x, floor - 4, '#77908b33');
-      stroke(c, x + 3, top + 6, Math.min(r - 2, x + 38), floor - 8, '#8bada219', 3);
-      disc(c, x + 5, top + 6, 1.25, '#899c91', '#233534');
+    if (!backdrop) {
+      rect(c, l, top + 5, r - l, floor - top, '#060a12aa', 9);
+      rect(c, l, top, r - l, floor - top, steel, 8);
+      for (let x = l + 13; x < r - 8; x += 48) {
+        stroke(c, x, top + 4, x, floor - 4, '#6d7f9c33');
+        disc(c, x + 5, top + 6, 1.25, '#8697b3', '#1e2736');
+      }
     }
-    rect(c, l + 3, railY - 13, r - l - 6, 29, '#0d1b20', 5);
-    for (let x = l + 12; x < r - 3; x += 10) { stroke(c, x - 2, railY + 11, x + 2, railY - 10, '#635748', 3); }
+    rect(c, l + 3, railY - 13, r - l - 6, 28, '#0c111acc', 5);
+    for (let x = l + 12; x < r - 3; x += 12) { stroke(c, x - 2, railY + 10, x + 2, railY - 10, '#4f5a6e', 3); }
     for (const dy of [-8, 8]) {
-      stroke(c, l + 8, railY + dy + 2, r - 8, railY + dy + 2, '#0a1113', 4);
-      stroke(c, l + 8, railY + dy, r - 8, railY + dy, '#a2b4b1', 2);
+      stroke(c, l + 8, railY + dy + 2, r - 8, railY + dy + 2, '#080c12', 4);
+      stroke(c, l + 8, railY + dy, r - 8, railY + dy, lane === 0 ? '#8ac8e0' : '#d8b07b', 2);
     }
-    stroke(c, l + 7, floor, r - 7, floor, '#869386', 1.5);
+    stroke(c, l + 7, floor, r - 7, floor, lane === 0 ? '#5b8aa855' : '#b88b5855', 1.5);
   }
 }
 
@@ -79,7 +86,7 @@ export function railPainter(canvas: HTMLCanvasElement, palette: GridSpec['palett
     w = canvas.clientWidth; h = canvas.clientHeight; dpr = Math.min(canvas.ownerDocument.defaultView?.devicePixelRatio || 1, 2);
     if (!w || !h || !bc) return;
     canvas.width = base.width = Math.round(w * dpr); canvas.height = base.height = Math.round(h * dpr);
-    bc.setTransform(dpr, 0, 0, dpr, 0, 0); landscape(bc, w, h, palette);
+    bc.setTransform(dpr, 0, 0, dpr, 0, 0); landscape(bc, w, h, palette, art?.backdrop);
   }
   function paint(s: GridState, online: Set<string>, pick: Socket | undefined, trial: GridTowerKind | undefined,
     queues: NonNullable<GridState['battle']>, flashes: readonly (RailFlash | undefined)[]) {
@@ -93,10 +100,10 @@ export function railPainter(canvas: HTMLCanvasElement, palette: GridSpec['palett
       for (const at of [1.7, 5.3, 9, 12.7, 16.3]) {
         const px = x(at); stroke(c, px - 4 * d, y - 4, px + 2 * d, y, col, 1.5); stroke(c, px + 2 * d, y, px - 4 * d, y + 4, col, 1.5);
       }
-      rect(c, entry - 12, y - 12, 24, 24, '#2d4945', 4); print(c, reverse ? '◀' : '▶', entry, y, 12, col);
+      rect(c, entry - 12, y - 12, 24, 24, '#1b2638', 5); stroke(c, entry - 11, y - 11, entry + 11, y - 11, col, 2); print(c, reverse ? '◀' : '▶', entry, y, 12, col);
       const failed = s.failure?.lane === lane;
-      rect(c, receiver - 13, y - 14, 26, 28, failed ? '#70392e' : '#394644', 3);
-      stroke(c, receiver - 8, y - 11, receiver + 8, y - 11, failed ? '#ff816d' : col, 3);
+      rect(c, receiver - 13, y - 14, 26, 28, failed ? '#6b2525' : '#1d2536', 4);
+      stroke(c, receiver - 8, y - 11, receiver + 8, y - 11, failed ? '#ff6f61' : col, 3);
       print(c, '舱', receiver, y + 1, 12, '#f6efdb');
       if (pick?.lane === lane) {
         const kind = s.towers.find(t => t.lane === lane && t.slot === pick.slot)?.kind ?? trial;
@@ -109,9 +116,9 @@ export function railPainter(canvas: HTMLCanvasElement, palette: GridSpec['palett
       }
       for (const slot of s.field.slots[lane]) {
         const px = x(slot), t = s.towers.find(t => t.lane === lane && t.slot === slot), powered = online.has(key(lane, slot));
-        const edge = t ? powered ? tint[t.kind] : '#b99075' : '#849f9c';
-        stroke(c, px, sy + 6, px, y - 12, '#0b161a', 6); stroke(c, px, sy + 6, px, y - 12, edge, 2);
-        rect(c, px - 15, sy + 6, 30, 9, '#0d171c', 3); rect(c, px - 13, sy + 7, 26, 4, edge, 2);
+        const edge = t ? powered ? tint[t.kind] : '#b37a5b' : '#7388a6';
+        stroke(c, px, sy + 6, px, y - 12, '#0a0f18', 6); stroke(c, px, sy + 6, px, y - 12, edge, 2);
+        rect(c, px - 15, sy + 6, 30, 9, '#0d1320', 3); rect(c, px - 13, sy + 7, 26, 4, edge, 2);
         if (t) { c.save(); c.globalAlpha = powered ? 1 : .54; railIcon(c, t.kind, px, sy - 1, Math.min(50, h * .15), art); c.restore(); }
       }
       if (s.phase === 'prep') {

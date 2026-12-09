@@ -8,8 +8,8 @@ import type { Sheet } from '../art/sheets.ts';
 const U = 32, W = sailWidth * U, H = sailHeight * U, TAU = Math.PI * 2;
 const pixel = (n: number) => (n + .5) * U;
 const palette = {
-  tide: ['#102e43', '#155061', '#283b43', '#546762', '#91d9c4'], frost: ['#133144', '#295b72', '#374955', '#84989a', '#acf0ee'],
-  moss: ['#11373c', '#235958', '#324740', '#70836a', '#c1e49b'], cinder: ['#233448', '#365463', '#463d46', '#87736c', '#ffbe96'],
+  tide: ['#09172b', '#102944', '#1a2434', '#56728f', '#9ed8f5'], frost: ['#0d1c33', '#19395a', '#263447', '#7b99b8', '#bde8ff'],
+  moss: ['#0c1c30', '#16344c', '#202d3d', '#628096', '#9cdcf0'], cinder: ['#171a2d', '#242e48', '#2f2938', '#8d756e', '#ffc28f'],
 } as const;
 export const stationName: Record<SailTask['op'], string> = { scan:'回声灯', tow:'待援小艇', tune:'测深柱', work:'闸台', take:'电池架', dock:'接收泊位', clear:'潮影' };
 export type Bearing = { target?: Position; op?: SailTask['op']; near: boolean; label: string; route: Position[] };
@@ -26,27 +26,42 @@ function polygon(g:G, points:readonly (readonly [number, number])[], color:strin
 }
 
 // Shore outlines are joined across cells: one continuous coast, not a chessboard. The actual chart is unchanged.
-function coast(canvas:HTMLCanvasElement, spec:SailSpec, room:SailChapter) {
+function coast(canvas:HTMLCanvasElement, spec:SailSpec, room:SailChapter, backdrop?:ImageBitmap) {
   const tile=canvas.ownerDocument.createElement('canvas');tile.width=W;tile.height=H;
   const g=tile.getContext('2d')!, [deep,sea,rock,ridge,foam]=palette[spec.palette];
-  const wash=g.createLinearGradient(0,0,W*.7,H);wash.addColorStop(0,sea);wash.addColorStop(.6,deep);wash.addColorStop(1,sea);
-  g.fillStyle=wash;g.fillRect(0,0,W,H);
+  if (backdrop) {
+    g.drawImage(backdrop,0,0,W,H);
+    const tint=g.createLinearGradient(0,0,W,H);
+    tint.addColorStop(0,sea+'44');tint.addColorStop(.55,deep+'26');tint.addColorStop(1,deep+'66');
+    g.fillStyle=tint;g.fillRect(0,0,W,H);
+  } else {
+    const wash=g.createLinearGradient(0,0,W*.7,H);wash.addColorStop(0,sea);wash.addColorStop(.6,deep);wash.addColorStop(1,sea);
+    g.fillStyle=wash;g.fillRect(0,0,W,H);
+  }
   const solid=(x:number,y:number)=>(room.map[y]?.[x]??'#')==='#';
+  // Soft coastal depth shadow beneath reef masses
+  g.save();g.fillStyle='#040b1699';
+  for(const [y,row] of room.map.entries())for(const [x,cell] of [...row].entries())if(cell==='#'){
+    g.beginPath();g.roundRect(x*U-4,y*U-2,U+8,U+8,9);g.fill();
+  }
+  g.restore();
+  // Continuous dark basalt island masses without inner grid lines
+  for(const [y,row] of room.map.entries())for(const [x,cell] of [...row].entries())if(cell==='#'){
+    const a=x*U,b=y*U;
+    g.fillStyle=rock;g.beginPath();g.roundRect(a-2,b-2,U+4,U+4,8);g.fill();
+  }
   for(const [y,row] of room.map.entries())for(const [x,cell] of [...row].entries()) {
     const a=x*U,b=y*U,seed=(x*47+y*23+spec.seed)%97;
     if(cell==='#') {
-      // Slight overlap and rounded corners merge adjacent land cells into one reef mass.
-      g.fillStyle=rock;g.beginPath();g.roundRect(a-1.5,b-1.5,U+3,U+3,6);g.fill();
-      const gx=a+6+(seed*7)%19,gy=b+7+(seed*11)%17;
-      g.strokeStyle=ridge+'68';g.lineWidth=1.4;g.beginPath();g.moveTo(gx,gy);
-      g.quadraticCurveTo(gx+3,gy-2,gx+8,gy-1);g.stroke();
-      if(seed%4===0){g.fillStyle=foam+'28';ring(g,a+9+(seed%11),b+10+(seed%13),1.4,'',true);}
-      // The pilings and surf exist only where solid land really meets passable water.
+      const gx=a+5+(seed*7)%18,gy=b+6+(seed*11)%16;
+      g.strokeStyle=ridge+'66';g.lineWidth=1.3;g.beginPath();g.moveTo(gx,gy);
+      g.quadraticCurveTo(gx+5,gy-3,gx+11,gy-1);g.stroke();
+      if(seed%3===0){g.fillStyle=foam+'24';ring(g,a+9+(seed%12),b+10+(seed%12),1.4,'',true);}
       for(const [dx,dy,x1,y1,x2,y2] of [[0,-1,a,b,a+U,b],[0,1,a,b+U,a+U,b+U],[-1,0,a,b,a,b+U],[1,0,a+U,b,a+U,b+U]] as const) {
         if(solid(x+dx,y+dy))continue;
-        line(g,x1-dx*2,y1-dy*2,x2-dx*2,y2-dy*2,ridge,3);
-        line(g,x1+dx*2,y1+dy*2,x2+dx*2,y2+dy*2,foam+'55',1.5);
-        line(g,x1+dx*5+3*(1-Math.abs(dx)),y1+dy*5+3*(1-Math.abs(dy)),x2+dx*5-5*(1-Math.abs(dx)),y2+dy*5-5*(1-Math.abs(dy)),foam+'25');
+        line(g,x1-dx*2,y1-dy*2,x2-dx*2,y2-dy*2,ridge,3.2);
+        line(g,x1+dx*2.5,y1+dy*2.5,x2+dx*2.5,y2+dy*2.5,foam+'77',1.6);
+        line(g,x1+dx*6+3*(1-Math.abs(dx)),y1+dy*6+3*(1-Math.abs(dy)),x2+dx*6-5*(1-Math.abs(dx)),y2+dy*6-5*(1-Math.abs(dy)),foam+'2a');
       }
     }
   }
@@ -145,11 +160,17 @@ function caption(g:G, word:string, x:number,y:number, color:string, size:number)
 export function sailPainter(canvas:HTMLCanvasElement, spec:SailSpec, room:SailChapter, landmarks:readonly SailTask[], bitmap?:ImageBitmap, art?:Sheet) {
   canvas.width=W;canvas.height=H;
   const g=canvas.getContext('2d',{alpha:false});if(!g)throw new Error('Canvas unavailable');
-  const base=coast(canvas,spec,room), c=g;
+  const base=coast(canvas,spec,room,art?.backdrop), c=g;
   return (s:SailState,nav:Bearing,boat:Position,wake:readonly Position[],fx:readonly Ripple[],now:number,fontSize:number,rudder?:{x:number;y:number;dir:number},steady=false,moving=false)=>{
     c.save();c.drawImage(base,0,0);c.lineCap='round';c.lineJoin='round';
     animatedWater(c,room,now,steady);reefFoam(c,room,now,steady,palette[spec.palette][4]);
     const px=pixel(boat.x),py=pixel(boat.y),glow=steady?.6:.5+.5*Math.sin(now/480),reach=nav.near;
+    // Warm boat bow searchlight cone across dark water
+    c.save();c.translate(px,py);c.rotate(s.heading*Math.PI/2);
+    const beam=c.createRadialGradient(0,-10,4,0,-58,92);
+    beam.addColorStop(0,'#ffe19c38');beam.addColorStop(.55,'#89d2f518');beam.addColorStop(1,'#89d2f500');
+    c.fillStyle=beam;c.beginPath();c.moveTo(0,-6);c.arc(0,-6,96,-Math.PI/2-.48,-Math.PI/2+.48);c.closePath();c.fill();
+    c.restore();
     if(nav.route.length){
       c.beginPath();c.moveTo(px,py);for(const p of nav.route)c.lineTo(pixel(p.x),pixel(p.y));
       c.lineWidth=5;c.strokeStyle='#081e29b0';c.stroke();c.lineWidth=2.2;c.strokeStyle='#c2dfbcb5';c.setLineDash([3,7]);c.stroke();c.setLineDash([]);

@@ -1,9 +1,9 @@
 /* The verified cover is the stage, not a thumbnail behind a sheet of instructions. */
-.m1-play { max-width: 74rem; margin-inline: auto; color: #f6f2e7; --game-accent: #b3edd9; --game-night: #101f25; --game-line: #416360; --game-ink: #0c2224; }
-.play-edition[data-family=adventure] { --game-accent: #a9e7d5; --game-night: #0b2029; --game-line: #527a78; }
-.play-edition[data-family=defense] { --game-accent: #ffcd81; --game-night: #182126; --game-line: #817353; --game-ink: #302312; }
-.play-edition[data-family=mystery] { --game-accent: #e9cea0; --game-night: #211c22; --game-line: #786855; --game-ink: #2e241e; }
-.play-edition[data-family=rogue] { --game-accent: #f6ac76; --game-night: #201b21; --game-line: #895f4c; --game-ink: #291b16; }
+.m1-play { max-width: 74rem; margin-inline: auto; color: #f6f2e7; --game-accent: #8cd4f5; --game-night: #0d1524; --game-line: #364b69; --game-ink: #0c1724; }
+.play-edition[data-family=adventure] { --game-accent: #8ad2f7; --game-night: #0a1526; --game-line: #335378; --game-ink: #0a1626; }
+.play-edition[data-family=defense] { --game-accent: #ffca70; --game-night: #121722; --game-line: #6b593c; --game-ink: #24180b; }
+.play-edition[data-family=mystery] { --game-accent: #f2cf8c; --game-night: #1c130f; --game-line: #7a5c3f; --game-ink: #26170f; }
+.play-edition[data-family=rogue] { --game-accent: #ff9c54; --game-night: #17151b; --game-line: #87553e; --game-ink: #24150e; }
 .play-edition[data-family=arcade] { --game-accent: #c2c5ff; --game-night: #161932; --game-line: #62618d; --game-ink: #211c39; }
 .play-topline { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin: 0 0 .55rem; }
 .m1-play .play-back, .m1-play .play-button { color: #f5f2eb; background: #20282c; font-family: inherit; font-size: .86rem; font-weight: 680; line-height: 1.25; min-height: 44px; border: 1px solid var(--game-line); border-radius: .4rem; padding: .55rem .85rem; cursor: pointer; }
@@ -61,7 +61,7 @@
 .play-progress { font-size: .78rem; line-height: 1.4; color: #c7c8c0; margin: .85rem 0 0; overflow-wrap: anywhere; }
 .title-screen .play-progress { color: #e6ddca; text-shadow: 0 1px 4px #13121c; }
 .play-progress[data-save=damaged],.play-progress[data-save=unavailable] { color: #ffcf9a; }
-.play-session { background: var(--game-night); border: 1px solid var(--game-line); border-radius: .65rem; overflow: hidden; width: 100%; }
+.play-session { background: var(--game-night); border: 1px solid var(--game-line); border-radius: .65rem; overflow: hidden; width: 100%; animation: stage-fade .28s ease both; }
 .play-session[data-format=stage],.play-session[data-format=arcade] { max-width: 54rem; margin-inline: auto; }
 .play-session__head { display: flex; align-items: center; gap: .48rem .75rem; padding: .6rem clamp(.6rem, 2vw, 1.2rem); flex-wrap: wrap; }
 .play-session__head h1 { margin: 0; font-size: clamp(1rem, 2.2vw, 1.5rem); line-height: 1.2; max-width: 100%; overflow-wrap: anywhere; }
@@ -86,7 +86,7 @@
 .play-session[data-format=stage] iframe,.play-session[data-format=arcade] iframe { position: absolute; inset: 0; }
 .play-session > .play-progress { margin: 0; padding: .55rem .85rem; }
 .play-field__loading { position: absolute; inset: 0; display: grid; place-items: center; color: #daddd7; pointer-events: none; }
-.play-result { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; background: #253b35; color: #d8f4db; padding: .7rem 1.1rem; }
+.play-result { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; background: #18293d; color: #e2f2ff; padding: .7rem 1.1rem; }
 .play-result[data-result=lost],.play-result[data-result=ended] { background: #3d292d; color: #ffe1be; }
 .play-result small { font-size: .79rem; letter-spacing: .15em; }
 .play-field .play-result { position: absolute; inset: 0; flex-direction: column; justify-content: center; text-align: center; background: rgb(10 19 33 / .89); gap: .8rem; }
@@ -114,3 +114,14 @@
 .play-title-tools { display: flex; align-items: start; flex-wrap: wrap; justify-content: space-between; gap: .5rem; }
 .play-title-tools > .play-button { margin-top: .5rem; }
 .play-title-tools .play-diagnostics { min-width: 0; max-width: 100%; }
+
+@keyframes title-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes stage-fade { from { opacity: 0; } to { opacity: 1; } }
+.title-screen__body { width: min(100%, 42rem); animation: title-rise .35s ease both; }
+.title-screen__brief { margin: .72rem 0 1rem; max-width: 36em; line-height: 1.62; }
+.title-screen__hook { color: #fff4df; font-weight: 560; }
+.title-screen__goal { margin-top: .4rem; color: #d7dceb; font-size: .92em; }
+.title-screen__keys { display: flex; flex-wrap: wrap; gap: .45rem .65rem; list-style: none; margin: 0 0 1.25rem; padding: 0; }
+.title-screen__keys li { display: inline-flex; align-items: center; gap: .38rem; padding: .28rem .58rem; border-radius: .38rem; border: 1px solid rgb(255 245 225 / .18); background: rgb(10 14 22 / .72); font-size: .8rem; color: #e9e4d8; backdrop-filter: blur(4px); }
+.title-screen__keys kbd,.title-screen__keys b { font: inherit; font-weight: 750; color: var(--game-accent); }
+.title-help__tip { margin-top: .3rem !important; color: #d8d3c8; }

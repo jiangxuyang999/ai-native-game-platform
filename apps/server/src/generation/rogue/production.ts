@@ -84,7 +84,7 @@ export function buildRogue(plan: RoguePlan): RogueSpec {
     return { ...beat, mix, name, boss: false };
   });
   waves.push({ name: '回收监察机', seconds: 37, pulse: 37, mix:[2,5,4,4], stipend: 0, boss: true });
-  return { schema: rogueSchema, title: plan.title, instructions: '用 WASD 或方向键走位，空格闪避；武器自动索敌。拾废料，波间在工位换装备。最后一波要在交班前击破监察机。',
+  return { schema: rogueSchema, title: plan.title, instructions: 'WASD 走位、空格闪避，武器自动开火。边打边吸金色废料，过波三选一强化并逛修配站，终波轰碎监察机撤离！',
     seed: plan.seed, start: plan.start, repairs: plan.repairs, field: plan.field, pressure: plan.pressure, style: plan.style, difficulty: plan.difficulty,
     player: plan.imageRef ? { imageRef: 'player' } : {}, waves };
 }

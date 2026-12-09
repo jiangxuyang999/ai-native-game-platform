@@ -20,9 +20,9 @@ type BasePlan = { title:string; setting:string; seed:number; palette:Palette; so
 export type CampaignPlan = BasePlan & ({ family:'mystery'; feature:Vote; clock:Clock } |
   { family:'defense'; feature:Vote } | { family:'adventure'; feature:Vote; tide:number });
 const familyInstructions:Record<Family,string> = {
-  adventure:'循航标探路、调潮尺、接救援缆并守住双灯。各航结束可休整；你带走的装备会改变之后的操作。',
-  defense:'布塔、配电，拦住危险涌流，给友方呼号留出通路。方向和负载每波变化；远征选择会改变后续电路。',
-  mystery:'翻查原件、操作物证仪器、回访并提交可核验的结论。六案串成一条证据链，最终决定如何公开。',
+  adventure:'开着探照灯闯过 8 夜雾海：救起漂流小艇、调潮开闸、迎战潮核，一路守住双灯晨港。',
+  defense:'在双轨高架桥上建塔调电：拦住赤红雷涌、放行求救紫环，挺过 6 座雷暴电站。',
+  mystery:'在台灯侦探桌上翻查卷宗、拨钟叠图、当面戳穿谎言，解开 6 宗连环案并送出迟到的信。',
 };
 const beats:Record<Family,readonly string[]> = {
   adventure:['探灯与补给','涨潮与双道','雾区拖带','开闸与激流','逆流追踪','攻守潮核','转运与复核','双灯终航'],
