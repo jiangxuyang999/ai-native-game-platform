@@ -72,6 +72,23 @@ npm run play:native
 
 打开终端输出的地址即可体验四款完整作品（保持终端打开，输入 `q` 回车结束；该模式使用独立临时数据，关闭后不保留进度）。
 
+### 接入你自己的大模型 API Key（可选 `live` 模式）
+
+默认 `demo` 模式无需任何 Key 即可体验全部流程。如需用自己的在线大模型测试创作台（街机短局模板），在运行 `node scripts/setup.mjs` 生成 `.env` 后，取消注释并填入以下四项再重启服务即可：
+
+```env
+GENERATION_MODE=live
+MODEL_ENDPOINT=https://api.openai.com/v1/responses
+MODEL_ID=gpt-4o-mini
+MODEL_API_KEY=你的API_KEY
+```
+
+```sh
+docker compose up -d api worker
+```
+
+> 出于安全边界考虑，API Key 仅通过 `.env` 注入服务端 `worker` 容器，不经过浏览器前端，也不会写入数据库或日志。
+
 > 端口冲突、环境变量配置、`/diagnostics` 存储诊断、自动化测试脚本及历史样例回归说明，详见 [开发、运行排障与测试指南](docs/dev-and-testing.md)。
 
 ---
