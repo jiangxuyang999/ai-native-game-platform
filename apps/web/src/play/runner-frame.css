@@ -40,3 +40,12 @@ canvas { touch-action: none; }
 .adventure-console button:focus-visible { outline: 3px solid #adf0d5; outline-offset: -3px; }
 .adventure-console button:disabled { opacity: .58; cursor: not-allowed; }
 .adventure-console__note { margin: 0; padding: 1px 2px; color: #dce8e1; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
+
+.arcade-frame #arcade { height:calc(100% - 54px); }
+.arcade-pad { box-sizing:border-box;height:54px;padding:5px;display:flex;gap:5px;justify-content:center;align-items:stretch;background:#131d32; }
+.arcade-pad button,.frame-hold button { min-width:44px;min-height:44px;border:1px solid #747b9a;border-radius:5px;background:#283450;color:#e9edff;font:700 19px/1 system-ui,sans-serif;cursor:pointer;touch-action:none; }
+.arcade-pad button { width:min(19%,7rem); }.arcade-pad button[data-down=true],.arcade-pad button:active { color:#182739;background:#a4dbdd; }
+.arcade-pad button:focus-visible,.frame-hold button:focus-visible { outline:2px solid #c1f5de;outline-offset:-3px; }.arcade-pad button:disabled { opacity:.55; }
+.frame-hold { box-sizing:border-box;border:1px solid #97afa5;border-radius:8px;background:#1e302f;color:#f0f2e7;padding:clamp(15px,4vw,35px);text-align:center;min-width:min(80%,18rem);max-width:90%;font:600 14px/1.4 system-ui,sans-serif; }
+.frame-hold::backdrop { background:#07121bcc; }.frame-hold h2 { font-size:clamp(21px,5vw,36px);margin:.2em 0 .65em; }.frame-hold p { font-size:12px;color:#b4d5c8;margin:0;overflow-wrap:anywhere; }
+.frame-hold button { padding:0 1.2rem;background:#b3e3c7;color:#18271d;border-color:#b3e3c7;font-size:15px; }

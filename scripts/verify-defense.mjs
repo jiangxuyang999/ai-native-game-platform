@@ -1,3 +1,4 @@
+import { enterPlayer } from '../tests/player-browser.mjs';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {mkdir,writeFile} from 'node:fs/promises';
@@ -114,7 +115,7 @@ try{
     assert.deepEqual(spec.rooms[0].protect,test.protect);
     phase=`play ${i+1}`;
     await page.getByTestId('create-preview')[test.touch?'tap':'click']();
-    await page.locator('[data-testid="play-status"][data-state="ready"]').waitFor();
+    await enterPlayer(page,{title:spec.title,touch:Boolean(test.touch)});
     assert.equal(await page.getByTestId('play-runner').getAttribute('sandbox'),'allow-scripts');
     const ctrl=kit(page,Boolean(test.touch));let outcome;
     if(!test.touch){
@@ -145,7 +146,7 @@ try{
     await page.getByTestId('play-exit')[test.touch?'tap':'click']();await page.getByTestId('create-publish')[test.touch?'tap':'click']();
     await page.getByTestId('create-public-link').waitFor();
     const remote=new Set(),observe=r=>{const u=new URL(r.url());if(u.origin===objects&&r.status()===200)remote.add(u.pathname.split('/').at(-1));};
-    anon.on('response',observe);await anon.goto(`${web}/games/${job.gameId}`);await anon.locator('[data-testid="play-status"][data-state="ready"]').waitFor();anon.off('response',observe);
+    anon.on('response',observe);await anon.goto(`${web}/games/${job.gameId}`);await enterPlayer(anon,{title:spec.title});anon.off('response',observe);
     assert.equal(await anon.getByTestId('play-version').getAttribute('data-version-id'),job.versionId);
     assert.deepEqual([...remote].sort(),['cover.png','game.json','manifest.json']);
     proof.runs.push({jobId:job.jobId,gameId:job.gameId,versionId:job.versionId,biome:spec.biome,rooms:spec.rooms.length,

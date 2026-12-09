@@ -5,6 +5,7 @@ export type Point = { x: number; y: number };
 export type EnemyKind = 'drone' | 'lancer' | 'spitter' | 'shield' | 'overseer';
 export type Item = 'drive' | 'magnet' | 'plating' | 'amplifier';
 export type RogueModule = 'winch' | 'phasecoil';
+export type RogueUpgrade = 'power' | 'haste' | 'stride' | 'salvage' | 'guard' | 'scope';
 export type RoguePhase = 'brief' | 'fight' | 'shop' | 'won' | 'lost';
 export type RogueInput = Point & { dash: boolean };
 export type Offer = { key: string; id: Weapon | Item; cost: number; sold: boolean };
@@ -20,6 +21,7 @@ export type RogueState = {
   rng: number; shopRng: number; serial: number; nextSpawn: number; dashReady: number; dashEnd: number; dodge: Point; protectedUntil: number;
   stock: Offer[]; roll: number; healed: boolean; notice: string;
   module: RogueModule | null; surgeUntil: number; boostedAttacks: number;
+  upgrades: Record<RogueUpgrade, number>; upgradeWave: number;
 };
 
 export const itemIds = ['drive', 'magnet', 'plating', 'amplifier'] as const satisfies readonly Item[];
@@ -46,9 +48,11 @@ function sample(s: RogueState, stream: 'rng' | 'shopRng' = 'rng') {
 }
 const encounterSeed = (seed: number, wave: number) => ((seed ^ 0x19ac761d ^ Math.imul(wave, 0x9e3779b1)) >>> 0) || 1;
 const catalogueSeed = (seed: number, wave: number) => ((seed ^ 0xd1b54a35 ^ Math.imul(wave, 0x85ebca77)) >>> 0) || 1;
-export const rogueMaxHp = (s: RogueState) => 36 + s.items.plating * 6;
-export const rogueMoveSpeed = (s: RogueState) => 220 + s.items.drive * 23;
-export const rogueDashTicks = (s: RogueState) => 126 - 12 * s.items.drive - (s.module === 'phasecoil' ? 28 : 0);
+const rogueBaseHp = 36, roguePlatingHp = 6, rogueGuardHp = 4, maxUpgradeRank = 4;
+export const rogueHpLimit = rogueBaseHp + maxRank * roguePlatingHp + maxUpgradeRank * rogueGuardHp;
+export const rogueMaxHp = (s: RogueState) => rogueBaseHp + s.items.plating * roguePlatingHp + s.upgrades.guard * rogueGuardHp;
+export const rogueMoveSpeed = (s: RogueState) => 220 + s.items.drive * 23 + s.upgrades.stride * 14;
+export const rogueDashTicks = (s: RogueState) => 126 - 12 * s.items.drive - 4 * s.upgrades.stride - (s.module === 'phasecoil' ? 28 : 0);
 export const rogueSurgeTicks = (s: RogueState) => Math.max(0, s.surgeUntil - s.tick);
 export const rogueModuleCost = 15;
 export const rogueModules = ['winch', 'phasecoil'] as const satisfies readonly RogueModule[];
@@ -69,7 +73,41 @@ export function freshRogue(spec: RogueSpec): RogueState {
     cooldowns: { repeater: 0, sweep: 0, arc: 0, mortar: 0 }, foes: [], shots: [], scrap: [], fx: [],
     rng: encounterSeed(spec.seed, 0), shopRng: catalogueSeed(spec.seed, 0), serial: 0, nextSpawn: 0, dashReady: 0, dashEnd: 0, dodge: { x: 0, y: 0 }, protectedUntil: 0,
     stock: [], roll: 0, healed: false, notice: '移动会自动开火。贴近掉落的废料，才能带进下一波。',
-    module: null, surgeUntil: 0, boostedAttacks: 0 };
+    module: null, surgeUntil: 0, boostedAttacks: 0,
+    upgrades: { power: 0, haste: 0, stride: 0, salvage: 0, guard: 0, scope: 0 }, upgradeWave: -1 };
+}
+
+export const rogueUpgradeInfo = {
+  power: { name: '热芯弹药', mark: '✦', effect: '所有武器伤害 +2', flavor: '给每发弹药灌进一点炉心余温。', path: '火力' },
+  haste: { name: '短路扳机', mark: '↯', effect: '武器攻击间隔减少约 6%', flavor: '松开限速器，让枪声接成一条线。', path: '速射' },
+  stride: { name: '滑轨步伐', mark: '»', effect: '移速 +14 · 闪避冷却减少 0.1 秒', flavor: '侧身，穿过警戒线，再把枪口转回来。', path: '机动' },
+  salvage: { name: '拾荒天线', mark: '◎', effect: '废料吸附范围 +22', flavor: '让每一块散落的废铁自己找到你。', path: '回收' },
+  guard: { name: '隔震骨架', mark: '⬡', effect: '受到的伤害 −1 · 装甲上限 +4', flavor: '先扛住这一击，才能把队友带回去。', path: '防护' },
+  scope: { name: '远场透镜', mark: '⌖', effect: '武器索敌与横扫范围 +24', flavor: '在对方碰到你之前，就让它停下。', path: '射程' },
+} as const satisfies Record<RogueUpgrade, { name: string; mark: string; effect: string; flavor: string; path: string }>;
+
+// The separate draft stream never advances encounter or paid-shop randomness.
+// Existing engine clients can leave a reward unclaimed. The player UI presents
+// it before the shop and records exactly one choice for that completed wave.
+export function rogueUpgradeChoices(spec: RogueSpec, s: RogueState): RogueUpgrade[] {
+  if (s.phase !== 'shop' || s.upgradeWave === s.wave) return [];
+  const available = (Object.keys(rogueUpgradeInfo) as RogueUpgrade[]).filter(id => s.upgrades[id] < maxUpgradeRank);
+  let seed = (spec.seed ^ Math.imul(s.wave + 1, 0x27d4eb2d)) >>> 0;
+  const choices: RogueUpgrade[] = [];
+  while (available.length && choices.length < 3) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const index = seed % available.length;
+    choices.push(available.splice(index, 1)[0]!);
+  }
+  return choices;
+}
+
+export function chooseRogueUpgrade(spec: RogueSpec, s: RogueState, id: RogueUpgrade): boolean {
+  if (!rogueUpgradeChoices(spec, s).includes(id)) return false;
+  s.upgrades[id]++;
+  s.upgradeWave = s.wave;
+  s.notice = `已获得${rogueUpgradeInfo[id].name}。本局持续生效。`;
+  return true;
 }
 
 function effect(s: RogueState, kind: Effect['kind'], a: Point, b = a, label = 0, max = 16) {
@@ -180,7 +218,7 @@ function spawn(spec: RogueSpec, s: RogueState) {
 }
 function harm(s: RogueState, value: number) {
   if (s.tick < s.protectedUntil) return;
-  const damage = Math.max(1, value - s.items.plating);
+  const damage = Math.max(1, value - s.items.plating - s.upgrades.guard);
   s.taken += Math.min(s.hp, damage);
   s.hp = Math.max(0, s.hp - damage);
   s.protectedUntil = s.tick + 26;
@@ -241,10 +279,10 @@ function weapons(s: RogueState) {
   const live = s.foes.filter(e => s.tick >= e.born && e.hp > 0);
   if (!live.length) return;
   const surge = rogueSurgeTicks(s) > 0 ? (s.module === 'phasecoil' ? 6 : s.module === 'winch' ? 4 : 0) : 0;
-  const bonus = 3 * s.items.amplifier + surge;
+  const bonus = 3 * s.items.amplifier + surge + s.upgrades.power * 2;
   for (const id of rogueWeapons) {
     const rank = s.ranks[id]; if (!rank || s.tick < s.cooldowns[id]) continue;
-    const range = id === 'sweep' ? 77 + rank * 18 : id === 'arc' ? 190 + rank * 20 : id === 'mortar' ? 420 : 472;
+    const range = (id === 'sweep' ? 77 + rank * 18 : id === 'arc' ? 190 + rank * 20 : id === 'mortar' ? 420 : 472) + s.upgrades.scope * 24;
     let nearest: Enemy | undefined, nearestD = range ** 2;
     for (const e of live) {
       const d = dist2(s.player, e);
@@ -256,8 +294,8 @@ function weapons(s: RogueState) {
       case 'repeater': {
         delay = 14 - 2 * rank;
         const d = direction(s.player, nearest);
-        fire(s, s.player, d, 660, 7 + rank * 4 + bonus, false, 33, 4);
-        if (rank === 3) fire(s, s.player, { x: d.x * 0.99 - d.y * 0.1, y: d.x * 0.1 + d.y * 0.99 }, 620, 8 + bonus, false, 30, 3);
+        fire(s, s.player, d, 660, 7 + rank * 4 + bonus, false, 33 + 2 * s.upgrades.scope, 4);
+        if (rank === 3) fire(s, s.player, { x: d.x * 0.99 - d.y * 0.1, y: d.x * 0.1 + d.y * 0.99 }, 620, 8 + bonus, false, 30 + 2 * s.upgrades.scope, 3);
         break;
       }
       case 'sweep': {
@@ -291,7 +329,7 @@ function weapons(s: RogueState) {
         break;
       }
     }
-    s.cooldowns[id] = s.tick + delay;
+    s.cooldowns[id] = s.tick + Math.max(3, Math.round(delay * (1 - s.upgrades.haste * 0.06)));
     if (surge) s.boostedAttacks++;
   }
 }
@@ -312,7 +350,7 @@ function bullets(s: RogueState) {
   s.shots = s.shots.filter(p => p.age > 0 && p.x > -18 && p.x < w + 18 && p.y > -18 && p.y < h + 18);
 }
 function pickups(s: RogueState) {
-  const magnet = (42 + 22 * s.items.magnet + (s.module === 'winch' ? 32 : 0)) ** 2;
+  const magnet = (42 + 22 * s.items.magnet + 22 * s.upgrades.salvage + (s.module === 'winch' ? 32 : 0)) ** 2;
   s.scrap = s.scrap.filter(p => {
     const d2 = dist2(p, s.player);
     if (d2 <= 21 ** 2) {

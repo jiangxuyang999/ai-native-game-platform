@@ -1,3 +1,5 @@
+import { enterPlayer } from '../tests/player-browser.mjs';
+import { assertUnrepairedFlow } from './verify-role-order.mjs';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { mkdir, writeFile, realpath } from 'node:fs/promises';
@@ -104,18 +106,47 @@ async function grid(page,spec,part,choices,variant){
     case 'retry':await click(page,'grid-retry');break;
     case 'ticks':
       if(part===3&&!captured&&a.count>10){
-        await page.clock.runFor(gridTickMs*7);await get(page,'grid-runner').screenshot({path:join(out,`campaign-grid-${variant}-active.png`)});
+        const map=get(page,'grid-map'),runner=get(page,'grid-runner');
+        const tick=Number(await runner.getAttribute('data-tick'));
+        const before=await map.screenshot({path:join(out,`campaign-grid-${variant}-motion-before.png`)});
+        await page.clock.runFor(gridTickMs*7);
+        assert.equal(Number(await runner.getAttribute('data-tick')),tick+7,'defense world time advances during the live wave');
+        const after=await map.screenshot({path:join(out,`campaign-grid-${variant}-motion-after.png`)});
+        assert.ok(!before.equals(after),'defense units and combat effects must visibly change on the live track');
+        await runner.screenshot({path:join(out,`campaign-grid-${variant}-active.png`)});
         await page.clock.runFor(gridTickMs*(a.count-7));captured=true;
       }else await page.clock.runFor(gridTickMs*a.count);
       break;
   }
 }
-const sailId=a=>a.type==='move'?`sail-move-${a.dir}`:a.type==='dial'?`sail-dial-${a.delta<0?'minus':'plus'}`:`sail-${a.type}`;
+const sailKey=a=>a.type==='move'?['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'][a.dir]:
+  a.type==='dial'?a.delta<0?'[':']':a.type==='scan'?'q':a.type==='action'?'e':a.type==='rope'?'r':a.type==='shoot'?'Space':a.type==='wait'?'.':undefined;
+async function pressSail(page,action){
+  const key=sailKey(action);assert.ok(key,`unsupported sail input ${action.type}`);
+  await page.keyboard.press(key);
+}
 async function sail(page,spec,part,choices,variant){
   const replay=proveVoyage(spec,part,choices);assert.ok(replay?.length);
-  if(part===0){await click(page,'sail-scan',true);await click(page,'sail-retry',true);assert.equal(await get(page,'sail-runner').getAttribute('data-turn'),'0');}
+  if(part===0){
+    const firstMove=replay.find(action=>action.type==='move');assert.ok(firstMove);
+    const start=await get(page,'sail-runner').evaluate(node=>({x:Number(node.dataset.x),y:Number(node.dataset.y),turn:Number(node.dataset.turn)}));
+    const key=sailKey(firstMove);assert.ok(key);
+    assert.equal(await page.evaluate(()=>document.activeElement?.matches('iframe[data-testid="play-runner"]')??false),true,
+      'starting a voyage should hand keyboard focus directly to the game');
+    const gameFrame=page.frames().find(frame=>frame.url()==='about:srcdoc');assert.ok(gameFrame,'expected the isolated game frame');
+    const focused=await gameFrame.evaluate(()=>document.activeElement?.getAttribute('data-testid')??document.activeElement?.tagName??null);
+    const startFocus=focused;
+    await gameFrame.evaluate(()=>document.addEventListener('keydown',event=>{window.__r3KeyInput={key:event.key,target:event.target?.getAttribute?.('data-testid')??event.target?.tagName??null};},{capture:true,once:true}));
+    await page.keyboard.down(key);await page.waitForTimeout(220);await page.keyboard.up(key);
+    const inputTrace=await gameFrame.evaluate(()=>window.__r3KeyInput??null);
+    const steered=await get(page,'sail-runner').evaluate(node=>({x:Number(node.dataset.x),y:Number(node.dataset.y),turn:Number(node.dataset.turn)}));
+    if(steered.turn===start.turn)console.error('Sailing input diagnostic:',JSON.stringify({startFocus,inputTrace,start,steered}));
+    assert.ok(steered.turn>start.turn,`holding a direction key must advance the sailing simulation; focus=${startFocus}; input=${JSON.stringify(inputTrace)}`);
+    assert.notDeepEqual([steered.x,steered.y],[start.x,start.y],'holding a direction key must move the boat in the world');
+    await click(page,'sail-retry',true);assert.equal(await get(page,'sail-runner').getAttribute('data-turn'),'0');
+  }
   for(const [i,a] of replay.entries()){
-    await click(page,sailId(a));
+    await pressSail(page,a);
     if(part===5&&a.type==='shoot'&&i===replay.findIndex(a=>a.type==='shoot'))await get(page,'sail-chart').screenshot({path:join(out,`campaign-sail-${variant}-combat.png`)});
     if(part===7&&a.type==='rope'&&i===replay.findIndex(a=>a.type==='rope'))await get(page,'sail-chart').screenshot({path:join(out,`campaign-sail-${variant}-tow.png`)});
   }
@@ -133,7 +164,8 @@ async function playAll(page,spec,{id,route,probe}){
     await need(page,'[data-testid="play-state"][data-campaign-phase="interlude"]');
     await need(page,'[data-testid="play-progress"][data-save="saved"]');
     if(part===1){
-      await page.reload();await checkFrame(page,part,'interlude');await need(page,'[data-testid="play-progress"][data-save="resumed"]');restoredAt=part+1;
+      await page.reload();await enterPlayer(page,{title:spec.title,action:'continue'});
+      await checkFrame(page,part,'interlude');await need(page,'[data-testid="play-progress"][data-save="resumed"]');restoredAt=part+1;
     }
     const fork=spec.chapters[part].fork;
     if(fork){ const vote=route[choices.length];await click(page,`campaign-choice-${vote}`,true);choices.push(vote); }
@@ -143,7 +175,8 @@ async function playAll(page,spec,{id,route,probe}){
   await need(page,`[data-testid="play-state"][data-ending="${expected}"][data-result="won"]`);
   assert.equal(await get(page,'campaign-ending').getAttribute('data-ending'),String(expected));
   await get(page,'campaign-ending').screenshot({path:join(out,`campaign-${spec.family}-${expected}-ending.png`)});
-  await page.reload();await need(page,`[data-testid="play-state"][data-ending="${expected}"][data-result="won"]`);
+  await page.reload();await enterPlayer(page,{title:spec.title,action:'continue',expectedState:'ended'});
+  await need(page,`[data-testid="play-state"][data-ending="${expected}"][data-result="won"]`);
   await need(page,'[data-testid="play-progress"][data-save="resumed"]');
   return {ending:expected,restoredAt,restoredEnding:true,choices};
 }
@@ -174,10 +207,9 @@ function checkPlanKit(plan,family){
   assert.ok(nonempty(plan.endCondition));
   return art.atlas;
 }
-async function pauseGridClock(page){
-  await page.clock.install({time:new Date()});
-  await page.clock.pauseAt(new Date(Date.now()+1000));
-}
+// Install before creating the renderer (no mixing native and mocked game timers), but keep the title running in real time.
+const installGridClock=page=>page.clock.install({time:new Date()});
+const pauseGridClock=page=>page.clock.pauseAt(new Date(Date.now()+1000));
 async function probeRescue(page,spec,{id,rescueFirst}){
   const room=spec.chapters[0], target=chartPositions(room.map).h;
   assert.ok(target);
@@ -259,31 +291,31 @@ function compareVariants(variants){
   };
 }
 async function clearShowcase() {
-  const visitor=await context(false), games=await visitor.request.get(`${web}/api/games`);
-  assert.equal(games.status(),200);
-  const {items}=await games.json(), cleared=[];
+  const catalog=await context(false), games=await catalog.request.get(`${web}/api/games`);
+  assert.equal(games.status(),200);const {items}=await games.json(), cleared=[];await catalog.close();
   for(const [index,sample] of campaignShowcase.entries()){
     const title=sample.input.prompt.match(/^「([^」]+)」/u)?.[1];
     phase=`find exact published showcase ${sample.genre}`;
     const rows=items.filter(row=>row.title===title&&row.tags.includes('完整战役'));
     assert.equal(rows.length,1);
     const {gameId,publishedVersionId:versionId}=rows[0];
+    // Do not leak the grid's context-wide clock (or progress) into another anonymous title.
+    const visitor=await context(false);assert.equal((await visitor.request.get(`${web}/api/auth/me`)).status(),401);
     const {spec,digest}=await pack(visitor,{gameId,versionId},false);
     assert.equal(spec.family,sample.genre);assert.equal(spec.chapters.length,chapterCount[spec.family]);
-    const page=await newPage(visitor);
-    if(spec.family==='defense')await pauseGridClock(page);
+    const page=await newPage(visitor);if(spec.family==='defense')await installGridClock(page);
     await page.goto(web);
-    await page.getByTestId('catalog-campaigns').locator(`[href="/games/${gameId}"]`).click();
-    await need(page,'[data-testid="play-status"][data-state="ready"]');
+    const card=page.getByTestId('catalog-campaigns').locator(`[href="/games/${gameId}"]`);
+    const titleScreen=await enterPlayer(page,{title,open:()=>card.click(),observeIdle:true,capture:join(out,`title-showcase-${spec.family}.png`)});
     assert.equal(await page.getByTestId('play-version').getAttribute('data-version-id'),versionId);
     assert.equal(await page.getByTestId('play-runner').getAttribute('sandbox'),'allow-scripts');
+    if(spec.family==='defense')await pauseGridClock(page); // The title idle check uses real time; pause only before the first wave.
     const route=index%2?[0,1,0]:[1,0,1];
     const result=await playAll(page,spec,{id:`showcase-${spec.family}`,route});
-    cleared.push({title,gameId,versionId,chapters:spec.chapters.length,digest,family:spec.family,...result});
-    await page.close();
+    cleared.push({title,titleScreen,gameId,versionId,chapters:spec.chapters.length,digest,family:spec.family,...result});
+    await visitor.close();
   }
   assert.deepEqual(unexpected,[]);
-  await visitor.close();
   await writeFile(join(out,'campaign-showcase-cleared.json'),JSON.stringify({cleared},null,2)+'\n');
   console.log('Three published campaign samples cleared anonymously from their actual Home cards.');
 }
@@ -307,12 +339,9 @@ async function verifyCreation(){
     await need(maker,'[data-testid="create-job"][data-status="succeeded"]');
     const job=await(await owner.request.get(`${web}/api/jobs/${jobId}`)).json();
     phase=`persisted role handoff ${t.id}`;
-    const ordered=job.events.map(({stage,role,outcome})=>[stage,role,outcome]);
-    assert.deepEqual(ordered,[['plan','system','queued'],['plan','planner','started'],['plan','planner','ok'],
-      ['build','builder','started'],['build','builder','ok'],['validate','reviewer','started'],['validate','reviewer','ok'],
-      ['store','worker','started'],['store','worker','ok'],['done','worker','ok']]);
-    const plan=job.events[2].outputSummary,builder=job.events[4].outputSummary,reviewed=job.events[6].outputSummary;
-    assert.deepEqual(job.events[3].inputSummary,plan);
+    const ordered=assertUnrepairedFlow(job.events);
+    const byRole=(role,outcome)=>job.events.find(e=>e.role===role&&e.outcome===outcome);
+    const plan=byRole('planner','ok').outputSummary,builder=byRole('builder','ok').outputSummary,reviewed=byRole('reviewer','ok').outputSummary;
     assert.equal(job.mode,'demo');assert.equal(plan.family,t.family);assert.equal(plan.length,'campaign');
     assert.ok(reviewed.paths>reviewed.chapters);
     assert.equal(plan.chapters,chapterCount[t.family]);assert.equal(builder.chapters,plan.chapters);assert.equal(reviewed.chapters,plan.chapters);
@@ -337,8 +366,9 @@ async function verifyCreation(){
     const privatePack=await pack(owner,job,true);
     const {spec}=privatePack;assert.equal(spec.family,t.family);assert.equal(spec.instructions,plan.endCondition);
     phase=`private preview ${t.id}`;
-    if(t.family==='defense')await pauseGridClock(maker);
-    await maker.getByTestId('create-preview').click();await checkFrame(maker,0,'chapter');
+    if(t.family==='defense')await installGridClock(maker);
+    await maker.getByTestId('create-preview').click();
+    const previewTitle=await enterPlayer(maker,{title:spec.title});await checkFrame(maker,0,'chapter');
     assert.equal(await get(maker,'campaign-runner').getAttribute('data-art'),atlas);
     assert.equal(await maker.getByTestId('play-version').getAttribute('data-version-id'),job.versionId);
     assert.equal(await runFrame(maker).locator('[data-testid="campaign-next"], [data-testid^="campaign-choice-"], [data-testid="campaign-ending"]').count(),0);
@@ -349,6 +379,7 @@ async function verifyCreation(){
       assert.equal(plan.clockDelta,t.probe==='fast'?4:-2);
     }else if(t.family==='adventure')opening=await probeRescue(maker,spec,t);
     else {
+      await pauseGridClock(maker);
       opening=await probeProtection(maker,spec,t);
       await maker.clock.resume();
     }
@@ -359,15 +390,16 @@ async function verifyCreation(){
     const publicPack=await pack(visitor,job,false);assert.equal(publicPack.digest,privatePack.digest);assert.deepEqual(publicPack.spec,spec);
     const play=await newPage(visitor), files=new Set();
     play.on('response',response=>{const u=new URL(response.url());if(u.origin===objects&&response.status()===200)files.add(u.pathname.split('/').at(-1));});
-    if(t.family==='defense')await pauseGridClock(play);
+    if(t.family==='defense')await installGridClock(play);
     phase=`anonymous Play ${t.id}`;await play.goto(`${web}/games/${job.gameId}`);
-    await need(play,'[data-testid="play-status"][data-state="ready"]');
+    const publicTitle=await enterPlayer(play,{title:spec.title});
     assert.equal(await play.getByTestId('play-version').getAttribute('data-version-id'),job.versionId);
     assert.deepEqual([...files].sort(),['cover.png','game.json','manifest.json']);
     assert.equal(await play.getByTestId('play-runner').getAttribute('sandbox'),'allow-scripts');
     assert.equal(await get(play,'campaign-runner').getAttribute('data-art'),atlas);
+    if(t.family==='defense')await pauseGridClock(play);
     const path=await playAll(play,spec,t);
-    const run={variant:t.id,family:spec.family,title:spec.title,jobId,versionId:job.versionId,gameId:job.gameId,mode:job.mode,
+    const run={variant:t.id,family:spec.family,title:spec.title,previewTitle,publicTitle,jobId,versionId:job.versionId,gameId:job.gameId,mode:job.mode,
       preferences:input.preferences,planner:plan,builder,reviewed,ordered,plannerHandoffMatches:true,remote:[...files].sort(),
       draftDenied:true,sameVersion:true,full:true,...path,
       ...(t.probe?{clock:spec.chapters[0].readings.slice(1),corrected:archiveTime(archiveClockSeal(spec.chapters[0],plan.clockDelta)),sameEarlyVerdict:t.probe==='fast'?'accepted':'contradicted'}:{})};
@@ -391,7 +423,7 @@ async function verifyCreation(){
   const failed=await(await owner.request.get(`${web}/api/jobs/${rejectedId}`)).json();
   assert.equal(failed.error.code,'MYSTERY_TIMES');assert.ok(!failed.versionId&&!failed.gameId);
   assert.ok(failed.events.some(e=>e.role==='planner'&&e.outcome==='error'));
-  assert.ok(!failed.events.some(e=>e.stage==='build'||e.stage==='store'));
+  assert.ok(!failed.events.some(e=>e.role==='artdirector'||e.stage==='build'||e.stage==='store'));
   assert.equal(await bad.getByTestId('create-preview').count(),0);
   assert.equal(await bad.getByTestId('create-publish').count(),0);
   receipts.rejected={code:failed.error.code,stage:failed.stage,visibleInCreate:true,noVersion:true};

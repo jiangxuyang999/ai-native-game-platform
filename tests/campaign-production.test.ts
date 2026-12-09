@@ -80,7 +80,7 @@ test('fixed workflow sends Reviewer diagnostics to Builder once, re-reviews, and
   const corrected=await produceCampaign(intent,execute(logs),{plan:planCampaign,build:tooTight,repair:repairCampaign});
   assert.equal(corrected.family,'defense');assert.equal(corrected.chapters[0]!.credits,9);
   assert.deepEqual(logs.filter(e=>e.outcome!=='started').map(e=>[e.stage,e.outcome]),
-    [['plan','ok'],['build','ok'],['validate','error'],['repair','ok'],['validate','ok']]);
+    [['plan','ok'],['plan','ok'],['build','ok'],['validate','error'],['repair','ok'],['validate','ok']]);
   assert.deepEqual(logs.find(e=>e.stage==='repair')?.input,{code:'unreached',chapter:1});
   const failed:WorkerEvent[]=[];
   await assert.rejects(()=>produceCampaign(intent,execute(failed),{plan:planCampaign,build:tooTight,repair:original=>original}),{code:'CAMPAIGN_REVIEW'});

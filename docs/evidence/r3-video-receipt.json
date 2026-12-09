@@ -1,0 +1,689 @@
+{
+  "format": "starport.submission-r3/1",
+  "runId": "35235d52-e60e-4f2b-a685-8661b2710ccd",
+  "sourceSha256": "7ce4c79f33ac4ca4f4a5d08c8955d4e9d51f64a92c588f82f542502317431fba",
+  "prompt": "「雨栈回邮案」：做一部雨水邮局推理游戏：机戳 02:17，夜船 02:16 离栈，分拣钟快四分钟。",
+  "video": {
+    "file": "submission-r3.mp4",
+    "width": 1440,
+    "height": 900,
+    "fps": 24,
+    "frames": 2610,
+    "seconds": 108.75,
+    "bytes": 4821807,
+    "sha256": "7be65d53a1a3537d72fabfc764e80a4f8f3fb7b5bbd1486f7df2a898382cff26"
+  },
+  "auth": {
+    "register": 201,
+    "logout": 204,
+    "login": 200
+  },
+  "job": {
+    "jobId": "10b7bc37-1fce-4e91-8678-fd675d58f9b7",
+    "gameId": "56ea29f1-7709-43e2-ac48-e68e9340dc23",
+    "versionId": "92596d46-21b1-4c25-bde1-e544411d547d"
+  },
+  "before": {
+    "anonymous": 401,
+    "preview": 401,
+    "stream": 401,
+    "play": 404
+  },
+  "events": [
+    {
+      "seq": 1,
+      "stage": "plan",
+      "role": "system",
+      "outcome": "queued",
+      "elapsedMs": 0,
+      "payloadSha256": "40ec92dba6c52a186dbd65fbfa0939be5e9e6345727d6c63e8a9e05e5b773d1e"
+    },
+    {
+      "seq": 2,
+      "stage": "plan",
+      "role": "planner",
+      "outcome": "started",
+      "elapsedMs": 0,
+      "payloadSha256": "b0fc524967cd00ac7b52b0248243b4017c49059673ca7a14d6d7d72da1e565e4"
+    },
+    {
+      "seq": 3,
+      "stage": "plan",
+      "role": "planner",
+      "outcome": "ok",
+      "elapsedMs": 1,
+      "payloadSha256": "5bf320c88e15a89e34a5777985473366132f4b175cc8ecf15085e4bf2a3846e7"
+    },
+    {
+      "seq": 4,
+      "stage": "plan",
+      "role": "artdirector",
+      "outcome": "started",
+      "elapsedMs": 0,
+      "payloadSha256": "158148066ae6e15ca9a75291c47ce2e9a49b293c164883f5ec8a1aefc9283199"
+    },
+    {
+      "seq": 5,
+      "stage": "plan",
+      "role": "artdirector",
+      "outcome": "ok",
+      "elapsedMs": 374,
+      "payloadSha256": "f68cecd96099ef7ae218b0fe810b789f25f4c091ba62c8b3695d7992dc7bdc9a"
+    },
+    {
+      "seq": 6,
+      "stage": "build",
+      "role": "builder",
+      "outcome": "started",
+      "elapsedMs": 0,
+      "payloadSha256": "459deff1204f1226c8dd503f7a92d628d6b99c09cb1949c3c8f77764294d2ece"
+    },
+    {
+      "seq": 7,
+      "stage": "build",
+      "role": "builder",
+      "outcome": "ok",
+      "elapsedMs": 1,
+      "payloadSha256": "9ccc4d0c8a784536922e78d98008a79f8ba5ff6ad9eab8fe4a0d1ad4a45fca87"
+    },
+    {
+      "seq": 8,
+      "stage": "validate",
+      "role": "reviewer",
+      "outcome": "started",
+      "elapsedMs": 0,
+      "payloadSha256": "6a70d8f88b2a0c5f0f95770c53459d1acde2b8d44b065d0b6e2d5b39b113d81d"
+    },
+    {
+      "seq": 9,
+      "stage": "validate",
+      "role": "reviewer",
+      "outcome": "ok",
+      "elapsedMs": 3,
+      "payloadSha256": "f3713660ef6d098df8af817ae0b61b5952dfbeecc2a1e29c1ea94902f1dcbccf"
+    },
+    {
+      "seq": 10,
+      "stage": "store",
+      "role": "worker",
+      "outcome": "started",
+      "elapsedMs": 0,
+      "payloadSha256": "5b921061e1b52f562170bfec54bed78e1b9b51f46422ec8bbf2c16a02c17803c"
+    },
+    {
+      "seq": 11,
+      "stage": "store",
+      "role": "worker",
+      "outcome": "ok",
+      "elapsedMs": 27,
+      "payloadSha256": "200d8c371c7e2236ea134275742c4b765836765d53ea1a87a2e3df7fb2156229"
+    },
+    {
+      "seq": 12,
+      "stage": "done",
+      "role": "worker",
+      "outcome": "ok",
+      "elapsedMs": 0,
+      "payloadSha256": "7f7f027dac5c122b574fd04df284e14796cc68f8a0d6ab5ca3265cb99d25f316"
+    }
+  ],
+  "stream": {
+    "transport": "EventSource",
+    "eventName": "job",
+    "contentType": "text/event-stream",
+    "status": 200,
+    "connections": 1,
+    "batches": 8,
+    "deliveredSeqs": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "terminalCursor": 12
+  },
+  "handoff": {
+    "fromSeq": 7,
+    "toSeq": 8,
+    "artSeq": 5,
+    "scoreCue": "封泥未干"
+  },
+  "preview": {
+    "specSha256": "1152d5167262dd9080f2272def5d260c6480f198eb74b7800b3aa68f094b86d3",
+    "manifestSha256": "f37a61efe7dc05d9f78c149729a3afe36034fa844d0621493c3e8ab1cac4566d"
+  },
+  "publicPlay": {
+    "specSha256": "1152d5167262dd9080f2272def5d260c6480f198eb74b7800b3aa68f094b86d3",
+    "manifestSha256": "f37a61efe7dc05d9f78c149729a3afe36034fa844d0621493c3e8ab1cac4566d",
+    "files": [
+      "cover.png",
+      "game.json",
+      "manifest.json"
+    ],
+    "actions": 16,
+    "reachedCase": 2
+  },
+  "database": {
+    "draft": {
+      "jobId": "10b7bc37-1fce-4e91-8678-fd675d58f9b7",
+      "status": "succeeded",
+      "stage": "done",
+      "mode": "demo",
+      "gameId": "56ea29f1-7709-43e2-ac48-e68e9340dc23",
+      "versionId": "92596d46-21b1-4c25-bde1-e544411d547d",
+      "sourceKind": "create",
+      "manifestSha256": "f37a61efe7dc05d9f78c149729a3afe36034fa844d0621493c3e8ab1cac4566d",
+      "objectIds": [
+        "cover",
+        "manifest",
+        "spec"
+      ],
+      "publishedVersionId": null,
+      "publishedAt": null,
+      "eventCount": 12
+    },
+    "published": {
+      "jobId": "10b7bc37-1fce-4e91-8678-fd675d58f9b7",
+      "status": "succeeded",
+      "stage": "done",
+      "mode": "demo",
+      "gameId": "56ea29f1-7709-43e2-ac48-e68e9340dc23",
+      "versionId": "92596d46-21b1-4c25-bde1-e544411d547d",
+      "sourceKind": "create",
+      "manifestSha256": "f37a61efe7dc05d9f78c149729a3afe36034fa844d0621493c3e8ab1cac4566d",
+      "objectIds": [
+        "cover",
+        "manifest",
+        "spec"
+      ],
+      "publishedVersionId": "92596d46-21b1-4c25-bde1-e544411d547d",
+      "publishedAt": "2026-12-09T04:56:02.677Z",
+      "eventCount": 12
+    }
+  },
+  "client": [
+    {
+      "event": "play.requested",
+      "loadAttemptId": "2d16c35c-67f6-4a0f-9ad1-6d6fce68e4c0",
+      "scope": "preview",
+      "elapsedMs": 0
+    },
+    {
+      "event": "play.ready",
+      "loadAttemptId": "2d16c35c-67f6-4a0f-9ad1-6d6fce68e4c0",
+      "scope": "preview",
+      "elapsedMs": 175,
+      "gameId": "56ea29f1-7709-43e2-ac48-e68e9340dc23",
+      "versionId": "92596d46-21b1-4c25-bde1-e544411d547d"
+    },
+    {
+      "event": "play.requested",
+      "loadAttemptId": "36ae6688-dc5d-47b9-8b29-62928a93de9a",
+      "scope": "play",
+      "elapsedMs": 0
+    },
+    {
+      "event": "play.ready",
+      "loadAttemptId": "36ae6688-dc5d-47b9-8b29-62928a93de9a",
+      "scope": "play",
+      "elapsedMs": 190,
+      "gameId": "56ea29f1-7709-43e2-ac48-e68e9340dc23",
+      "versionId": "92596d46-21b1-4c25-bde1-e544411d547d"
+    }
+  ],
+  "services": {
+    "api": [
+      {
+        "ts": "2026-12-09T04:55:41.499Z",
+        "event": "job_enqueued",
+        "requestId": "req-q",
+        "jobId": "10b7bc37-1fce-4e91-8678-fd675d58f9b7",
+        "mode": "demo"
+      },
+      {
+        "ts": "2026-12-09T04:55:49.374Z",
+        "event": "preview_issued",
+        "requestId": "req-y",
+        "versionId": "92596d46-21b1-4c25-bde1-e544411d547d"
+      },
+      {
+        "ts": "2026-12-09T04:56:02.676Z",
+        "event": "version_published",
+        "requestId": "req-z",
+        "versionId": "92596d46-21b1-4c25-bde1-e544411d547d"
+      }
+    ],
+    "worker": [
+      {
+        "ts": "2026-12-09T04:55:41.632Z",
+        "event": "job_claimed",
+        "jobId": "10b7bc37-1fce-4e91-8678-fd675d58f9b7",
+        "attempt": 1
+      },
+      {
+        "ts": "2026-12-09T04:55:42.059Z",
+        "event": "job_succeeded",
+        "jobId": "10b7bc37-1fce-4e91-8678-fd675d58f9b7",
+        "versionId": "92596d46-21b1-4c25-bde1-e544411d547d"
+      }
+    ]
+  },
+  "showcases": [
+    {
+      "family": "adventure",
+      "title": "雾海八夜",
+      "gameId": "d123bea0-efe4-4c82-9093-a03fd567e7c2",
+      "versionId": "18e40c14-8b4b-48b4-8cbd-9de2a39c0ce5",
+      "specSha256": "dab4d00eb80e46fc9a6bd2bc1875d317ed773406ff5375d3e20ad910c3a925be"
+    },
+    {
+      "family": "defense",
+      "title": "借道的雷",
+      "gameId": "0ec29b86-4db4-4a19-8def-1c7d703e1720",
+      "versionId": "18928430-b6d5-4f1e-b1ef-051654debba9",
+      "specSha256": "8973fa4c0d8e8c570f2147253765fc18b964fcf5a20da7dae9a167f2ce35671f"
+    },
+    {
+      "family": "mystery",
+      "title": "查无此街",
+      "gameId": "8dc1a49f-d8b5-48dd-b204-11c188912899",
+      "versionId": "19fd95c3-142f-499e-a5e9-b2b7e417d217",
+      "specSha256": "00e9a131de986e878620247f00a722e3b47b85a89bd970a50bb9ada7195346f3"
+    },
+    {
+      "family": "rogue",
+      "title": "余烬回收班",
+      "gameId": "fa5d921f-169c-4fc1-8868-6932769154ad",
+      "versionId": "685c0930-3cdf-4eec-8017-5ba73f56265e",
+      "specSha256": "e200a49104169ce2ef4a6dac6d3e2f7cd9db47cc5006bca31b7c90fb8c0977f5"
+    }
+  ],
+  "scores": [
+    {
+      "family": "mystery",
+      "mood": "play",
+      "scheduledLoops": 2,
+      "bedSha256": "873d912b0fa8fac2084df5b46d78aba75ee3018b3a4da2b7d38849a450450bc0",
+      "pulseSha256": "850ad3e7931a21e4f6b2c0fa0dfbb650686a5f2ab9797c182db701e5cfaba5f6",
+      "cue": "封泥未干"
+    },
+    {
+      "family": "mystery",
+      "mood": "play",
+      "scheduledLoops": 2,
+      "bedSha256": "873d912b0fa8fac2084df5b46d78aba75ee3018b3a4da2b7d38849a450450bc0",
+      "pulseSha256": "850ad3e7931a21e4f6b2c0fa0dfbb650686a5f2ab9797c182db701e5cfaba5f6",
+      "cue": "封泥未干"
+    },
+    {
+      "family": "adventure",
+      "mood": "play",
+      "scheduledLoops": 2,
+      "bedSha256": "412e0c374c0fab07040b7d579947537dbfc537b3c49bb96eb139e3f9ddfd59be",
+      "pulseSha256": "d7bff69759a1969db3bdf8d16afd86d96304774dfca735f8d53b07d552d02967",
+      "cue": "两盏灯之间"
+    },
+    {
+      "family": "defense",
+      "mood": "play",
+      "scheduledLoops": 2,
+      "bedSha256": "7f7095ddfb66298d4f8976b5159ab03e86ee85adc05ec4ec7e0d858079024029",
+      "pulseSha256": "49e612b6558c41faf54a8c40703520835c772e1c2af15d4ff4417b6277afabfa",
+      "cue": "断桥脉冲"
+    },
+    {
+      "family": "mystery",
+      "mood": "play",
+      "scheduledLoops": 2,
+      "bedSha256": "873d912b0fa8fac2084df5b46d78aba75ee3018b3a4da2b7d38849a450450bc0",
+      "pulseSha256": "850ad3e7931a21e4f6b2c0fa0dfbb650686a5f2ab9797c182db701e5cfaba5f6",
+      "cue": "封泥未干"
+    },
+    {
+      "family": "rogue",
+      "mood": "play",
+      "scheduledLoops": 2,
+      "bedSha256": "6b2e31654eea60babbf5e59a8ac224469bf0c1a0ae4bd5937883e69952893de7",
+      "pulseSha256": "d5b66ce63ff5c0e3db3ef54cca313535a7d8d30cd9d2ef01f2bad9e911060177",
+      "cue": "回收场夜班"
+    }
+  ],
+  "audio": [
+    {
+      "hostActiveMs": 5800,
+      "id": "preview",
+      "tracks": 1,
+      "maxDriftMs": 43,
+      "decisionSample": 1147528,
+      "exitStartSample": 1535014,
+      "exitEndSample": 1598006,
+      "muteStartSample": 1396665,
+      "muteEndSample": 1459409,
+      "decodedActiveMs": 5900
+    },
+    {
+      "hostActiveMs": 18400,
+      "id": "play",
+      "tracks": 1,
+      "maxDriftMs": 35,
+      "decisionSample": 1952289,
+      "decodedActiveMs": 18400
+    },
+    {
+      "hostActiveMs": 3900,
+      "id": "adventure",
+      "tracks": 1,
+      "maxDriftMs": 34,
+      "decisionSample": 2933034,
+      "decodedActiveMs": 3900
+    },
+    {
+      "hostActiveMs": 3700,
+      "id": "defense",
+      "tracks": 1,
+      "maxDriftMs": 25,
+      "decisionSample": 3217911,
+      "decodedActiveMs": 3700
+    },
+    {
+      "hostActiveMs": 3300,
+      "id": "mystery",
+      "tracks": 1,
+      "maxDriftMs": 38,
+      "decisionSample": 3494851,
+      "decodedActiveMs": 3300
+    },
+    {
+      "hostActiveMs": 3500,
+      "id": "rogue",
+      "tracks": 1,
+      "maxDriftMs": 14,
+      "decisionSample": 3749996,
+      "decodedActiveMs": 3500
+    }
+  ],
+  "segments": [
+    {
+      "id": "intro",
+      "kind": "card",
+      "startFrame": 0,
+      "frames": 144,
+      "sourceFrames": 1,
+      "marks": [
+        {
+          "id": "intro",
+          "frame": 0,
+          "decodedSha256": "e37dcbbe89e433ed6a823b9cc8ca10a3bde2f09e5aac9401c54fdadcc92cebd1"
+        }
+      ]
+    },
+    {
+      "id": "auth",
+      "kind": "browser",
+      "startFrame": 144,
+      "frames": 129,
+      "sourceFrames": 16,
+      "marks": [
+        {
+          "id": "registered",
+          "frame": 175,
+          "decodedSha256": "cf231be320344d3f7fbe65cf10c2eb5f68d0d7ca8d6db028a79ec075514e869c"
+        },
+        {
+          "id": "login",
+          "frame": 234,
+          "decodedSha256": "34ea2f788d55d62474fa7f48b4231fc744abfb02fc11c7692136a1d7af87dc69"
+        }
+      ]
+    },
+    {
+      "id": "input",
+      "kind": "browser",
+      "startFrame": 273,
+      "frames": 58,
+      "sourceFrames": 6,
+      "marks": [
+        {
+          "id": "prompt",
+          "frame": 275,
+          "decodedSha256": "24aa3115a5ea9439912fa6d91f58c848a42938e43fae16647b09d44236cfb3c2"
+        }
+      ]
+    },
+    {
+      "id": "stream",
+      "kind": "browser",
+      "startFrame": 331,
+      "frames": 187,
+      "sourceFrames": 16,
+      "marks": [
+        {
+          "id": "timeline",
+          "frame": 354,
+          "decodedSha256": "568e594f17e47f477d666afc50792cf2512cb40418d5034529780a4427568118"
+        },
+        {
+          "id": "handoff",
+          "frame": 459,
+          "decodedSha256": "81a36e69ba0c70f061ceaaf65603da3beefc7da87994f3004058ca181031904e"
+        }
+      ]
+    },
+    {
+      "id": "preview",
+      "kind": "browser",
+      "startFrame": 518,
+      "frames": 282,
+      "sourceFrames": 23,
+      "marks": [
+        {
+          "id": "private-title",
+          "frame": 530,
+          "decodedSha256": "55567f910076c821c1a2dee05607f195ed7c8ad3048f9e7a56a4637a6e879a43"
+        },
+        {
+          "id": "private-start",
+          "frame": 594,
+          "decodedSha256": "29a5fa128d14d410d33f8b1810e4f0015a3864dfa8bb4584cf181d93c5985648"
+        },
+        {
+          "id": "private-muted",
+          "frame": 700,
+          "decodedSha256": "9de091b81c293a23629f5692caf49100760df143777252d6fc4d8a11b31f1063"
+        },
+        {
+          "id": "back-to-draft",
+          "frame": 769,
+          "decodedSha256": "958b32bd3db5240a421a0d7ae8e220f8d99aef8c67720af51049648af35c0ec2"
+        }
+      ]
+    },
+    {
+      "id": "publish",
+      "kind": "browser",
+      "startFrame": 800,
+      "frames": 68,
+      "sourceFrames": 7,
+      "marks": [
+        {
+          "id": "publish-button",
+          "frame": 801,
+          "decodedSha256": "9812f7c2c8aa5564ff8cb6ef93932a8bc6b43db5de676abd41c2059664bd4c6a"
+        },
+        {
+          "id": "public-link",
+          "frame": 836,
+          "decodedSha256": "b11655a2176b1b6b6618504db0c2c0cd59363336a880a0ea4703069da4b037b8"
+        }
+      ]
+    },
+    {
+      "id": "catalog",
+      "kind": "browser",
+      "startFrame": 868,
+      "frames": 63,
+      "sourceFrames": 8,
+      "marks": [
+        {
+          "id": "own-card",
+          "frame": 878,
+          "decodedSha256": "dce614b66e7a8518a8bb7ce50325b9dfbd586d9c45978ca0039144ac11d852c7"
+        }
+      ]
+    },
+    {
+      "id": "play",
+      "kind": "browser",
+      "startFrame": 931,
+      "frames": 490,
+      "sourceFrames": 43,
+      "marks": [
+        {
+          "id": "public-title",
+          "frame": 933,
+          "decodedSha256": "523d34bac88944090680f07efc1b97a3a0188fd49ee6b30834f1876e4738d730"
+        },
+        {
+          "id": "public-start",
+          "frame": 986,
+          "decodedSha256": "f891f954ab025d6d5ec5857048a7ad8e7aea93f868b86dc84303e8c0971f78ea"
+        },
+        {
+          "id": "first-case",
+          "frame": 1024,
+          "decodedSha256": "4643e92bbb23dba70cbdbbf777fe4643364bfbad8ceca68f5a84c1dc48dee6bb"
+        },
+        {
+          "id": "second-case",
+          "frame": 1372,
+          "decodedSha256": "107bdb9d299145463e11cb3b05d87b242572bea55b46a3bffb28b4c5198ae1dd"
+        }
+      ]
+    },
+    {
+      "id": "adventure",
+      "kind": "browser",
+      "startFrame": 1421,
+      "frames": 143,
+      "sourceFrames": 19,
+      "marks": [
+        {
+          "id": "title",
+          "frame": 1423,
+          "decodedSha256": "09304f0218aa1ef5872c125ca895a7fd62caf3a9db3297dcb47ac1a6c0867664"
+        },
+        {
+          "id": "interaction",
+          "frame": 1493,
+          "decodedSha256": "9618fc6767f1053c8916967d5eaca39ece395d5514a5c44586ab79dc01353846"
+        }
+      ]
+    },
+    {
+      "id": "defense",
+      "kind": "browser",
+      "startFrame": 1564,
+      "frames": 138,
+      "sourceFrames": 40,
+      "marks": [
+        {
+          "id": "title",
+          "frame": 1566,
+          "decodedSha256": "982267e9f973c060d108ecf8649bd7bb8f1a47ddf795f9a7db0647a4805000de"
+        },
+        {
+          "id": "interaction",
+          "frame": 1631,
+          "decodedSha256": "0038637cc0dc549aa03d7e8e862039a9fc308b1b3811737e6048675f37763b64"
+        }
+      ]
+    },
+    {
+      "id": "mystery",
+      "kind": "browser",
+      "startFrame": 1702,
+      "frames": 128,
+      "sourceFrames": 13,
+      "marks": [
+        {
+          "id": "title",
+          "frame": 1704,
+          "decodedSha256": "e8e501da06d7a99981df0a97c889b2c291c4fba33601cf31af6458545d32e702"
+        },
+        {
+          "id": "interaction",
+          "frame": 1760,
+          "decodedSha256": "ee91cf1d0b992b81437ae0f18c4ffeeb121f2699f72d9140a9ed34c675268a18"
+        }
+      ]
+    },
+    {
+      "id": "rogue",
+      "kind": "browser",
+      "startFrame": 1830,
+      "frames": 132,
+      "sourceFrames": 41,
+      "marks": [
+        {
+          "id": "title",
+          "frame": 1832,
+          "decodedSha256": "fa64e3c3f0d442134d520f94c7c1173cec5600de7d1363295fb612a225f26f01"
+        },
+        {
+          "id": "interaction",
+          "frame": 1892,
+          "decodedSha256": "01a66d37ba7e232d3c8957c7cbccfee3f3278cfb419130726451c8636fd18948"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "kind": "card",
+      "startFrame": 1962,
+      "frames": 216,
+      "sourceFrames": 1,
+      "marks": [
+        {
+          "id": "db",
+          "frame": 1962,
+          "decodedSha256": "3a7eefe1e91bd069315ae69481c1dbd4764a0e3e1e90de9970c97e580c889ed5"
+        }
+      ]
+    },
+    {
+      "id": "client",
+      "kind": "card",
+      "startFrame": 2178,
+      "frames": 216,
+      "sourceFrames": 1,
+      "marks": [
+        {
+          "id": "client",
+          "frame": 2178,
+          "decodedSha256": "00b3d7f3e20278475786d7eb58c5bd323e0cf2128bc96e08992d29f416dbc64d"
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "kind": "card",
+      "startFrame": 2394,
+      "frames": 216,
+      "sourceFrames": 1,
+      "marks": [
+        {
+          "id": "api",
+          "frame": 2394,
+          "decodedSha256": "f95a98dd799ffcf554d3691cc3702ef55747246316a840ddec567e4f5ac00073"
+        }
+      ]
+    }
+  ]
+}

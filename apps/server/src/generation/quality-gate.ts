@@ -1,7 +1,8 @@
+import type { ArtRuntime } from './art-director.ts';
 import type { WorkerEvent } from './repository.ts';
 
 export type Summarize<T> = (value: T) => NonNullable<WorkerEvent['output']>;
-export type QualityRuntime = {
+export type QualityRuntime = ArtRuntime & {
   execute<T>(event: WorkerEvent, run: () => Promise<T>, summarize: Summarize<T>): Promise<T>;
   record(event: WorkerEvent): Promise<void>;
   signal?: AbortSignal;

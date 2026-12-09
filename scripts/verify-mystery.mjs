@@ -1,3 +1,4 @@
+import { enterPlayer } from '../tests/player-browser.mjs';
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -79,7 +80,7 @@ try{
     assert.equal((await visitor.request.get(`${objects}${u.pathname}`)).status(),403);
     const spec=validatePlaySpec(await(await ctx.request.get(u.href)).json());assert.ok(isMystery(spec));specs.push(spec);
     const room=spec.rooms[0];assert.equal(room.clockDelta,item.delta);assert.equal(trueClaim(room),item.claim);
-    await page.getByTestId('create-preview')[tap]();await page.locator('[data-testid="play-status"][data-state="ready"]').waitFor();
+    await page.getByTestId('create-preview')[tap]();await enterPlayer(page,{title:spec.title,touch:tap==='tap'});
     assert.equal(await page.getByTestId('play-runner').getAttribute('sandbox'),'allow-scripts');
     const c=controls(page,Boolean(item.touch));
     phase=`missing evidence ${tag}`;
@@ -125,7 +126,7 @@ try{
     phase=`publish ${tag}`;
     await page.getByTestId('play-exit')[tap]();await page.getByTestId('create-publish')[tap]();await page.getByTestId('create-public-link').waitFor();
     const files=new Set(), observe=res=>{const url=new URL(res.url());if(url.origin===objects&&res.status()===200)files.add(url.pathname.split('/').at(-1));};
-    anon.on('response',observe);await anon.goto(`${web}/games/${job.gameId}`);await anon.locator('[data-testid="play-status"][data-state="ready"]').waitFor();anon.off('response',observe);
+    anon.on('response',observe);await anon.goto(`${web}/games/${job.gameId}`);await enterPlayer(anon,{title:spec.title});anon.off('response',observe);
     assert.equal(await anon.getByTestId('play-version').getAttribute('data-version-id'),job.versionId);
     assert.deepEqual([...files].sort(),['cover.png','game.json','manifest.json']);
     proof.runs.push({jobId,versionId:job.versionId,gameId:job.gameId,theme:spec.biome,clockDelta:room.clockDelta,

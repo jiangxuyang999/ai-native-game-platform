@@ -18,6 +18,7 @@ const failureMessages = {
   INVALID_GAME_PLAN: '玩法策划超出当前规则范围，请简化创意后重试。',
   INVALID_GAME_SPEC: '游戏规则未通过校验，未生成可预览的版本。',
   PLAYER_ASSET_UNAVAILABLE: '无法读取或验证玩家角色图，请重新上传。',
+  ART_KIT_UNAVAILABLE: '作品所需素材包没有通过检查，未生成草稿。',
   ARTIFACT_STORE_FAILED: '游戏产物未能完整保存，请重试。',
   LEASE_EXPIRED: '生成过程中工作进程中断；请创建新任务重试。',
   CALL_BUDGET_EXHAUSTED: '本任务的模型调用额度已用完。',

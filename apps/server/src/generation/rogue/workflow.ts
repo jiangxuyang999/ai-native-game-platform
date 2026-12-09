@@ -1,3 +1,4 @@
+import { directArt } from '../art-director.ts';
 import { artifactBudget } from '@starport/contracts';
 import type { GamePreferences } from '@starport/contracts';
 import { proofModules, proofRoutes, proveRogue } from '../../../../../packages/runtime/src/rogue/proof.ts';
@@ -80,7 +81,8 @@ export async function produceRogue(input:{prompt:string;prefs:GamePreferences;as
   const plan=await runtime.execute({stage:'plan', role:'planner', outcome:'started', summary:'锁定开局、威胁、长度和维修条件。',
     input:{mode:'demo',promptChars:[...input.prompt].length, assetSlots:input.assetSlots, family:'rogue'}},
     async()=>workers.plan(input.prompt,input.prefs,input.assetSlots.includes('player')),summarizeRoguePlan);
-  const candidate=await runtime.execute({stage:'build',role:'builder',outcome:'started',summary:'排布敌群、资源、商店与终波监察机。',input:summarizeRoguePlan(plan)},
+  const kit=await directArt({family:'rogue',full:true,player:plan.imageRef,style:plan.style,seed:plan.seed},runtime);
+  const candidate=await runtime.execute({stage:'build',role:'builder',outcome:'started',summary:'排布敌群、资源、商店与终波监察机。',input:{...summarizeRoguePlan(plan),kitLabel:kit.summary.kitLabel!}},
     async()=>workers.build(plan),summary);
   let applied: ReturnType<typeof allowedAdjustment>;
   return qualityGate<RogueSpec,RogueIssue>(candidate,runtime,{

@@ -122,20 +122,18 @@ try {
   const before = await snapshot();
   assert.ok(before.migrations.includes('004_create_jobs.sql'));
   assert.ok(initialLogs.some(row => row.event === 'migrations_ready' && row.applied === before.migrations.length));
-  assert.equal(initialLogs.filter(row => row.event === 'curated_ready' && row.seeded === true).length, 2);
-  const seedCount=3+fullShowcase.length, createCount=1+fullShowcase.length;
+  assert.ok(!initialLogs.some(row => row.event === 'curated_ready'));
+  const seedCount=fullShowcase.length, createCount=seedCount;
   assert.deepEqual([before.itemCount, before.versionCount, before.jobCount, before.assetCount], [seedCount, seedCount, createCount, 0]);
-  assert.deepEqual(before.items.map(row => row.sourceKind).sort(), [...Array(createCount).fill('create'), 'curated', 'curated']);
-  assert.ok(before.items.some(row => row.gameId === 'curated-starlight' && row.versionId === 'curated-starlight-v1'));
-  const seed = before.items.find(row => row.sourceKind === 'create' && row.title === '星环快递');
-  assert.ok(seed?.jobId && seed.eventCount >= 5);
-  assert.deepEqual([seed.title, seed.mode, seed.jobMode, seed.jobStatus, seed.attempts, seed.callBudget], ['星环快递', 'demo', 'demo', 'succeeded', 1, 3]);
-  assert.ok(initialLogs.some(row => row.event === 'create_seed_ready' && row.jobId === seed.jobId && row.versionId === seed.versionId));
-  assert.ok(before.items.filter(row => row.sourceKind === 'curated').every(row => row.jobId === null && row.mode === null));
+  assert.deepEqual(before.items.map(row=>row.title).sort(), fullShowcase.map(seed=>seed.input.prompt.match(/^「([^」]+)」/u)?.[1]).sort());
+  for (const row of before.items) {
+    assert.ok(row.jobId && row.eventCount >= 5);
+    assert.deepEqual([row.sourceKind, row.mode, row.jobMode, row.jobStatus, row.attempts, row.callBudget], ['create', 'demo', 'demo', 'succeeded', 1, 3]);
+  }
   const init2 = lines(await compose('init-replay', 'run', '--rm', '-T', '--no-deps', 'init'));
   const seed2 = lines(await compose('seed-replay', 'run', '--rm', '-T', '--no-deps', 'seed'));
   assert.ok(init2.some(row => row.event === 'migrations_ready' && row.applied === 0));
-  assert.equal(init2.filter(row => row.event === 'curated_ready' && row.seeded === false).length, 2);
+  assert.ok(!init2.some(row => row.event === 'curated_ready'));
   for(const row of before.items.filter(row=>row.sourceKind==='create')){
     assert.ok(initialLogs.some(log=>log.event==='create_seed_ready'&&log.jobId===row.jobId&&log.versionId===row.versionId));
     assert.ok(seed2.some(log=>log.event==='create_seed_ready'&&log.jobId===row.jobId&&log.versionId===row.versionId));
@@ -155,6 +153,7 @@ try {
   assert.equal(browser.runs.length, 2);
   assert.equal(browser.seedPlay.length, seedCount);
   assert.equal(browser.catalogFilter?.titleAndTag,true);
+  assert.equal(browser.catalogFilter?.distinctCovers,true);
   const after = await snapshot();
   assert.deepEqual([after.itemCount, after.versionCount, after.jobCount, after.assetCount], [seedCount+2, seedCount+2, createCount+2, 1]);
   const asset = JSON.parse(await sql(`SELECT json_build_object('assetId', a.id, 'path', '/starport-private/' || a.object_key,
@@ -196,7 +195,8 @@ try {
   if (release) {
     phase = 'prepare isolated release faults';
     const { verifyReleaseFaults } = await import('./verify-m3-faults.mjs');
-    faults = await verifyReleaseFaults({ project, isolated, compose, sql, waitReady, env: browserEnv,
+    const { gameId, versionId, previewTitle: title } = browser.runs[0];
+    faults = await verifyReleaseFaults({ project, isolated, compose, sql, waitReady, env: browserEnv, publishedProbe: { gameId, versionId, title },
       mark: step => { phase = `release: ${step}`; } });
     phase = 'correlate failure checks with unchanged samples and restored stack';
     final = await snapshot();

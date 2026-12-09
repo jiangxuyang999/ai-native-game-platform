@@ -27,10 +27,10 @@ function App() {
   const isCreate = pathname === '/create';
   const isLogin = pathname === '/account';
   return <>
-    <header className="app-header"><div className="app-header-inner">
+    <header className={`app-header${gameId ? ' app-header--play' : ''}`}><div className="app-header-inner">
       <Brand />
-      <nav className="app-nav" aria-label="主要导航"><a href="/" aria-current={isHome ? 'page' : undefined}>游戏广场</a>
-        <a href="/create" aria-current={isCreate ? 'page' : undefined}>创作台</a></nav>
+      {!gameId && <nav className="app-nav" aria-label="主要导航"><a href="/" aria-current={isHome ? 'page' : undefined}>游戏广场</a>
+        <a href="/create" aria-current={isCreate ? 'page' : undefined}>创作台</a></nav>}
       <div className="account-nav">
         {auth.state.status === 'authenticated' ? <>
           <span className="account-name" data-testid="current-user">{auth.state.user.displayName}</span>
@@ -38,13 +38,13 @@ function App() {
         </> : <a href="/account" className="button button-secondary">登录 / 注册</a>}
       </div>
     </div></header>
-    <main className="app-main" id="main">
-      {isHome ? <Home /> : gameId ? <PlayView gameId={gameId} onExit={exitPlay}
+    <main className={`app-main${gameId ? ' app-main--play' : ''}`} id="main">
+      {isHome ? <Home /> : gameId ? <PlayView gameId={gameId} onExit={exitPlay} progressPending={auth.state.status === 'loading'}
         progressOwner={auth.state.status === 'authenticated' ? auth.state.user.id : auth.state.status === 'anonymous' ? 'anonymous' : null} /> : pathname === '/diagnostics' ?
         <StorageProbe /> : isCreate && auth.state.status === 'authenticated' ? <AuthGate auth={auth}>
           <CreateWorkspace key={auth.state.user.id} userId={auth.state.user.id} onSessionExpired={auth.refresh} />
         </AuthGate> : isCreate || isLogin ? <section className="route-panel">
-          <p className="eyebrow">{isCreate ? '02 / CREATOR WORKSPACE' : 'MEMBER ACCESS'}</p>
+          <p className="eyebrow">{isCreate ? '星港工坊' : '星港会员'}</p>
           <h1>{isCreate ? '创作台' : '我的星港账号'}</h1>
           <AuthGate auth={auth}>{!isCreate && auth.state.status === 'authenticated' && <>
             <p>已登录为 <strong>{auth.state.user.displayName}</strong>。</p>
@@ -52,8 +52,8 @@ function App() {
           </>}</AuthGate>
         </section> : <section className="route-panel"><h1>没有找到星港页面</h1><p>这个地址可能已变更。</p><a className="button" href="/">回游戏广场</a></section>}
     </main>
-    <footer className="app-footer"><div className="app-footer-inner"><span>星港游戏工坊 · STARPORT ARCADE</span>
-      <a href="/diagnostics">存储诊断</a></div></footer>
+    {!gameId && <footer className="app-footer"><div className="app-footer-inner"><span>星港游戏工坊 · STARPORT ARCADE</span>
+      </div></footer>}
   </>;
 }
 

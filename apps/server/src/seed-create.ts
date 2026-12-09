@@ -22,7 +22,9 @@ async function seedCreate(): Promise<void> {
   const demo=generationMode()==='demo';
   const chapters=args.includes('--chapters'),explicitCampaigns=args.includes('--campaigns');
   if((chapters||explicitCampaigns)&&!demo)throw new SeedFailure('seed_chapters_demo_only');
-  const campaigns=explicitCampaigns||demo&&args.includes('--default-catalog');
+  if(args.includes('--default-catalog')&&(chapters||explicitCampaigns))throw new SeedFailure('seed_conflicting_catalog_flags');
+  if(!demo){log('seed','demo_catalog_skipped');return;}
+  const seeds=createSeeds(chapters?(explicitCampaigns?'all':'legacy'):'featured');
   const origin = httpOrigin('WEB_ORIGIN');
   const api = httpOrigin('SEED_API_ORIGIN');
   const parsed = new URL(api);
@@ -60,7 +62,7 @@ async function seedCreate(): Promise<void> {
       return await response.json() as T;
     }
     const deadline = Date.now() + waitMs;
-    for (const {key:seedKey,input,genre} of createSeeds(chapters,campaigns)) {
+    for (const {key:seedKey,input,genre} of seeds) {
       const queued = await call<SubmitJobResult>('/api/jobs', 202, { body: input, key: seedKey });
       if (typeof queued.jobId !== 'string' || !gameIdLooksValid(queued.jobId)) throw new SeedFailure('seed_job_identity');
       let job: JobDetails | undefined;

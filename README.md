@@ -9,11 +9,11 @@
 | **查无此街** · 物证推理 | 6 案：对时、叠图、称重、溯源、验印、转运入卷；用证据作结。 |
 | **余烬回收班** · 实时波次肉鸽 | 样例 12 波：走位和自动武器、收废料、两条核心构筑、终波监察机和通关结算。 |
 
-**从这三页进入：** [交付清单与限制](docs/submission.md) · [大纲、素材与制作工作流](docs/release-workplan.md) · [架构、接口与安全取舍](docs/architecture.md)。[S6 的三战役基线](docs/evidence/s6-campaign.md)和[本轮复验](docs/evidence/release.md)区分真实系统、合成输入与自动化试玩。
+**从这三页进入：** [交付清单与限制](docs/submission.md) · [大纲、素材与制作工作流](docs/release-workplan.md) · [架构、接口与安全取舍](docs/architecture.md)。[S6 的三战役基线](docs/evidence/s6-campaign.md)和[当前 R3 复验](docs/evidence/r3.md)区分真实系统、合成输入与自动化试玩。
 
 ## 启动和复验
 
-**只想在这台 Windows 先玩（不用 Docker）：** 本项目原生工具齐全时执行 `npm run build`，再 `npm run play:native`；浏览器打开终端打印的回环地址。保持终端打开，输入 `q` 回车结束。三款街机、三款历史首章和四款完整战役会自动装好。此方式每次启动用独立临时数据，不跨启动保留站点进度；[S6 试玩步骤与实机](docs/evidence/s6-campaign.md#replay)。
+**只想在这台 Windows 先玩（不用 Docker）：** 本项目原生工具齐全时执行 `npm run build`，再 `npm run play:native`；浏览器打开终端打印的回环地址。保持终端打开，输入 `q` 回车结束。只自动安装上表四款完整作品。此方式每次启动用独立临时数据，不跨启动保留站点进度；[S6 试玩步骤与实机](docs/evidence/s6-campaign.md#replay)。
 
 **标准运行：Linux Compose。**
 
@@ -24,9 +24,9 @@ node scripts/setup.mjs && docker compose up --build -d
 docker compose ps -a
 ```
 
-浏览器入口 `http://127.0.0.1:8080`。在运行 Compose 的同一环境打开；`docker version` 必须有 Server 输出。五个长期服务应为 `healthy`，一次性 `init`（迁移、私有桶、策划样例）和 `seed`（经过真实工作流生成并发布的样例）应退出 `0`。默认 `demo` 启动三款街机和四款完整战役，无需手工建库或上传样例。对象端口 `127.0.0.1:8333` 也是浏览器的实际下载来源，不要只打开 Web 端口或改写已签名地址。
+浏览器入口 `http://127.0.0.1:8080`。在运行 Compose 的同一环境打开；`docker version` 必须有 Server 输出。五个长期服务应为 `healthy`，一次性 `init`（迁移、私有桶）和 `seed`（经过真实工作流生成并发布的样例）应退出 `0`。空数据的默认 `demo` 只安装四款完整作品，无需手工建库或上传样例。`live` 不自动安装演示作品。对象端口 `127.0.0.1:8333` 也是浏览器的实际下载来源，不要只打开 Web 端口或改写已签名地址。
 
-**可选：在本地 `demo` 安装三款首章**（基础服务就绪后）：`docker compose run --rm --no-deps seed node apps/server/src/seed-create.ts --chapters`。重复执行不创建第二份同版本；默认启动样例仍不变。
+**历史回归（不要在交付试玩库执行）：** Windows 上设置 `STAGE_VERIFY_SUITE=showcase` 并运行 `npm run verify:stage-native`，在独立库装入三款街机和三款历史首章。想在单独的 `demo` Compose 测试库安装旧样例，可用 `docker compose run --rm --no-deps init node apps/server/src/bootstrap.ts --legacy-samples`，再用 `docker compose run --rm --no-deps seed node apps/server/src/seed-create.ts --chapters`；重复执行不会新增重复样例。更改默认种子不会删除已有库的发布或存档。
 
 **不用特意写「完整战役」：** 进创作台直接写「做一部雨水邮局的推理游戏：机戳 02:17，夜船 02:16 离栈，分拣钟快四分钟。」不选类型或长度也走完整档。把「快四分钟」换成「慢两分钟」，校正值从 02:13 变 02:19，同一判断会被新证据驳回。探索、塔防、推理也可手选首章；明确的街机挑战保持短局。更换题材不代表玩法无限扩展。
 
@@ -34,9 +34,6 @@ docker compose ps -a
 
 | 从空数据启动时准备的样例 | 玩法 | 来源 |
 | --- | --- | --- |
-| 星港拾光 | 躲开掉落碎片，30 秒内集 5 颗星 | 策划样例 `curated-starlight-v1` |
-| 磁暴回廊 | 避开斜漂残骸和直落陨石，坚持 30 秒 | 策划样例 `curated-magnetic-corridor-v1` |
-| 星环快递 | 25 秒内集 7 颗星，撞击扣 1 点生命 | 普通 Create API / Worker，DB 留来源任务 |
 | 雾海八夜、借道的雷、查无此街、余烬回收班 | 上表四款完整作品 | 均通过同一个 Create → 质量门 → 发布链路。每份空数据有独立 ID；重复初始化不新增版本 |
 
 **默认 `demo`，启动不需要模型 Key。** 只有 Planner/Builder 的模型响应由受限解析器模拟，其他链路用实际数据库、私有对象存储和浏览器。原街机支持收集／生存、碰撞、生命和角色图引用；新增首章引擎支持动作探索、布塔转接与物证互证。范围外给错误提示，不声称能生成任意玩法或理解图片。Worker 的真实模型适配见[环境变量示例](.env.example)，目前只接原街机契约；首章和完整战役是 `demo`。未运行真实文本模型验收，不用开发密钥兜底。制作期实际生成的图集已压缩入游戏；创作台运行时复用受信素材库，不为每个新游戏调用生图服务。创作台是单轮自然语言输入与阶段回复，不提供多轮聊天改稿；规则外玩法及复杂美术风格不是本版承诺。
@@ -58,7 +55,7 @@ npm run verify:cold           # 自建隔离测试栈和数据，验证后停栈
 npm run verify:cold -- --release # 仅在新隔离栈增加停存储、发布事务失败和丢回执演练
 ```
 
-Windows 浏览器复验默认用已安装的 Edge；可设 `BROWSER_CHANNEL=chrome` 或 `BROWSER_EXECUTABLE`。在 Linux 上可将 `BROWSER_EXECUTABLE` 设为实际安装的 Chromium 可执行文件路径；低速虚拟机复验可设 `TEST_BROWSER_TIMEOUT_MS=90000`，只影响测试等待，不增加签名有效期。端口冲突时在 `.env` 中改 `WEB_PORT` / `OBJECT_PORT`，同时给脚本设置 `TEST_WEB_ORIGIN` / `TEST_OBJECT_ORIGIN`。初始化不会覆盖 `.env`，若目标 PostgreSQL 已初始化但 `.env` 丢失，脚本会拒绝生成一套不匹配的凭据；数据与 npm 缓存分别放 `.local/data/`、`.local/npm-cache/`，两个公开端口仅监听回环地址。`docker compose down` 停服务，不删除项目数据。`verify:auth` 会在选定的本地测试站点创建随机测试账号；`verify:play` 使用真实 Compose 服务；`verify:play-fixtures` 使用独立回环 HTTP 夹具验证坏产物拒载，不能代替真实对象服务。`verify:cold` 用唯一 Compose 项目和新 `.env`，默认隔离端口 18085 / 18335（可设 `VERIFY_COLD_WEB_PORT` / `VERIFY_COLD_OBJECT_PORT`）；不清已有数据，固定 `demo`，保留 `.local/verify-cold-*/` 内的证据。`--release` 只影响这次新建的隔离栈，不对已有演示栈注入故障；额外保留恢复场景的截图和脱敏回执。
+Windows 浏览器复验默认用已安装的 Edge；可设 `BROWSER_CHANNEL=chrome` 或 `BROWSER_EXECUTABLE`。在 Linux 上可将 `BROWSER_EXECUTABLE` 设为实际安装的 Chromium 可执行文件路径；低速虚拟机复验可设 `TEST_BROWSER_TIMEOUT_MS=90000`，只影响测试等待，不增加签名有效期。端口冲突时在 `.env` 中改 `WEB_PORT` / `OBJECT_PORT`，同时给脚本设置 `TEST_WEB_ORIGIN` / `TEST_OBJECT_ORIGIN`。初始化不会覆盖 `.env`，若目标 PostgreSQL 已初始化但 `.env` 丢失，脚本会拒绝生成一套不匹配的凭据；数据与 npm 缓存分别放 `.local/data/`、`.local/npm-cache/`，两个公开端口仅监听回环地址。`docker compose down` 停服务，不删除项目数据。`verify:auth` 会在选定的本地测试站点创建随机测试账号；`verify:play` 是历史街机键盘回归，需要在独立测试栈装入历史样例或指定已发布的街机 ID；默认精选广场用 `verify:cold`，或 Windows 原生 `STAGE_VERIFY_SUITE=featured-catalog`；`verify:play-fixtures` 使用独立回环 HTTP 夹具验证坏产物拒载，不能代替真实对象服务。`verify:cold` 用唯一 Compose 项目和新 `.env`，默认隔离端口 18085 / 18335（可设 `VERIFY_COLD_WEB_PORT` / `VERIFY_COLD_OBJECT_PORT`）；不清已有数据，固定 `demo`，保留 `.local/verify-cold-*/` 内的证据。`--release` 只影响这次新建的隔离栈，不对已有演示栈注入故障；额外保留恢复场景的截图和脱敏回执。
 
 ## 项目导航
 

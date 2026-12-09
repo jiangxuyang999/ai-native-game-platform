@@ -1,0 +1,29 @@
+{
+  "cards": 4,
+  "covers": [
+    {
+      "title": "余烬回收班",
+      "width": 760,
+      "height": 428,
+      "sha256": "94fb58f8a205c5b1c70f50171d30fd413c5b5594e035c4431ba417ab0ccf8c30"
+    },
+    {
+      "title": "查无此街",
+      "width": 760,
+      "height": 428,
+      "sha256": "7ffe5a069565fad2046b12b251947e848929bde505d43960795c271a9a16019d"
+    },
+    {
+      "title": "借道的雷",
+      "width": 760,
+      "height": 428,
+      "sha256": "e84bda669284dd9306004cd0be1266aca9c1a5159a14717951e22a693a9ee4a3"
+    },
+    {
+      "title": "雾海八夜",
+      "width": 760,
+      "height": 428,
+      "sha256": "72ae75666d5ca97cf52390e6eb54b6252247205abef93433513cf9cddd2db79b"
+    }
+  ]
+}

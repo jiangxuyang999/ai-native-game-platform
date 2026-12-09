@@ -27,7 +27,7 @@ flowchart LR
 | --- | --- | --- |
 | 前端 | React + TypeScript + Vite；Nginx 提供静态页面和同源 `/api` 代理 | Home、Auth、Create、Play 以浏览器交互为主，没有要求服务端渲染。和 API、Worker 共用 `packages/contracts`，不用在三处重新定义 Job 和游戏版本字段。本版不另上 Next.js 服务端。 |
 | 后端 | Node.js + TypeScript + Fastify；遵循项目受限规则协议，手写严格运行时白名单校验 | API 负责授权、入队、预览和发布，长任务交独立 Worker。比起同时维护 Java/Python 服务和 TS 前端，这次优先共用游戏规则与校验；不是基于未经测试的性能排名。schema 属于代码库；用户和模型只能给**数据**。游戏规则拒绝未知指令/字段，不靠自动删改当作通过。 |
-| 数据库与任务调度 | PostgreSQL；实现默认用 `pg`、参数化 SQL、版本化迁移，每个 Node Worker 并发 1（默认只启一个实例） | 用户、任务、阶段事件、版本与发布指针是关联数据。Worker 用短事务认领，必要时跳过已锁任务；调用模型和传文件不持 DB 锁。前端约每秒轮询到终态。不额外维护 Redis/Kafka/消息队列，吞吐量成瓶颈后再评估。 |
+| 数据库与任务调度 | PostgreSQL；实现默认用 `pg`、参数化 SQL、版本化迁移，每个 Node Worker 并发 1（默认只启一个实例） | 用户、任务、阶段事件、版本与发布指针是关联数据。Worker 用短事务认领，必要时跳过已锁任务；调用模型和传文件不持 DB 锁。前端以作者专属 SSE 订阅事件，断线按序补读，状态快照提供回退入口。不额外维护 Redis/Kafka/消息队列，吞吐量成瓶颈后再评估。 |
 | 对象存储 | SeaweedFS 单节点私有 S3 桶，服务端 `put/get/head/signRead` 适配器 | 本地 Compose 能提供实际对象服务，评审不必持云账号。规则、manifest、图片由浏览器通过短效 HTTP 地址读取，不能换成 `file://`。MinIO 也是备选，但不同时维护两套；换 OSS 时适配签名、endpoint 和 CORS 并重跑浏览器测试，不声称仅改地址就已兼容。 |
 | Agent 框架 | 用 TypeScript 状态机编排 Planner（大纲＋美术方案）→ Builder（规则）→ Reviewer（回放）→ 私有打包；必要时一次定向返修 | 角色之间传结构化数据，各有输入、输出、耗时和失败原因。Planner/Builder 当前是受限演示逻辑，Reviewer 是同引擎可重复的验收角色，不是第三个在线模型。不为一次回退引入另一套服务；可替换已有模型适配而保留状态机和质量门。[制作顺序与分工](release-workplan.md)。 |
 | 模型服务 | Worker 的 `ModelPort` 分 `demo` 与 `live`。首选一个支持 Responses 协议的服务端 HTTP 适配器；具体供应商与模型 ID **待产品调用授权后确认** | `demo` 只替代两个角色的模型判断，现场仍走真实存储、发布和 Play。`live` 若服务与模型支持结构化输出，就要求项目定义的 JSON，仍做本地校验及业务规则检查；失败不静默切模式。题方 Sol 是开发入口，个人 Astra 用作设计/评审，都不当产品的默认密钥或默认费用来源。 |
@@ -37,7 +37,7 @@ flowchart LR
 
 **构建基线：** Node 24.21.0、Nginx 1.30.2、PostgreSQL 17.9、SeaweedFS 4.56；关键依赖按锁文件：React 19.3.1、Vite 8.4.1、Fastify 5.12.8、`pg` 8.23.1、Sharp 0.35.6、`@fastify/busboy` 3.2.7、Playwright Core 1.65.2。M0 最先证实的是从浏览器读到一个私有对象，M2 再验证整套游戏产物；容器内读取不等同于浏览器验收。没有真实 `live` 调用结果。
 
-**Compose 拓扑**：`web`（默认回环 8080）、`api`、`worker`、`db`、`objects`（默认回环 8333），以及一次性 `init`（迁移、建桶/CORS、curated 样例）。API 与 Worker 共用镜像；`init` 等 DB 和 S3 健康，API/Worker 等 `init` 完成。一次性 `seed` 等 API/Worker 就绪，使用保留账号的短效会话和固定幂等键，走正常 Create Job 和发布 API，始终使用 `demo`。默认 demo 引导 1 个街机创作样例和 4 个完整档，另有 2 个策划街机由 `init` 安装。Web 等 `seed` 成功退出；重建时不覆盖已有样例。当前启动命令及实测场景见 [README](../README.md)。
+**Compose 拓扑**：`web`（默认回环 8080）、`api`、`worker`、`db`、`objects`（默认回环 8333），以及一次性 `init`（迁移、建桶/CORS）。API 与 Worker 共用镜像；`init` 等 DB 和 S3 健康，API/Worker 等 `init` 完成。一次性 `seed` 等 API/Worker 就绪，使用保留账号的短效会话和固定幂等键，走正常 Create Job 和发布 API，始终使用 `demo`。默认空数据 demo 仅用 `seed` 安装四个完整档，历史街机和首章走隔离回归入口。Web 等 `seed` 成功退出；重建时不覆盖已有样例。当前启动命令及实测场景见 [README](../README.md)。
 
 **四个界面只围绕演示动作设计：** Home 的首屏让玩家直接选中卡片开始，不先逼登录；Auth 登录后回到原目标 Create；Create 同屏看到「创意与素材 → 当前步骤 → 预览与发布」，生成中保留输入，失败能看原因；Play 首屏有操作提示、得分/时间和重开/返回，视觉首先服务于可玩性。两天内不用独立编辑器，也不把原题或架构图当成首页。
 
@@ -46,8 +46,9 @@ flowchart LR
 | 阶段 | 输入 → 输出 | 失败与可见性 |
 | --- | --- | --- |
 | Planner | 创意、所属素材 ID/用途 → `GamePlan`（目标、控制、时间、实体、规则意图、素材槽） | 范围外给可理解的提示，不伪造成功。 |
+| Art Director（适用玩法） | 策划意图 → 选用可信素材和配乐方案，让构建明确接收资源约束 | 只从已审核目录编排，不是运行时生图。 |
 | Builder | `GamePlan` + 允许的指令 → `GameSpec`，不接受模型生成的代码/路径 | 校验反馈包含具体字段；最多交给 Builder 修一次，仍不合规即失败。 |
-| Verify & Pack | 检查 schema、素材引用、胜负条件能否在基本规则下成立；生成 manifest、规则、所需图片 | 有界内存和时间。可用明确标记的测试夹具演示一次失败与修复。 |
+| Reviewer / Verify & Pack | 检查 schema、素材引用、胜负条件能否在基本规则下成立；生成 manifest、规则、所需图片 | 有界内存和时间。可用明确标记的测试夹具演示一次失败与修复。 |
 | Store & Complete | 写版本专属对象并核对摘要；DB 事务保存版本 meta 与 `succeeded` | 上传中断不暴露半成品；孤立对象不发读取地址。只有有效认领者可提交结果。 |
 | Preview → Publish | 鉴权预览草稿；创作者显式发布切换公开指针，Home 才能看到 | 发布事务失败仍是草稿；重复发布同一版本返回同一结果。 |
 

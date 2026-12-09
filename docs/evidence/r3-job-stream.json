@@ -1,0 +1,37 @@
+{
+  "transport": "SSE via same-origin preview proxy; PostgreSQL LISTEN/NOTIFY",
+  "commitToClientMs": 2,
+  "heartbeatMs": 8000,
+  "incrementalSeq": [
+    2
+  ],
+  "reconnectSeq": [
+    3,
+    4
+  ],
+  "reconnectLastEventId": 2,
+  "anonymous": 401,
+  "crossOwner": 404,
+  "aheadCursor": 409,
+  "revokedStreamClosed": true,
+  "worker": {
+    "frames": 11,
+    "events": 12,
+    "roles": [
+      "planner",
+      "artdirector",
+      "builder",
+      "reviewer",
+      "worker",
+      "worker"
+    ],
+    "jobId": "e4a97137-1e25-49d0-b83e-1dda0aaf15bd",
+    "versionId": "2ab9fa93-90fe-48cb-af23-aa6127c7cbf2",
+    "terminalCursorReplay": true
+  },
+  "rejected": {
+    "status": "failed",
+    "code": "ROGUE_SCOPE",
+    "noDraft": true
+  }
+}

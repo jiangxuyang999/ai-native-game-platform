@@ -46,6 +46,7 @@ test('all six authored expeditions validate; a priority variant changes the outc
   assert.notEqual(canonical.endings[0].detail, canonical.endings[1].detail);
   assert.match(a.chapters[0]!.location, /^雪站/u);
   assert.match(a.chapters[1]!.opening, /上轨接的是呼吸泵/u);
+  assert.match(b.chapters[1]!.opening, /下轨接的是呼吸泵/u);
   assert.doesNotThrow(() => validateCampaignSpec(buildGridCampaign(base, { feature: 0, canonical: false, setting: '冰' + '🌘'.repeat(12) })));
   assert.deepEqual(a.chapters.map(c => c.waves), b.chapters.map(c => c.waves));
   assert.deepEqual(a.chapters.map(c => c.slots), b.chapters.map(c => c.slots));
@@ -224,6 +225,49 @@ test('browser: replay all six expeditions through the real controls in an opaque
       assert.ok(await el.isEnabled(), id);
       await el.evaluate(node => (node as HTMLButtonElement).click());
     };
+    const liveSpec = build();
+    Object.assign(liveSpec.chapters[0]!, {
+      slots: [[4], [4]], credits: 8, hull: [3, 3], losses: [0, 0], watts: 4,
+      waves: [
+        { hostile: [0, 0], armor: [0, 0], signal: [0, 0], reverse: 0, power: 0 },
+        { hostile: [0, 0], armor: [1, 0], signal: [0, 0], reverse: 0, power: 0 },
+      ],
+    });
+    const liveHtml = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
+      `<meta http-equiv="Content-Security-Policy" content="${csp}"><style>${css}</style>` +
+      `<div id="config" hidden>${escaped(JSON.stringify({ spec: liveSpec, part: 0, choices: [] }))}</div>` +
+      `<main id="app" data-clears="0"></main><script>${script}</script>`;
+    await page.locator('iframe').evaluate((el, source) => { (el as HTMLIFrameElement).srcdoc = source; }, liveHtml);
+    const liveRoot = control('grid-runner');
+    await liveRoot.waitFor({ state: 'visible' });
+    await click('grid-slot-0-4');
+    await click('grid-buy-piercer');
+    await click('grid-upgrade');
+    assert.equal(await control('grid-credits').textContent(), '电荷 1');
+    assert.equal(await control('grid-slot-0-4').getAttribute('data-power'), 'off');
+    await click('grid-start');
+    await page.clock.runFor(gridTickMs);
+    assert.equal(await liveRoot.getAttribute('data-phase'), 'prep');
+    assert.equal(await liveRoot.getAttribute('data-wave'), '2');
+    assert.equal(await control('grid-credits').textContent(), '电荷 3');
+    assert.match((await control('grid-status').textContent())!, /补给 \+2 电荷/u);
+    assert.match((await control('grid-preview-0').textContent())!, /装甲 1/u);
+    await click('grid-start');
+    const map = control('grid-map');
+    const beforeMovement = await map.evaluate(node => (node as HTMLCanvasElement).toDataURL());
+    await page.clock.runFor(gridTickMs);
+    assert.notEqual(await map.evaluate(node => (node as HTMLCanvasElement).toDataURL()), beforeMovement,
+      'the in-flight armored unit must be painted into the actual track');
+    assert.equal(await control('grid-slot-0-4').getAttribute('data-power'), 'off');
+    assert.match((await control('grid-receipt').textContent())!, /已截 0/u);
+    await click('grid-power-0');
+    assert.equal(await control('grid-slot-0-4').getAttribute('data-power'), 'on');
+    assert.equal(await control('grid-watts-0').textContent(), '3/3 W');
+    await page.clock.runFor(gridTickMs);
+    assert.equal(await liveRoot.getAttribute('data-phase'), 'won');
+    assert.match((await control('grid-receipt').textContent())!, /截 1 \/ 0/u);
+    assert.equal(await control('grid-hull-0').textContent(), '壳 3/3 · 须零损');
+
     const spec = build(), route = [0, 0, 1] as const;
     let journey = launchJourney();
     for (const [part, chapter] of spec.chapters.entries()) {

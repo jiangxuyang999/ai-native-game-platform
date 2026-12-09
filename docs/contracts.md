@@ -10,7 +10,8 @@
 | `GET /api/auth/me`、`POST /api/auth/logout` | 当前用户或 401；退出撤销服务端会话并返回 204 | 刷新应保留有效会话，退出后 Create 受保护。 |
 | `POST /api/assets` | multipart `file` → 201 `{assetId,kind,width,height}` | 已登录、单帧 PNG/JPEG、≤2 MiB、宽高各 ≤4096；不信扩展名。解码为像素后重编码至最长边 512 的 PNG；回执宽高为存储尺寸。出错 413/415/422。 |
 | `POST /api/jobs` | `{prompt,assets:[{id,slot:"player"}]}` → 202 `{jobId,status:"pending"}` | 已登录，最多 1 张角色图，没图用可信内置基础图形；不得引用他人素材。必送 `Idempotency-Key`，同用户同键同请求返回已有任务，正文冲突 409。 |
-| `GET /api/jobs/:jobId` | `{jobId,status,stage,mode,events,gameId?,versionId?,error?}` | 仅 owner；事件含 `seq,stage,outcome,summary,elapsedMs`，递增可轮询，既有失败也有成功。 |
+| `GET /api/jobs/:jobId` | `{jobId,status,stage,mode,events,gameId?,versionId?,error?}` | 仅 owner；事件含 `seq,stage,outcome,summary,elapsedMs`，递增补读，既有失败也有成功。 |
+| `GET /api/jobs/:jobId/events?after=…` | `text/event-stream`，`id` 为已持久化的高水位；`event: job` 数据为状态、阶段及增量事件 | 仅作者；同时提供 `Last-Event-ID` 时取较大游标。不公开跨账号任务，越界游标 409、连接达到上限 429；终态或会话失效关闭。 |
 | `GET /api/versions/:versionId/preview` | 200 `PlayDescriptor` | 仅 owner 能对成功任务的已登记版本取短链；对象临时不可用时，浏览器拒载并显示错误。 |
 | `POST /api/versions/:versionId/publish` | 200 `{gameId,versionId,publishedAt}` | owner；仅已校验且产物就绪版本；DB 指针原子切换。发布前对象不就绪返回 409 `ARTIFACT_NOT_READY`，不更改指针；重复提交已公开版本不新增或改时间。 |
 | `GET /api/games` | `{items:[{gameId,publishedVersionId,title,summary,author,tags,coverUrl,publishedAt}]}` | 公开；从数据库查最新发布的至多 60 款，草稿/失败任务不混入。若封面 URL 过期则重取；大目录分页不在这版。 |

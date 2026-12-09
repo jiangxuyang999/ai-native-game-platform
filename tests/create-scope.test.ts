@@ -1,3 +1,4 @@
+import './create-feed.cases.ts'; // Included in the existing create-side unit gate.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { prepareCreateIntent, proposeGenre } from '../packages/runtime/src/stage/intent.ts';
@@ -31,9 +32,13 @@ test('interactive prompts default to campaigns without reinterpreting legacy API
 });
 
 test('default complete showcase has stable keys and a genuinely finishable lunar rogue',()=>{
-  const seeds=createSeeds(false,true);
-  assert.deepEqual(seeds.map(s=>s.genre),['arcade','adventure','defense','mystery','rogue']);
-  assert.equal(new Set(seeds.map(s=>s.key)).size,seeds.length);
+  const seeds=createSeeds();
+  assert.deepEqual(seeds.map(s=>s.genre),['adventure','defense','mystery','rogue']);
+  const legacy=createSeeds('legacy');
+  assert.deepEqual(legacy.map(s=>s.genre),['arcade','adventure','defense','mystery']);
+  const all=createSeeds('all');
+  assert.deepEqual(all,[...legacy,...seeds]);
+  assert.equal(new Set(all.map(s=>s.key)).size,all.length);
   const plan=planRogue(rogueShowcase.input.prompt,{},false), spec=buildRogue(plan);
   assert.equal(spec.field,'lunar');assert.equal(spec.waves.length,12);
   const result=reviewRogue(spec,plan);

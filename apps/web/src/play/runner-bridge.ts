@@ -12,7 +12,7 @@ import type { CampaignCheckpoint } from '../../../../packages/runtime/src/campai
 import { isDefense, isStage } from '../../../../packages/runtime/src/stage/spec.ts';
 import type { PlayArtifact } from './load-artifact.ts';
 import { exact, runnerProtocol, validStats } from './runner-protocol.ts';
-import type { Init, PlayStats } from './runner-protocol.ts';
+import type { Atmosphere, Hold, Init, PlayStats } from './runner-protocol.ts';
 
 const csp = [
   "default-src 'none'", `script-src 'sha256-${runnerScriptHash}'`, "script-src-attr 'none'",
@@ -41,12 +41,13 @@ function sameStats(a:unknown,b:unknown):boolean {
 type Phase = 'frame' | 'binding' | 'init' | 'ready' | 'ended' | 'closed';
 export function mountRunner(container: HTMLElement, artifact: PlayArtifact, callbacks: {
   onReport: (kind: 'READY' | 'STATE' | 'END', stats: PlayStats) => void;
+  onAtmosphere: (cue: Atmosphere) => void;
   onFailure: () => void;
   initialCheckpoint:PlayCheckpoint|null;
   onCheckpoint: (save:PlayCheckpoint)=>void;
-}): () => void {
+}) {
   const frame = document.createElement('iframe');
-  frame.title = '隔离游戏画布';
+  frame.title = '游戏画面';
   frame.dataset.testid = 'play-runner';
   frame.setAttribute('sandbox', 'allow-scripts');
   frame.setAttribute('referrerpolicy', 'no-referrer');
@@ -85,6 +86,9 @@ export function mountRunner(container: HTMLElement, artifact: PlayArtifact, call
     if (phase !== 'frame' || !frame.contentWindow) return fail();
     phase = 'binding';
     try {
+      // The iframe element can keep focus across srcdoc navigation while its
+      // newly loaded browsing context has not yet received keyboard focus.
+      if (document.activeElement === frame) frame.contentWindow.focus();
       // Opaque srcdoc cannot be addressed by an origin string; this first
       // message has no game data and targets only this exact WindowProxy.
       frame.contentWindow.postMessage({ kind: 'BIND', protocol: runnerProtocol, nonce }, '*', [port2]);
@@ -111,6 +115,11 @@ export function mountRunner(container: HTMLElement, artifact: PlayArtifact, call
     const data = event.data;
     if (exact(data, ['kind', 'protocol', 'nonce']) && data.kind === 'FAIL' && data.protocol === runnerProtocol && data.nonce === nonce) return fail();
     const base=['kind','protocol','nonce','versionId','seq','stats'];
+    if (exact(data, ['kind', 'protocol', 'nonce', 'versionId', 'paused', 'mood']) && data.kind === 'CUE') {
+      if (phase !== 'ready' || event.ports.length || data.protocol !== runnerProtocol || data.nonce !== nonce || data.versionId !== artifact.versionId ||
+          typeof data.paused !== 'boolean' || (data.mood !== 'play' && data.mood !== 'rest' && data.mood !== 'danger')) return fail();
+      callbacks.onAtmosphere({ paused: data.paused, mood: data.mood }); return;
+    }
     const hasSave=!!data&&typeof data==='object'&&Object.hasOwn(data,'checkpoint');
     if (event.ports.length || !exact(data,hasSave?[...base,'checkpoint']:base) ||
         data.protocol !== runnerProtocol || data.nonce !== nonce || data.versionId !== artifact.versionId || data.seq !== seq + 1 ||
@@ -168,6 +177,11 @@ export function mountRunner(container: HTMLElement, artifact: PlayArtifact, call
     port1.start();
     frame.srcdoc = frameDocument(window.location.origin);
     container.append(frame);
+    frame.focus({ preventScroll: true });
   } catch { fail(); }
-  return destroy;
+  return { destroy, setPaused(paused: boolean) {
+    if (phase !== 'ready') return;
+    const command: Hold = { kind: 'HOLD', protocol: runnerProtocol, nonce, versionId: artifact.versionId, paused };
+    try { port1.postMessage(command); } catch { fail(); }
+  } };
 }

@@ -1,3 +1,5 @@
+import { directArt, designDirection } from './art-director.ts';
+import type { ProductionKit } from './art-director.ts';
 import { describeRogue, produceRogue } from './rogue/workflow.ts';
 import { isRogue } from '../../../../packages/runtime/src/rogue/spec.ts';
 import { randomUUID } from 'node:crypto';
@@ -119,16 +121,18 @@ async function processClaim(deps: WorkerDeps, job: ClaimedJob, signal: AbortSign
     }
     const assetSlots: readonly AssetSlot[] = player ? ['player'] : [];
     const prefs = job.preferences ?? {};
+    let selectedKit: ProductionKit|undefined;
+    const artRuntime={record,signal,onArt:(kit:ProductionKit)=>{selectedKit=kit;}};
     const proposed = proposeGenre(job.prompt, prefs);
     // Campaign routing goes through the same queue, not a seed-only endpoint.
     if (proposed.length === 'campaign') {
       if (job.mode === 'live') throw new GenerationError('CAMPAIGN_LIVE_UNVERIFIED');
-      const input={prompt:job.prompt,prefs,assetSlots}, runtime={execute:modelStep,record,signal};
+      const input={prompt:job.prompt,prefs,assetSlots}, runtime={execute:modelStep,...artRuntime};
       const spec=proposed.genre==='rogue' ? await produceRogue(input,runtime) : await produceCampaign(input,runtime);
       const gameId=randomUUID(),versionId=randomUUID();
       await record({stage:'store',role:'worker',outcome:'started',summary:'打包完整战役，核对私有对象摘要。'});
       const start=performance.now();
-      const staged=await deps.stageArtifact({gameId,versionId,spec,cover:renderGenerationCover(spec),player})
+      const staged=await deps.stageArtifact({gameId,versionId,spec,cover:selectedKit?.cover??renderGenerationCover(spec),player})
         .catch(()=>{throw new GenerationError('ARTIFACT_STORE_FAILED');});
       signal.throwIfAborted();
       if(!await completeJob(pool,job,{gameId,versionId,index:staged.index,title:spec.title,
@@ -144,7 +148,8 @@ async function processClaim(deps: WorkerDeps, job: ClaimedJob, signal: AbortSign
       const plan = await modelStep({ stage:'plan', role:'planner', outcome:'started', summary:'识别主玩法、题材和不能改变的规则。',
         input:{ mode:'demo', promptChars:[...job.prompt].length, assetSlots, ...(prefs.genre ? { selected:prefs.genre } : {}) } },
       async () => planFamily(job.prompt,prefs,Boolean(player)), summarizeFamilyPlan);
-      const candidate = await modelStep({ stage:'build',role:'builder',outcome:'started',summary:'按玩法族组装地图、关卡规则与结算。',input:summarizeFamilyPlan(plan) },
+      const kit=await directArt({family:plan.genre,style:plan.plan.style,full:false,player:Boolean(player)},artRuntime);
+      const candidate = await modelStep({ stage:'build',role:'builder',outcome:'started',summary:'按玩法族组装地图、关卡规则与结算。',input:{...summarizeFamilyPlan(plan),kitLabel:kit.summary.kitLabel!} },
         async () => buildFamily(plan), summarizeFamilyDraft);
       await record({ stage:'validate',role:'worker',outcome:'started',summary:'检查本玩法的可完成性、数据上限与素材槽。' });
       const check = performance.now();
@@ -154,7 +159,7 @@ async function processClaim(deps: WorkerDeps, job: ClaimedJob, signal: AbortSign
       const gameId=randomUUID(),versionId=randomUUID();
       await record({ stage:'store',role:'worker',outcome:'started',summary:'写入私有版本产物并核对摘要。' });
       const start = performance.now();
-      const staged = await deps.stageArtifact({ gameId,versionId,spec,cover:renderGenerationCover(spec),player })
+      const staged = await deps.stageArtifact({ gameId,versionId,spec,cover:selectedKit?.cover??renderGenerationCover(spec),player })
         .catch(() => { throw new GenerationError('ARTIFACT_STORE_FAILED'); });
       signal.throwIfAborted();
       if (!await completeJob(pool,job,{ gameId,versionId,index:staged.index,title:spec.title,...describeFamily(spec),instructions:spec.instructions },elapsed(start))) throw new LostLease();
@@ -164,11 +169,12 @@ async function processClaim(deps: WorkerDeps, job: ClaimedJob, signal: AbortSign
     const plan = await modelStep({ stage: 'plan', role: 'planner', outcome: 'started', summary: '开始解析创意与可用素材。',
       input: { mode: job.mode, promptChars: [...job.prompt].length, assetSlots, attempt: job.attempts } },
     async () => validatePlan(await model.plan({ prompt: job.prompt, assetSlots }, signal), assetSlots),
-    value => ({ ...goalSummary(value.goal), entities: value.entities.length, rules: value.ruleIntents.length,
+    value => ({ ...designDirection('arcade'),...goalSummary(value.goal), entities: value.entities.length, rules: value.ruleIntents.length,
       assetSlots: value.assetSlots }));
 
+    const kit=await directArt({family:'arcade',full:false,player:Boolean(player)},artRuntime);
     const candidate = await modelStep({ stage: 'build', role: 'builder', outcome: 'started', summary: '从玩法计划组合游戏规则。',
-      input: goalSummary(plan.goal) }, () => model.build(plan, undefined, signal), candidateSummary);
+      input: {...goalSummary(plan.goal),kitLabel:kit.summary.kitLabel!} }, () => model.build(plan, undefined, signal), candidateSummary);
     let result = await validate(candidate, plan);
     if ('feedback' in result) {
       const { feedback } = result;

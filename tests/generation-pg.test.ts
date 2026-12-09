@@ -231,7 +231,7 @@ test('Worker runner and repository against disposable PostgreSQL (injected provi
     assert.deepEqual(row.object_index, receivedIndex);
     const timeline = await events(id);
     assert.deepEqual(timeline.map(e => `${e.stage}/${e.role}/${e.outcome}`), [
-      'plan/system/queued', 'plan/planner/started', 'plan/planner/ok', 'build/builder/started', 'build/builder/ok',
+      'plan/system/queued', 'plan/planner/started', 'plan/planner/ok', 'plan/artdirector/started', 'plan/artdirector/ok', 'build/builder/started', 'build/builder/ok',
       'validate/worker/started', 'validate/worker/error', 'repair/builder/started', 'repair/builder/ok',
       'validate/worker/started', 'validate/worker/ok', 'store/worker/started', 'store/worker/ok', 'done/worker/ok',
     ]);

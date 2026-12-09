@@ -1,22 +1,20 @@
 import { styles,difficulties } from '@starport/contracts';
 import type { GamePreferences } from '@starport/contracts';
 import { creatableGenres, genreLabels, prepareCreateIntent } from '../../../../packages/runtime/src/stage/intent.ts';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { PlayView } from '../play/PlayView.tsx';
-import { isActive, maxPromptLength } from './create-api.ts';
-import type { CreateError, JobEvent, JobStage, JobStatus } from './create-api.ts';
+import { maxPromptLength } from './create-api.ts';
+import type { CreateError, JobStatus } from './create-api.ts';
 import { useCreateJobs } from './useCreateJobs.ts';
 import { usePlayerAsset } from './usePlayerAsset.ts';
 import type { AssetState } from './usePlayerAsset.ts';
+import { FeedIndicator, HandoffLog, StationBoard } from './ProductionDesk.tsx';
+import { productionRows } from './production.ts';
 import './create.css';
 
 export type CreateWorkspaceProps = { userId: string; onSessionExpired: () => void };
 const statusLabels: Record<JobStatus, string> = { pending: '等待执行', running: '正在生成', succeeded: '已生成草稿', failed: '生成失败' };
-const stageLabels: Record<JobStage, string> = { plan: '玩法策划', build: '编写规则', validate: '校验规则', repair: '修正规则', store: '打包与存储', done: '生成结束' };
-const outcomeLabels: Record<string, string> = { queued: '已入队', started: '已开始', running: '进行中', succeeded: '已完成', failed: '失败', error: '失败', rejected: '未通过', repaired: '已修正', ok: '通过' };
-const roleLabels: Record<string, string> = { reviewer: 'Reviewer · 自动试玩验收', planner: 'Planner · 策划', builder: 'Builder · 构建', validator: '规则校验', system: '系统', worker: 'Worker' };
-
 export function CreateWorkspace({ userId, onSessionExpired }: CreateWorkspaceProps) {
   const jobs = useCreateJobs(userId, onSessionExpired);
   const asset = usePlayerAsset(onSessionExpired);
@@ -35,7 +33,8 @@ export function CreateWorkspace({ userId, onSessionExpired }: CreateWorkspacePro
   const previewOpen = preview !== undefined && preview === draft?.versionId;
   const phase = draft ? 3 : jobs.selected ? 2 : 1;
   const assetReady = asset.state.status === 'empty' || asset.state.status === 'uploaded';
-  const inProgress = !jobs.ticket || isActive(jobs.ticket.status);
+  const events = jobs.detail?.events;
+  const rows = useMemo(() => productionRows(events ?? []), [events]);
   const missingTicketLabel = jobs.readError ? '任务状态不可用' : '正在恢复任务…';
 
   const closePreview = useCallback(() => {
@@ -72,16 +71,26 @@ export function CreateWorkspace({ userId, onSessionExpired }: CreateWorkspacePro
         <div>
           <p className="eyebrow">02 / CREATOR WORKSPACE</p>
           <h1 id={titleId}>创作台</h1>
-          <p>写下玩法、生成草稿，试玩后再决定是否公开。</p>
+          <p>写下想玩的游戏，看制作组怎样选素材、做规则、测关卡。草稿先由你试玩。</p>
         </div>
         <ol className="m2-create__steps" aria-label="创作流程">
           <li aria-current={phase === 1 ? 'step' : undefined}><span>01</span> 创意与角色</li>
-          <li aria-current={phase === 2 ? 'step' : undefined}><span>02</span> 生成草稿</li>
+          <li aria-current={phase === 2 ? 'step' : undefined}><span>02</span> 制作现场</li>
           <li aria-current={phase === 3 ? 'step' : undefined}><span>03</span> 试玩与发布</li>
         </ol>
       </header>
       <div className="m2-create__grid">
         <div className="m2-create__panel">
+          {jobs.journal.entries.length > 0 && <div className="m2-create__history">
+            <label htmlFor={`${titleId}-history`}>本标签页的近期任务</label>
+            <select id={`${titleId}-history`} data-testid="create-history" value={jobs.selected ?? ''} disabled={busy || unresolved}
+              onChange={event => { if (event.target.value) jobs.selectJob(event.target.value); else beginNew(); }}>
+              <option value="">新建创作</option>
+              {jobs.journal.entries.map((entry, i) => <option key={entry.jobId} value={entry.jobId}>
+                {i === 0 ? '最近的创作' : `往前第 ${i} 项创作`}{entry.publication ? ' · 已发布' : ''}
+              </option>)}
+            </select>
+          </div>}
           {!jobs.selected ? <form onSubmit={submit}>
             <div className="m2-create__heading"><h2>描述你的游戏</h2><span data-over-limit={count > maxPromptLength}>{count} / {maxPromptLength}</span></div>
             <label className="m2-create__sr" htmlFor={`${titleId}-prompt`}>游戏创意</label>
@@ -120,27 +129,23 @@ export function CreateWorkspace({ userId, onSessionExpired }: CreateWorkspacePro
               <span>生成后不会自动发布</span>
             </div>
           </form> : <>
-            <div className="m2-create__heading"><h2>创作任务</h2>
+            <div className="m2-create__heading"><h2>制作现场</h2>
               <button type="button" className="button button-secondary" data-testid="create-new" disabled={busy || unresolved} onClick={beginNew}>新建创作</button>
             </div>
-            <article data-testid="create-job" data-job-id={jobs.selected} data-status={jobs.ticket?.status ?? (jobs.readError ? 'unavailable' : 'loading')}
+            <article key={jobs.selected} data-testid="create-job" data-job-id={jobs.selected} data-status={jobs.ticket?.status ?? (jobs.readError ? 'unavailable' : 'loading')}
               data-stage={jobs.detail?.stage ?? ''} data-mode={jobs.detail?.mode ?? ''} data-game-id={jobs.detail?.gameId ?? ''} data-version-id={jobs.detail?.versionId ?? ''}>
               <div className="m2-create__badges" role="status">
                 <span data-status={jobs.ticket?.status}>{jobs.ticket ? statusLabels[jobs.ticket.status] : missingTicketLabel}</span>
+                <FeedIndicator phase={jobs.feedPhase} />
                 {jobs.detail && <span data-testid="create-mode">{jobs.detail.mode === 'demo' ? 'Demo · 模拟模型' : 'Live · 真实模型'}</span>}
               </div>
               {jobs.detail && <p className="m2-create__help">{jobs.detail.mode === 'demo'
                 ? '仅策划与规则生成使用演示逻辑；校验、存储和试玩仍走实际流程。' : '策划和构建由服务端模型执行。'}</p>}
-              <dl className="m2-create__ids">
-                <dt>任务</dt><dd><code>{jobs.selected}</code></dd>
-                {jobs.detail && <><dt>当前阶段</dt><dd>{stageLabels[jobs.detail.stage]}</dd></>}
-                {jobs.detail?.versionId && <><dt>版本</dt><dd><code>{jobs.detail.versionId}</code></dd></>}
-              </dl>
-              {jobs.readError && <div className="m2-create__notice">
+              {(jobs.feedPhase === 'paused' || jobs.feedPhase === 'inaccessible') && jobs.readError && <div className="m2-create__notice">
                 <ErrorNotice code={jobs.readError.code} message={`未能更新任务状态。${jobs.readError.message}`} />
                 <button className="button button-secondary" type="button" data-testid="create-refresh" onClick={jobs.refreshStatus}>重新读取状态</button>
+                <p className="m2-create__help">只恢复读取，不会再次提交创意或发布游戏。</p>
               </div>}
-              {inProgress && !jobs.readError && <p className="m2-create__help">可刷新此页查看进度；刷新不会重新提交任务。</p>}
               {jobs.detail?.status === 'failed' && <div className="m2-create__notice">
                 <ErrorNotice code={jobs.detail.error?.code ?? 'GENERATION_FAILED'} message={jobs.detail.error?.message ?? '任务未完成，请查看步骤记录。'} />
                 {jobs.canRetryFailed && !unresolved ? <button className="button button-secondary" type="button" data-testid="create-retry" disabled={busy || unresolved} onClick={jobs.retryFailed}>用原输入重试</button>
@@ -148,6 +153,7 @@ export function CreateWorkspace({ userId, onSessionExpired }: CreateWorkspacePro
               </div>}
               {draft?.versionId && <div className="m2-create__release">
                 <h3>{jobs.publication ? '已发布到游戏广场' : jobs.write.kind === 'publish-error' ? '发布状态待确认' : '草稿已就绪'}</h3>
+                <p className="m2-create__help">「私有试玩」会以玩家视角打开草稿，体验本作操作与关卡回报。</p>
                 {!jobs.publication && <p className="m2-create__help">私有试玩仅创作者可用。取得发布回执后，这里会显示公开链接。</p>}
                 {jobs.publication && <p className="m2-create__help">发布时间 <time dateTime={jobs.publication.publishedAt} data-testid="create-published-at">
                   {new Date(jobs.publication.publishedAt).toLocaleString('zh-CN')}
@@ -161,22 +167,20 @@ export function CreateWorkspace({ userId, onSessionExpired }: CreateWorkspacePro
                     </button>}
                 </div>
               </div>}
+              {jobs.feedPhase !== 'inaccessible' && <StationBoard rows={rows} detail={jobs.detail} phase={jobs.feedPhase} />}
+              <details className="m2-create__diagnostics" data-testid="create-diagnostics"><summary>查看任务与版本标识</summary>
+                <dl className="m2-create__ids">
+                  <dt>任务</dt><dd><code>{jobs.selected}</code></dd>
+                  {jobs.detail?.gameId && <><dt>游戏</dt><dd><code>{jobs.detail.gameId}</code></dd></>}
+                  {jobs.detail?.versionId && <><dt>版本</dt><dd><code>{jobs.detail.versionId}</code></dd></>}
+                </dl>
+              </details>
             </article>
           </>}
           <WriteFeedback write={jobs.write} onRetry={jobs.retryUnconfirmed} onDismiss={jobs.dismissSubmissionError} />
         </div>
-        <aside className="m2-create__panel" aria-label="任务进度">
-          <h2>生成时间线</h2>
-          {jobs.detail?.events.length ? <ol className="m2-create__timeline">{jobs.detail.events.map(event => <TimelineEvent key={event.seq} event={event} />)}</ol>
-            : <p className="m2-create__help">{jobs.readError ? '暂时无法读取执行记录。' : jobs.detail ? '服务端暂未记录事件。' : jobs.selected ? '正在读取实际执行记录。' : '提交后，这里会显示策划、构建、校验和存储的实际执行记录。'}</p>}
-          {jobs.journal.entries.length > 0 && <div className="m2-create__history">
-            <label htmlFor={`${titleId}-history`}>本标签页的近期任务</label>
-            <select id={`${titleId}-history`} data-testid="create-history" value={jobs.selected ?? ''} disabled={busy || unresolved}
-              onChange={event => { if (event.target.value) jobs.selectJob(event.target.value); else beginNew(); }}>
-              <option value="">新建创作</option>
-              {jobs.journal.entries.map(entry => <option key={entry.jobId} value={entry.jobId}>{entry.jobId}</option>)}
-            </select>
-          </div>}
+        <aside className="m2-create__panel" aria-label="制作事件记录">
+          <HandoffLog key={jobs.selected ?? 'new'} rows={rows} selected={jobs.selected !== null} phase={jobs.feedPhase} />
         </aside>
       </div>
     </>}
@@ -199,7 +203,7 @@ function AssetInput({ state, disabled, choose, remove, retry }: { state: AssetSt
           onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (file) void choose(file); }} />
         <p id={`${id}-hint`} className="m2-create__help" role="status">{state.status === 'uploaded'
           ? `已上传 · ${state.name} · ${state.receipt.width} × ${state.receipt.height}`
-          : state.status === 'uploading' ? `正在上传 ${state.name}…` : 'PNG 或 JPEG，最多 2 MiB。不上传则使用基础图形。'}</p>
+          : state.status === 'uploading' ? `正在上传 ${state.name}…` : 'PNG 或 JPEG，最多 2 MiB。不上传时按玩法使用内置角色或基础图形。'}</p>
       </div>
     </div>
     {state.status === 'error' && <ErrorNotice code={state.error.code} message={state.error.message} />}
@@ -228,18 +232,4 @@ function WriteFeedback({ write, onRetry, onDismiss }: { write: ReturnType<typeof
       <p className="m2-create__help">刷新或离开后无法继续确认本次提交。放弃不会取消已入队的任务；再次提交可能创建新任务。</p>
     </div>}
   </div>;
-}
-
-function TimelineEvent({ event }: { event: JobEvent }) {
-  const role = event.role && (Object.hasOwn(roleLabels, event.role.toLowerCase()) ? roleLabels[event.role.toLowerCase()] : event.role);
-  return <li data-testid="create-event" data-seq={event.seq} data-stage={event.stage} data-outcome={event.outcome} data-role={event.role ?? ''} data-elapsed-ms={event.elapsedMs}>
-    <div className="m2-create__event-title"><strong>{stageLabels[event.stage]}</strong><span>{Object.hasOwn(outcomeLabels, event.outcome) ? outcomeLabels[event.outcome] : event.outcome}</span></div>
-    <p className="m2-create__help">{role && `${role} · `}{event.elapsedMs} ms</p>
-    <p>{event.summary}</p>
-    {(event.inputSummary || event.outputSummary) && <details>
-      <summary>输入 / 输出摘要</summary>
-      {event.inputSummary && <><span>输入</span><pre data-testid="create-event-input">{event.inputSummary}</pre></>}
-      {event.outputSummary && <><span>输出</span><pre data-testid="create-event-output">{event.outputSummary}</pre></>}
-    </details>}
-  </li>;
 }

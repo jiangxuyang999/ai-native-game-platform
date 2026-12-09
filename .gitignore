@@ -13,3 +13,6 @@ coverage/
 test-results/
 playwright-report/
 *.tsbuildinfo
+
+# Local-only R3 graphics/interaction probes
+.r3-*/

@@ -18,7 +18,7 @@ function digest(token: string): Buffer {
   return createHash('sha256').update(token, 'ascii').digest();
 }
 
-function requestDigest(request: FastifyRequest): Buffer | null {
+export function requestDigest(request: FastifyRequest): Buffer | null {
   const cookie = request.headers.cookie;
   if (!cookie) return null;
   let token: string | undefined;

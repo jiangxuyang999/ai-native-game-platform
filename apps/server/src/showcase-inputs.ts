@@ -19,4 +19,5 @@ export const campaignShowcase:readonly CreateSeed[]=[
 export const rogueShowcase:CreateSeed={key:'create-campaign-salvage-v1',genre:'rogue',input:{assets:[],
   prompt:'「余烬回收班」：做一个月背肉鸽，开局连射，十二波，允许维修。'}};
 export const fullShowcase:readonly CreateSeed[]=[...campaignShowcase,rogueShowcase];
-export const createSeeds=(chapters:boolean,campaigns=false)=>[original,...(chapters?chapterShowcase:[]),...(campaigns?fullShowcase:[])];
+export const createSeeds = (mode: 'featured' | 'legacy' | 'all' = 'featured'): readonly CreateSeed[] =>
+  mode === 'featured' ? fullShowcase : [original, ...chapterShowcase, ...(mode === 'all' ? fullShowcase : [])];

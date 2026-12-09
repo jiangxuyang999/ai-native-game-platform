@@ -32,7 +32,7 @@ export interface StagedDraft {
 type SafeSummary = Record<string, string | number | boolean | readonly string[]>;
 export type WorkerEvent = {
   stage: JobStage;
-  role: 'planner' | 'builder' | 'reviewer' | 'worker';
+  role: 'planner' | 'artdirector' | 'builder' | 'reviewer' | 'worker';
   outcome: 'started' | 'ok' | 'error';
   summary: string;
   input?: SafeSummary;

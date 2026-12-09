@@ -21,7 +21,7 @@ function OrbitIllustration() {
     <circle cx="394" cy="124" r="4" fill="#edddff"/>
     <path d="M224 77v22m-11-11h22M433 196v14m-7-7h14M192 165v12m-6-6h12" stroke="#cab6ff" strokeLinecap="round"/>
     <circle cx="270" cy="55" r="2" fill="#f0dfff"/><circle cx="445" cy="58" r="2" fill="#f0dfff"/><circle cx="300" cy="207" r="2" fill="#f0dfff"/>
-    <text x="96" y="223" fill="#c5b5ef" fontFamily="monospace" fontSize="9" letterSpacing="2">ORBIT CONTROL / 01</text>
+    <text x="96" y="223" fill="#c5b5ef" fontFamily="monospace" fontSize="9" letterSpacing="2">STARPORT / ARCADE</text>
   </svg>;
 }
 
@@ -35,10 +35,10 @@ function CatalogCard({ game, refreshCover }: { game: GameCard; refreshCover: () 
     <div className="card-art">
       {!failed ? <img src={game.coverUrl} alt="" width="640" height="320" loading="lazy" referrerPolicy="no-referrer"
         onError={() => { setFailed(true); refreshCover(); }} /> : <span className="art-unavailable">封面暂不可用</span>}
-      <span className="card-badge"><span aria-hidden="true">◆</span> {isCampaign(game)?'完整战役':isChapter(game)?'首章试玩':'已发布'}</span>
+      <span className="card-badge"><span aria-hidden="true">◆</span> {isCampaign(game)?'完整战役':isChapter(game)?'首章试玩':'街机短局'}</span>
     </div>
     <div className="card-body">
-      <div className="card-tags" aria-label="标签">{game.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
+      <div className="card-tags" aria-label="标签">{game.tags.filter(tag => !['完整战役','可试玩首章'].includes(tag)).map(tag => <span key={tag}>{tag}</span>)}</div>
       <h3>{game.title}</h3>
       <p>{game.summary}</p>
       <div className="card-meta"><span>{game.author}</span><time dateTime={game.publishedAt}>{dateFormat.format(new Date(game.publishedAt))}</time></div>
@@ -73,8 +73,10 @@ export function Home() {
     })();
     return () => abort.abort();
   }, [reload]);
-  const tags = useMemo(() => catalogTags(games ?? []), [games]);
-  const visibleGames = filterCatalog(games ?? [], query, activeTag);
+  // Operational labels are not genres. The API list still determines publication and order.
+  const playerCatalog = useMemo(() => (games ?? []).map(game => ({ ...game, tags: game.tags.filter(tag => !['本地演示', '回归'].includes(tag)) })), [games]);
+  const tags = useMemo(() => catalogTags(playerCatalog), [playerCatalog]);
+  const visibleGames = filterCatalog(playerCatalog, query, activeTag);
   const filtersActive = query.trim() !== '' || activeTag !== '';
   const campaigns = visibleGames.filter(isCampaign);
   const chapters = visibleGames.filter(isChapter);
@@ -87,9 +89,9 @@ export function Home() {
       <OrbitIllustration />
       <div className="hero-content">
         <p className="eyebrow"><span className="signal"/> 星 港 频 道&nbsp; / &nbsp;ARCADE WORKSHOP</p>
-        <h1 id="home-heading">你的点子，<br />下一局就能<span>玩。</span></h1>
-        <p className="hero-copy">试玩俯视探索、塔防、物证调查和波次肉鸽，或写两三行做自己的游戏。图片可选。</p>
-        <div className="hero-actions"><a className="button" href="#game-catalog">探索游戏 <span aria-hidden="true">↓</span></a><a className="button button-secondary" href="/create">打开创作台 <span aria-hidden="true">↗</span></a></div>
+        <h1 id="home-heading">靠港。<br />挑一局<span>出发。</span></h1>
+        <p className="hero-copy">掌舵过雾海，守住两道轨，或翻开一封没有地址的信。</p>
+        <div className="hero-actions"><a className="button" href="#game-catalog">探索游戏 <span aria-hidden="true">↓</span></a></div>
       </div>
     </section>
     <section id="game-catalog" className="catalog" aria-labelledby="catalog-heading">
@@ -98,7 +100,7 @@ export function Home() {
           {filtersActive && games.length > 0 ? `显示 ${visibleGames.length} / ${games.length} 款` : `${games.length} 款已发布`}
         </span>}</div>
       {failed && <div className="notice" role="alert"><span>未能获取游戏列表。</span><button className="button button-secondary" onClick={() => { setFailed(false); setReload(n => n + 1); }}>重试</button></div>}
-      {!failed && !games && <p role="status" className="notice">正在同步游戏列表…</p>}
+      {!failed && !games && <p role="status" className="notice">正在打开广场…</p>}
       {games && games.length > 0 && <div className="home-catalog__filters" role="search" aria-label="已发布作品">
         <div className="home-catalog__field">
           <label htmlFor="home-catalog-query">搜索作品</label>
@@ -119,7 +121,7 @@ export function Home() {
               onClick={() => { setActiveTag(''); tagSelect.current?.focus(); }}>清除标签</button>
           </div>
         </div>
-        <p id="home-catalog-search-help" className="home-catalog__hint">仅筛选本页已加载的作品。</p>
+        <p id="home-catalog-search-help" className="home-catalog__hint">用关键词或玩法标签找一局想玩的游戏。</p>
       </div>}
       {games?.length === 0 && <div className="notice home-catalog__empty">
         <div><h3>还没有发布的游戏。</h3><p>你可以在创作台制作并发布新作品。</p></div>
@@ -131,11 +133,11 @@ export function Home() {
           onClick={() => { setQuery(''); setActiveTag(''); searchInput.current?.focus(); }}>清空筛选</button>
       </div>}
       {campaigns.length>0 && <section className="catalog-group" data-testid="catalog-campaigns" aria-labelledby="campaign-heading">
-        <div className="catalog-group__intro"><h3 id="campaign-heading">完整战役</h3><p>从开场玩到终局。章末选择或波间构筑会改变之后的玩法；也可以在创作台写一句话制作。</p></div>
+        <div className="catalog-group__intro"><h3 id="campaign-heading">完整战役</h3><p>章末的决定和波间的装备，会改变下一段旅程。</p></div>
         <div className="game-grid">{campaigns.map(card)}</div>
       </section>}
       {chapters.length>0 && <section className="catalog-group" data-testid="catalog-chapters" aria-labelledby="chapter-heading">
-        <div className="catalog-group__intro"><h3 id="chapter-heading">可操作首章</h3><p>这些作品使用创作台的首章玩法；本地演示不是已完成的长篇。</p></div>
+        <div className="catalog-group__intro"><h3 id="chapter-heading">首章试玩</h3><p>从第一处现场出发，玩到本章终点。</p></div>
         <div className="game-grid">{chapters.map(card)}</div>
       </section>}
       {quick.length>0 && <section className="catalog-group" data-testid="catalog-short" aria-labelledby="short-heading">

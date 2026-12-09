@@ -5,7 +5,7 @@ import { produceRogue, repairRogue as repairCandidate, reviewRogue } from '../ap
 import type { QualityRuntime, Summarize } from '../apps/server/src/generation/quality-gate.ts';
 import type { WorkerEvent } from '../apps/server/src/generation/repository.ts';
 import { validStats } from '../apps/web/src/play/runner-protocol.ts';
-import { buyRogue, equipped, freshRogue, installRogueModule, repairRogue, rerollRogue, rogueDashTicks, rogueStats, rogueSurgeTicks, startRogueWave, tickRogue } from '../packages/runtime/src/rogue/engine.ts';
+import { chooseRogueUpgrade, rogueUpgradeChoices, rogueMoveSpeed, rogueMaxHp, buyRogue, equipped, freshRogue, installRogueModule, repairRogue, rerollRogue, rogueDashTicks, rogueStats, rogueSurgeTicks, startRogueWave, tickRogue } from '../packages/runtime/src/rogue/engine.ts';
 import { proveRogue } from '../packages/runtime/src/rogue/proof.ts';
 import { proposeGenre } from '../packages/runtime/src/stage/intent.ts';
 import { validatePlaySpec } from '../packages/runtime/src/stage/spec.ts';
@@ -75,7 +75,7 @@ test('fixed workflow repairs only the identified budget, re-reviews and refuses 
   const broken=(p:ReturnType<typeof planRogue>)=>{const spec=buildRogue(p);spec.waves[0]!.stipend=0;return spec;};
   const events:WorkerEvent[]=[],result=await produceRogue(input,runtime(events),{plan:planRogue,build:broken,repair:repairCandidate});
   assert.deepEqual(result,before().spec);
-  assert.deepEqual(events.filter(x=>x.outcome!=='started').map(e=>[e.stage,e.outcome]),[['plan','ok'],['build','ok'],['validate','error'],['repair','ok'],['validate','ok']]);
+  assert.deepEqual(events.filter(x=>x.outcome!=='started').map(e=>[e.stage,e.outcome]),[['plan','ok'],['plan','ok'],['build','ok'],['validate','error'],['repair','ok'],['validate','ok']]);
   assert.deepEqual(events.find(x=>x.stage==='repair')?.input,{code:'economy',wave:1});
   const denied:WorkerEvent[]=[];
   await assert.rejects(produceRogue(input,runtime(denied),{plan:planRogue,build:broken,repair:x=>x}),{code:'ROGUE_REVIEW'});
@@ -132,7 +132,7 @@ test('a real hard no-repair run dies at the boss, fixes only that wave, and repl
   assert.deepEqual(reviewRogue(original,plan),{issue});
   const revised=await produceRogue({prompt,prefs,assetSlots:[]},runtime);
   assert.deepEqual(revised,{...original,waves:[...original.waves.slice(0,-1),{...original.waves.at(-1),pulse:39}]});
-  assert.deepEqual(events.filter(e=>e.outcome!=='started').map(e=>[e.stage,e.outcome]),[['plan','ok'],['build','ok'],['validate','error'],['repair','ok'],['validate','ok']]);
+  assert.deepEqual(events.filter(e=>e.outcome!=='started').map(e=>[e.stage,e.outcome]),[['plan','ok'],['plan','ok'],['build','ok'],['validate','error'],['repair','ok'],['validate','ok']]);
   assert.deepEqual(events.find(e=>e.stage==='repair'&&e.outcome==='started')?.input,issue);
   assert.deepEqual(events.find(e=>e.stage==='repair'&&e.outcome==='ok')?.output?.adjustedField,'pulse');
   assert.equal(proveRogue(revised,'volley').module,'phasecoil');
@@ -152,4 +152,37 @@ test('one legal economy patch followed by a second failure never returns a candi
   }}),{code:'ROGUE_REVIEW'});
   assert.equal(events.filter(e=>e.stage==='repair'&&e.outcome==='started').length,1);
   assert.equal(events.filter(e=>e.stage==='validate'&&e.outcome==='error').length,2);
+});
+
+
+test('a seeded free draft offers three distinct upgrades, applies one to the run, and never spends scrap',()=>{
+  const {spec}=before(),s=freshRogue(spec);
+  assert.deepEqual(rogueUpgradeChoices(spec,s),[]);
+  startRogueWave(spec,s);steps(spec,s,spec.waves[0]!.seconds*40);
+  assert.equal(s.phase,'shop');
+  const choices=rogueUpgradeChoices(spec,s),cash=s.cash,shopRng=s.shopRng;
+  assert.equal(new Set(choices).size,3);assert.deepEqual(choices,rogueUpgradeChoices(spec,s));
+  const notOffered=(['power','haste','stride','salvage','guard','scope'] as const).find(x=>!choices.includes(x))!;
+  assert.equal(chooseRogueUpgrade(spec,s,notOffered),false);
+  const pick=choices[0]!;
+  assert.equal(chooseRogueUpgrade(spec,s,pick),true);assert.equal(s.upgrades[pick],1);
+  assert.equal(chooseRogueUpgrade(spec,s,choices[1]!),false);assert.deepEqual(rogueUpgradeChoices(spec,s),[]);
+  assert.equal(s.cash,cash);assert.equal(s.shopRng,shopRng);
+  assert.ok(startRogueWave(spec,s));assert.equal(s.upgrades[pick],1);
+});
+
+test('the browser draft builds keep three available choices through the longest run, and improve movement and armor',()=>{
+  const {spec}=before('做一个月背接驳坪肉鸽，开局连射，十六波。');
+  for(const route of ['bulwark','volley'] as const){
+    const proof=proveRogue(spec,route,{upgrades:true,tape:true});assert.ok(proof.won);
+    assert.equal(proof.tape?.purchases.flat().filter(x=>x.startsWith('upgrade:')).length,spec.waves.length-1);
+  }
+  const s=freshRogue(spec);
+  for(const key of ['stride','guard'] as const){
+    const seed=Array.from({length:100},(_,seed)=>seed).find(seed=>rogueUpgradeChoices({...spec,seed},{...s,phase:'shop'}).includes(key))!;
+    const state={...freshRogue(spec),phase:'shop' as const};
+    assert.ok(chooseRogueUpgrade({...spec,seed},state,key));
+    if(key==='stride'){assert.equal(rogueMoveSpeed(state)-rogueMoveSpeed(s),14);assert.equal(rogueDashTicks(s)-rogueDashTicks(state),4);}
+    else assert.equal(rogueMaxHp(state)-rogueMaxHp(s),4);
+  }
 });

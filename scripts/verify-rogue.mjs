@@ -1,3 +1,5 @@
+import { enterPlayer } from '../tests/player-browser.mjs';
+import { assertArtHandoff, assertUnrepairedFlow } from './verify-role-order.mjs';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { mkdir, realpath, writeFile } from 'node:fs/promises';
@@ -87,34 +89,47 @@ const spin=async(p,n)=>f(p,'rogue-canvas').evaluate((_,count)=>window.__advanceR
 const hud=p=>p.getByTestId('play-state');
 const resultFor=(p,part,kind)=>frame(p).locator(`[data-testid="rogue-run"][data-wave="${part}"][data-phase="${kind}"]`).waitFor({timeout:14_000});
 async function move(p){
-  const canvas=f(p,'rogue-canvas');await canvas.focus();
+  const canvas=f(p,'rogue-canvas');
+  assert.match(await f(p,'rogue-guide').textContent(),/先试试移动/u);
   const getX=async()=>Number(await hud(p).getAttribute('data-x'));
   const before=await getX();await p.keyboard.down('KeyD');await p.keyboard.press('Space');await spin(p,8);await p.keyboard.up('KeyD');
   await p.waitForFunction(x=>Number(document.querySelector('[data-testid="play-state"]')?.getAttribute('data-x'))>x+70,before);
   const moved=await getX();assert.ok(moved>before+70);
+  assert.match(await f(p,'rogue-guide').textContent(),/把废料带回来/u);
   await p.keyboard.press('Escape');await resultFor(p,1,'pause');const t=await hud(p).getAttribute('data-elapsed-ms');
   await spin(p,20);assert.equal(await hud(p).getAttribute('data-elapsed-ms'),t);
   await f(p,'rogue-resume').click();await resultFor(p,1,'fight');return {from:before,to:moved,paused:true};
 }
 async function full(p,spec,route,renderEvidence=false){
-  const proof=proveRogue(spec,route,{tape:true});assert.ok(proof.won&&proof.tape);
+  const proof=proveRogue(spec,route,{tape:true,upgrades:true});assert.ok(proof.won&&proof.tape);
   assert.equal(proof.module,proofModules[route]);
   const {controls,purchases}=proof.tape;
   for(let i=0;i<controls.length;i++){
     phase=`browser battle ${route} wave ${i+1}`;
     for(const id of purchases[i]){
-      const installing=id.startsWith('module:');
-      const code=installing?id.split(':')[1]:id;
-      const control=f(p,installing?`rogue-module-${code}`:id==='repair'?'rogue-repair':`rogue-buy-${id}`);
+      const upgrading=id.startsWith('upgrade:'), installing=id.startsWith('module:');
+      const code=installing||upgrading?id.split(':')[1]:id;
+      if(upgrading){
+        assert.equal(await f(p,'rogue-upgrade-draft').isVisible(),true);
+        assert.equal(await frame(p).locator('.rogue-ui__choice').count(),3);
+        if(renderEvidence&&i===1)await f(p,'rogue-run').screenshot({path:join(out,'rogue-upgrade.png')});
+      }
+      const control=f(p,upgrading?`rogue-upgrade-${code}`:installing?`rogue-module-${code}`:id==='repair'?'rogue-repair':`rogue-buy-${id}`);
       assert.equal(await control.isEnabled(),true,`${id} not available`);
       if(installing&&renderEvidence)await f(p,'rogue-run').screenshot({path:join(out,'rogue-fork.png')});
       await control.click();
+      if(upgrading){
+        assert.equal(await f(p,'rogue-upgrade-draft').count(),0);
+        assert.equal(Number(await f(p,'rogue-run').getAttribute('data-upgrades')),i);
+        if(i===1&&!spec.repairs){assert.equal(await f(p,'rogue-repair').isDisabled(),true);assert.match(await f(p,'rogue-repair').textContent(),/禁止维修/u);}
+        if(renderEvidence&&i===1)await f(p,'rogue-run').screenshot({path:join(out,'rogue-shop.png')});
+      }
       if(installing){
         assert.equal(await f(p,'rogue-run').getAttribute('data-module'),code);
         assert.equal(await f(p,`rogue-module-${code==='winch'?'phasecoil':'winch'}`).count(),0);
       }
     }
-    await f(p,i===0?'rogue-begin':'rogue-next').click();await resultFor(p,i+1,'fight');await spin(p,1);
+    if(i>0)await f(p,'rogue-next').click();await resultFor(p,i+1,'fight');await spin(p,1);
     async function play(sequence){
       await f(p,'rogue-canvas').evaluate((c,{sequence,stride})=>{
         const command=(event,code)=>c.dispatchEvent(new KeyboardEvent(event,{bubbles:true,cancelable:true,code}));
@@ -141,8 +156,8 @@ async function full(p,spec,route,renderEvidence=false){
     const final=i===controls.length-1;
     await resultFor(p,i+1,final?'won':'shop');
     if(i===0&&renderEvidence){
-      if(!spec.repairs){assert.equal(await f(p,'rogue-repair').isDisabled(),true);assert.match(await f(p,'rogue-repair').textContent(),/禁止维修/u);}
-      await f(p,'rogue-run').screenshot({path:join(out,'rogue-shop.png')});
+      assert.equal(await f(p,'rogue-upgrade-draft').isVisible(),true);
+      await f(p,'rogue-run').screenshot({path:join(out,'rogue-first-draft.png')});
     }
   }
   await need(p,'[data-testid="play-state"][data-result="won"][data-rogue-phase="won"]');
@@ -154,9 +169,10 @@ async function full(p,spec,route,renderEvidence=false){
   return {won:true,route,hp:proof.hp,kills:proof.kills,picked:proof.picked,simulatedSeconds:proof.seconds,purchases:proof.purchases,waves:proof.perWave.length,module:proof.module,boostedAttacks:proof.boostedAttacks};
 }
 const stem='做一个封存温室肉鸽，开局';
+const phoneOptions={viewport:{width:390,height:820},hasTouch:true,isMobile:true,deviceScaleFactor:1};
 async function clearShowcase(){
   const visitor=await context(false), games=await visitor.request.get(`${web}/api/games`);
-  assert.equal(games.status(),200);
+  assert.equal(games.status(),200);assert.equal((await visitor.request.get(`${web}/api/auth/me`)).status(),401);
   const {items}=await games.json(),title=rogueShowcase.input.prompt.match(/^「([^」]+)」/u)?.[1];
   const rows=items.filter(row=>row.title===title&&row.tags.includes('完整战役'));
   assert.equal(rows.length,1);
@@ -167,16 +183,41 @@ async function clearShowcase(){
   for(const route of ['volley','bulwark']){
     const page=await pageFor(visitor);
     phase=`published lunar showcase ${route}`;
-    await page.goto(web);await page.getByTestId('catalog-campaigns').locator(`[href="/games/${gameId}"]`).click();
-    await resultFor(page,1,'brief');await need(page,'[data-testid="play-status"][data-state="ready"]');
+    await page.goto(web);const card=page.getByTestId('catalog-campaigns').locator(`[href="/games/${gameId}"]`);
+    const titleScreen=await enterPlayer(page,{title,open:()=>card.click(),observeIdle:true,capture:route==='volley'?join(out,'title-showcase-rogue.png'):undefined});
+    await resultFor(page,1,'fight');
     assert.equal(await page.getByTestId('play-version').getAttribute('data-version-id'),versionId);
     assert.equal(await page.getByTestId('play-runner').getAttribute('sandbox'),'allow-scripts');
-    cleared.push(await full(page,spec,route,route==='volley'));
+    cleared.push({titleScreen,...await full(page,spec,route,route==='volley')});
     await page.close();
   }
-  assert.deepEqual(errors,[]);
-  await visitor.close();
-  await writeFile(join(out,'rogue-showcase-cleared.json'),JSON.stringify({title,gameId,versionId,cleared},null,2)+'\n');
+  phase='390px anonymous showcase card, title and first wave';
+  const phone=await context(false,phoneOptions), mobile=await pageFor(phone);await mobile.goto(web);
+  const card=mobile.getByTestId('catalog-campaigns').locator(`[href="/games/${gameId}"]`);
+  const narrowTitle=await enterPlayer(mobile,{title,open:()=>card.tap(),touch:true,observeIdle:true,capture:join(out,'title-showcase-rogue-390.png')});
+  await resultFor(mobile,1,'fight');
+  const firstWave=proveRogue(spec,'volley',{tape:true,upgrades:true}).tape.controls[0];
+  await f(mobile,'rogue-canvas').evaluate((canvas,{inputs,stride})=>{
+    window.__advanceRogue(1);
+    const send=(name,code)=>canvas.dispatchEvent(new KeyboardEvent(name,{bubbles:true,cancelable:true,code}));
+    for(const {x,y,dash} of inputs){
+      const keys=[...(x?[x>0?'KeyD':'KeyA']:[]),...(y?[y>0?'KeyS':'KeyW']:[])];
+      for(const key of keys)send('keydown',key);
+      if(dash)send('keydown','Space');
+      window.__advanceRogue(stride);
+      for(const key of keys)send('keyup',key);
+    }
+  },{inputs:firstWave,stride:rogueControlTicks});
+  await resultFor(mobile,1,'shop');
+  const draft=f(mobile,'rogue-upgrade-draft'),cards=draft.locator('.rogue-ui__choice');
+  assert.equal(await cards.count(),3);
+  assert.equal(await draft.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+  await f(mobile,'rogue-run').screenshot({path:join(out,'rogue-upgrade-390.png')});
+  await cards.last().tap();
+  assert.equal(await f(mobile,'rogue-run').getAttribute('data-upgrades'),'1');
+  await f(mobile,'rogue-next').tap();await resultFor(mobile,2,'fight');
+  assert.deepEqual(errors,[]);await phone.close();await visitor.close();
+  await writeFile(join(out,'rogue-showcase-cleared.json'),JSON.stringify({title,gameId,versionId,cleared,narrowTitle},null,2)+'\n');
   console.log('Published lunar campaign cleared anonymously from its Home card with both real core builds.');
 }
 async function verifyCreation(){
@@ -186,10 +227,9 @@ async function verifyCreation(){
     phase=`ordinary Creator ${starter}`;
     const {p,jobId,read}=await generate(owner,`${stem}${starter}，十二波，禁止维修。`);
     await need(p,'[data-testid="create-job"][data-status="succeeded"]'); const job=await read();
-    const order=job.events.map(e=>[e.stage,e.role,e.outcome]);
-    assert.deepEqual(order,[['plan','system','queued'],['plan','planner','started'],['plan','planner','ok'],['build','builder','started'],
-      ['build','builder','ok'],['validate','reviewer','started'],['validate','reviewer','ok'],['store','worker','started'],['store','worker','ok'],['done','worker','ok']]);
-    const plan=job.events[2].outputSummary,review=job.events[6].outputSummary;assert.deepEqual(job.events[3].inputSummary,plan);
+    const order=assertUnrepairedFlow(job.events);
+    const byRole=(role,outcome)=>job.events.find(e=>e.role===role&&e.outcome===outcome);
+    const plan=byRole('planner','ok').outputSummary,review=byRole('reviewer','ok').outputSummary;
     assert.equal(plan.startWeapon,j===0?'repeater':'sweep');assert.equal(plan.repairs,false);assert.equal(plan.waves,12);
     assert.match(plan.constraints.join(' '),/你指定.*系统补全/u);assert.equal(review.bossDefeated,true);assert.equal(review.strategies.length,2);assert.ok(review.stationaryStopsAt<12);
     assert.equal(review.triggerEvidence.length,2);
@@ -203,9 +243,10 @@ async function verifyCreation(){
     assert.equal((await visitor.request.get(`${web}/api/games/${job.gameId}/play`)).status(),404);
     const packet=await pack(owner,job,true);
     phase=`owner preview ${starter}`;
-    await p.getByTestId('create-preview').click();await resultFor(p,1,'brief');
+    await p.getByTestId('create-preview').click();
+    const previewTitle=await enterPlayer(p,{title:packet.spec.title,observeIdle:true});await resultFor(p,1,'fight');
     assert.equal(await p.getByTestId('play-version').getAttribute('data-version-id'),job.versionId);
-    await f(p,'rogue-begin').click();phase=`owner preview begin ${starter}`;await resultFor(p,1,'fight');await spin(p,81);
+    phase=`owner preview begin ${starter}`;await resultFor(p,1,'fight');await spin(p,81);
     await need(p,'[data-testid="play-state"][data-elapsed-ms="2000"]');
     const probe=Number(await hud(p).getAttribute('data-score'));assert.equal(probe,j===0?1:0);
     phase='real keyboard and pause';const controls=j===0?await move(p):null;
@@ -213,13 +254,14 @@ async function verifyCreation(){
     const published=await pack(visitor,job,false);assert.deepEqual(published,packet);
     const anon=await pageFor(visitor), files=new Set();
     anon.on('response',response=>{const u=new URL(response.url());if(u.origin===objects&&response.status()===200)files.add(u.pathname.split('/').at(-1));});
-    await anon.goto(`${web}/games/${job.gameId}`);await resultFor(anon,1,'brief');await need(anon,'[data-testid="play-status"][data-state="ready"]');
+    await anon.goto(`${web}/games/${job.gameId}`);
+    const publicTitle=await enterPlayer(anon,{title:published.spec.title});await resultFor(anon,1,'fight');
     assert.deepEqual([...files].sort(),['cover.png','game.json','manifest.json']);
     assert.equal(await anon.getByTestId('play-version').getAttribute('data-version-id'),job.versionId);
     assert.equal(await anon.getByTestId('play-runner').getAttribute('sandbox'),'allow-scripts');
     if(j===0)await f(anon,'rogue-run').screenshot({path:join(out,'rogue-brief.png')});
     const ending=await full(anon,published.spec,route,j===0);
-    notes.runs.push({jobId,versionId:job.versionId,gameId:job.gameId,order,plan,review,probe:{atMs:2000,kills:probe},controls,
+    notes.runs.push({previewTitle,publicTitle,jobId,versionId:job.versionId,gameId:job.gameId,order,plan,review,probe:{atMs:2000,kills:probe},controls,
       files:[...files].sort(),ownerOnlyBeforeRelease:true,exactVersionAfterRelease:true,...ending});versions.push(published.spec);
     await anon.close();await p.close();
   }
@@ -229,8 +271,10 @@ async function verifyCreation(){
   const hard=await generate(owner,hardPrompt,'hard');
   await need(hard.p,'[data-testid="create-job"][data-status="succeeded"]');
   const hardJob=await hard.read();
-  const completed=hardJob.events.filter(e=>!['queued','started'].includes(e.outcome)).map(e=>[e.stage,e.outcome]);
-  assert.deepEqual(completed,[['plan','ok'],['build','ok'],['validate','error'],['repair','ok'],['validate','ok'],['store','ok'],['done','ok']]);
+  const repairOrder=assertArtHandoff(hardJob.events);
+  const finished=hardJob.events.filter(e=>!['queued','started'].includes(e.outcome)), pair=e=>[e.stage,e.outcome];
+  const completed=finished.map(pair);
+  assert.deepEqual(finished.filter(e=>e.role!=='artdirector').map(pair),[['plan','ok'],['build','ok'],['validate','error'],['repair','ok'],['validate','ok'],['store','ok'],['done','ok']]);
   const diagnosed=hardJob.events.find(e=>e.stage==='validate'&&e.outcome==='error').outputSummary;
   assert.deepEqual(diagnosed,{code:'combat',wave:16,route:'volley',reason:'hpZero'});
   assert.deepEqual(hardJob.events.find(e=>e.stage==='repair'&&e.outcome==='started').inputSummary,diagnosed);
@@ -241,15 +285,15 @@ async function verifyCreation(){
   assert.deepEqual(repaired,{...original,waves:[...original.waves.slice(0,-1),{...original.waves.at(-1),pulse:39}]});
   for(const row of await hard.p.locator('[data-testid="create-event"][data-stage="repair"] summary').all())await row.click();
   await hard.p.getByTestId('create-workspace').screenshot({path:join(out,'rogue-repair-flow.png')});
-  await hard.p.getByTestId('create-preview').click();await resultFor(hard.p,1,'brief');
+  await hard.p.getByTestId('create-preview').click();await enterPlayer(hard.p,{title:repaired.title});await resultFor(hard.p,1,'fight');
   const repairedRun=await full(hard.p,repaired,'volley');
-  notes.repair={jobId:hardJob.jobId,versionId:hardJob.versionId,completed,diagnosed,patch,repairedRun};
+  notes.repair={jobId:hardJob.jobId,versionId:hardJob.versionId,order:repairOrder,completed,diagnosed,patch,repairedRun};
   await hard.p.close();
   phase='second failed review must not reach storage';
   const unwinnable=await generate(owner,'做一个废料场肉鸽，开局横扫，十三波，禁止维修。','hard');
   await need(unwinnable.p,'[data-testid="create-job"][data-status="failed"]');
   await need(unwinnable.p,'[data-testid="create-error"][data-code="ROGUE_REVIEW"]');
-  const denied=await unwinnable.read();
+  const denied=await unwinnable.read();assertArtHandoff(denied.events);
   const deniedStages=denied.events.filter(e=>e.role==='reviewer'||e.stage==='repair').map(e=>[e.stage,e.outcome]);
   assert.deepEqual(deniedStages,[['validate','started'],['validate','error'],['repair','started'],['repair','ok'],['validate','started'],['validate','error']]);
   assert.ok(!denied.versionId&&!denied.gameId&&!denied.events.some(e=>e.stage==='store'||e.stage==='done'));
@@ -262,15 +306,17 @@ async function verifyCreation(){
   await need(bad.p,'[data-testid="create-job"][data-status="failed"]');await need(bad.p,'[data-testid="create-error"][data-code="ROGUE_SCOPE"]');
   const detail=await bad.read();assert.equal(detail.error.code,'ROGUE_SCOPE');assert.equal(detail.stage,'plan');
   assert.ok(!detail.versionId&&!detail.gameId&&detail.events.some(e=>e.role==='planner'&&e.outcome==='error'));
-  assert.ok(!detail.events.some(e=>['build','store','repair'].includes(e.stage)));
+  assert.ok(!detail.events.some(e=>e.role==='artdirector'||['build','store','repair'].includes(e.stage)));
   assert.equal(await bad.p.getByTestId('create-preview').count(),0);assert.equal(await bad.p.getByTestId('create-publish').count(),0);
   notes.refused={code:detail.error.code,stage:detail.stage,noDraft:true};
   phase='390px touch';
-  const mobile=await context(false,{viewport:{width:390,height:820},hasTouch:true,isMobile:true,deviceScaleFactor:1});
-  const mobilePage=await pageFor(mobile);await mobilePage.goto(`${web}/games/${notes.runs[0].gameId}`);await resultFor(mobilePage,1,'brief');
+  const mobile=await context(false,phoneOptions);
+  const mobilePage=await pageFor(mobile);await mobilePage.goto(`${web}/games/${notes.runs[0].gameId}`);
+  const mobileTitle=await enterPlayer(mobilePage,{title:versions[0].title,touch:true,observeIdle:true,capture:join(out,'rogue-mobile-title.png')});
+  await resultFor(mobilePage,1,'fight');
   assert.ok(await f(mobilePage,'rogue-run').evaluate(el=>el.scrollWidth<=el.clientWidth&&el.scrollHeight<=el.clientHeight));
   await f(mobilePage,'rogue-run').screenshot({path:join(out,'rogue-mobile.png')});
-  await f(mobilePage,'rogue-begin').tap();await spin(mobilePage,1);
+  await resultFor(mobilePage,1,'fight');await spin(mobilePage,1);
   const box=await f(mobilePage,'rogue-canvas').boundingBox();assert.ok(box);
   const cdp=await mobile.newCDPSession(mobilePage), x=Math.round(box.x+box.width*0.38), y=Math.round(box.y+box.height*0.55);
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
@@ -279,7 +325,7 @@ async function verifyCreation(){
   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await mobilePage.waitForFunction(()=>Number(document.querySelector('[data-testid="play-state"]')?.getAttribute('data-x'))>500);
   const aspect=box.width/box.height;assert.ok(Math.abs(aspect-960/560)<0.03);
-  notes.touch={width:390,moved:true,noHorizontalOverflow:true,undistortedBoard:true};
+  notes.touch={titleScreen:mobileTitle,width:390,moved:true,noHorizontalOverflow:true,undistortedBoard:true};
   assert.deepEqual(errors,[]);
   await writeFile(join(out,'rogue-receipt.json'),JSON.stringify(notes,null,2)+'\n');
   console.log('Ordinary Create A/B, anonymous two-core clears, one real failed replay repaired end-to-end, second failed replay blocked, planner refusal, pause, 390px touch.');

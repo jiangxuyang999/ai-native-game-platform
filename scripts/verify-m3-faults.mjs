@@ -1,3 +1,4 @@
+import { enterPlayer } from '../tests/player-browser.mjs';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
@@ -11,8 +12,11 @@ const tracePrefix = '[starport.play] ';
 
 // Only called by the runner that just created an isolated Compose project;
 // no CLI or access to a pre-existing stack. No production fault hooks.
-export async function verifyReleaseFaults({ project, isolated, compose, sql, waitReady, env, mark }) {
+export async function verifyReleaseFaults({ project, isolated, compose, sql, waitReady, env, publishedProbe, mark }) {
   assert.match(project, /^starport-cold-[a-z0-9]{6}$/u);
+  assert.match(publishedProbe?.gameId ?? '', uuid);
+  assert.match(publishedProbe?.versionId ?? '', uuid);
+  assert.ok(publishedProbe.title);
   const web = env.TEST_WEB_ORIGIN, objects = env.TEST_OBJECT_ORIGIN;
   const portOrigin = /^http:\/\/127\.0\.0\.1:[0-9]{4,5}$/u;
   assert.match(web, portOrigin); assert.match(objects, portOrigin); assert.notEqual(web, objects);
@@ -134,17 +138,19 @@ export async function verifyReleaseFaults({ project, isolated, compose, sql, wai
     assert.deepEqual(await unpublished(), baseline);
     mark('public Play refuses to run without object storage');
     await visitor.bringToFront();
-    assert.equal((await visitor.goto(`${web}/games/curated-starlight`))?.status(), 200);
+    assert.equal((await visitor.goto(`${web}/games/${publishedProbe.gameId}`))?.status(), 200);
     await visitor.locator('[data-testid="play-error"][data-code="OBJECT"]').waitFor();
     assert.equal(await visitor.getByTestId('play-runner').count(), 0);
+    assert.equal(await visitor.getByTestId('play-start').count(), 0);
+    assert.equal(await visitor.getByTestId('play-resume').count(), 0);
     await visitor.locator('main').screenshot({ path: join(isolated, screenshots[1]), animations: 'disabled', timeout });
     mark('restart object service and retry Play without changing the version');
     await compose('fault-start-objects', 'start', 'objects');
     await waitReady();
     restoreObjects = false;
     await visitor.getByTestId('play-retry').click();
-    await visitor.locator('[data-testid="play-status"][data-state="ready"]').waitFor();
-    assert.equal(await visitor.getByTestId('play-version').getAttribute('data-version-id'), 'curated-starlight-v1');
+    await enterPlayer(visitor,{title:publishedProbe.title,timeout});
+    assert.equal(await visitor.getByTestId('play-version').getAttribute('data-version-id'), publishedProbe.versionId);
     await visitor.locator('main').screenshot({ path: join(isolated, screenshots[2]), animations: 'disabled', timeout });
     // Playwright delivers console messages and locator results on different
     // channels; wait briefly for the terminal console event, then validate it.
@@ -156,7 +162,7 @@ export async function verifyReleaseFaults({ project, isolated, compose, sql, wai
     assert.equal(events[2].loadAttemptId, events[3].loadAttemptId);
     assert.notEqual(events[0].loadAttemptId, events[2].loadAttemptId);
     assert.equal(events[1].code, 'OBJECT');
-    assert.equal(events[3].versionId, 'curated-starlight-v1');
+    assert.equal(events[3].versionId, publishedProbe.versionId);
     await visitor.close();
 
     mark('fail the real publication transaction before pointer update');
@@ -211,7 +217,7 @@ export async function verifyReleaseFaults({ project, isolated, compose, sql, wai
       objectDownPublish: { status: 409, code: 'ARTIFACT_NOT_READY', pointerUnchanged: true },
       transactionFailure: { status: 500, pointerUnchanged: true },
       lostReply: { upstreamStatus: 200, browserCode: 'NETWORK', confirmedStatus: 200, sameVersionAndTime: true, catalogRows: visible.length },
-      restoredPlay: { failedCode: 'OBJECT', runnerAbsentWhenUnavailable: true, retriedVersionId: 'curated-starlight-v1', events }, screenshots };
+      restoredPlay: { failedCode: 'OBJECT', runnerAbsentWhenUnavailable: true, retriedVersionId: publishedProbe.versionId, events }, screenshots };
   } finally {
     try { await browser?.close(); }
     finally {

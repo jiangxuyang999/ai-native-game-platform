@@ -1,5 +1,6 @@
 import { isRogue, rogueArena } from '../../../../packages/runtime/src/rogue/spec.ts';
 import type { RogueSpec } from '../../../../packages/runtime/src/rogue/spec.ts';
+import { rogueHpLimit } from '../../../../packages/runtime/src/rogue/engine.ts';
 import type { RogueStats } from '../../../../packages/runtime/src/rogue/engine.ts';
 import { arena, runtimeLimits } from '../../../../packages/runtime/src/index.ts';
 import { adventureLife, stageEvents } from '../../../../packages/runtime/src/stage/adventure.ts';
@@ -26,6 +27,9 @@ export function exact(value: unknown, keys: readonly string[]): value is Record<
     Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
 }
 
+export type Atmosphere = { mood: 'play' | 'rest' | 'danger'; paused: boolean };
+export type Hold = { kind: 'HOLD'; protocol: typeof runnerProtocol; nonce: string; versionId: string; paused: boolean };
+export type Cue = Atmosphere & { kind: 'CUE'; protocol: typeof runnerProtocol; nonce: string; versionId: string };
 export type Init = { kind: 'INIT'; protocol: typeof runnerProtocol; nonce: string; versionId: string;
   spec: PlaySpec; playerPng: ArrayBuffer | null; checkpoint:PlayCheckpoint|null };
 export type Report = { kind: 'READY' | 'STATE' | 'END'; protocol: typeof runnerProtocol; nonce: string; versionId: string;
@@ -84,7 +88,7 @@ function rogueReport(value:unknown,spec:RogueSpec):value is RogueStats {
   const integer=(v:unknown,min:number,max:number):v is number=>inRange(v,min,max)&&Number.isSafeInteger(v);
   const inset=rogueArena.inset+rogueArena.radius;
   if(!exact(value,['x','y','hp','score','elapsedMs','result','reason','rogue'])||
-    !integer(value.x,inset,rogueArena.w-inset)||!integer(value.y,inset,rogueArena.h-inset)||!integer(value.hp,0,54)||
+    !integer(value.x,inset,rogueArena.w-inset)||!integer(value.y,inset,rogueArena.h-inset)||!integer(value.hp,0,rogueHpLimit)||
     !integer(value.score,0,12000)||!integer(value.elapsedMs,0,spec.waves.reduce((t,w)=>t+w.seconds*1000,0)))return false;
   const r=value.rogue;
   if(!exact(r,['phase','wave','cash','picked','bossDead'])||!integer(r.wave,1,spec.waves.length)||!integer(r.cash,0,50000)||

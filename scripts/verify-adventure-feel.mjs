@@ -1,3 +1,4 @@
+import { enterPlayer } from '../tests/player-browser.mjs';
 // Game feel, mobile controls and material art in the actual product path.
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
@@ -16,7 +17,6 @@ const browser=await chromium.launch({headless:true,...(process.env.BROWSER_EXECU
   {channel:process.env.BROWSER_CHANNEL||(process.platform==='win32'?'msedge':'chromium')})});
 let phase='starting';
 const proof={mode:'demo',scope:'actual local browser and services, no attachments, no image requests or human testers'};
-const ready=p=>p.locator('[data-testid="play-status"][data-state="ready"]').waitFor({timeout:18_000});
 const frame=p=>p.frameLocator('iframe[data-testid="play-runner"]');
 const canvas=p=>frame(p).locator('canvas');
 const control=(p,action)=>frame(p).getByTestId(`adventure-${action}`);
@@ -61,14 +61,16 @@ try{
     const res=await c.request.get(`${web}/api/versions/${versionId}/preview`);assert.equal(res.status(),200);
     const ticket=await res.json();assert.equal(new URL(ticket.downloads.spec.url).origin,object);assert.ok(!ticket.downloads.player);
     const rules=await c.request.get(ticket.downloads.spec.url);assert.equal(rules.status(),200);
-    await page.getByTestId('create-preview')[verb]();await ready(page);
-    return {gameId,versionId,spec:await rules.json()};
+    const spec=await rules.json();
+    await page.getByTestId('create-preview')[verb]();
+    await enterPlayer(page,{title:spec.title,touch:verb==='tap',observeIdle:verb==='tap'});
+    return {gameId,versionId,spec};
   }
   async function publish(p,verb,metadata){
     await p.getByTestId('play-exit')[verb]();await p.getByTestId('create-publish')[verb]();await p.getByTestId('create-public-link').waitFor();
     const remote=await guest.newPage();const files=new Set();
     remote.on('response',r=>{const url=new URL(r.url());if(r.status()===200&&url.origin===object)files.add(url.pathname.split('/').at(-1));});
-    await remote.goto(`${web}/games/${metadata.gameId}`);await ready(remote);
+    await remote.goto(`${web}/games/${metadata.gameId}`);await enterPlayer(remote,{title:metadata.spec.title});
     assert.equal(await remote.getByTestId('play-version').getAttribute('data-version-id'),metadata.versionId);
     assert.deepEqual([...files].sort(),['cover.png','game.json','manifest.json']);return remote;
   }

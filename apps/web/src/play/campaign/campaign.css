@@ -21,3 +21,25 @@ body.campaign-frame #arcade[hidden] { display:none; }
 .campaign-scene[data-palette=frost] .case-archive { --archive-panel:#273544;--archive-tool:#1c2836;--archive-line:#50677c;--archive-mint:#a0dcea; }
 .campaign-scene[data-palette=cinder] .case-archive { --archive-panel:#352b31;--archive-tool:#2b232c;--archive-line:#725a61;--archive-mint:#e0b5a9; }
 .campaign-scene[data-palette=moss] .case-archive { --archive-line:#5a6b56;--archive-mint:#b1d99f; }
+
+/* Chapter radio is a folio the player opens, never a pre-flight form. */
+.campaign-scene { --story-ink:#c2efdf; --story-line:#628b80; --story-tint:#1d3538; }
+.campaign-scene[data-family=defense] { --story-ink:#f6ce90; --story-line:#9a8257; --story-tint:#38342e; }
+.campaign-scene[data-family=mystery] { --story-ink:#eed8af; --story-line:#968575; --story-tint:#333039; }
+.campaign-scene__head { display:flex;flex-wrap:wrap;align-items:center;gap:.22rem .8rem;padding:.38rem .8rem;position:relative;background:#14232b; }
+.campaign-scene__head .campaign-scene__label { color:var(--story-ink);font-variant-numeric:tabular-nums; }
+.campaign-scene__head .campaign-scene__title { font-size:1rem;line-height:1.25;margin:0; }
+.campaign-scene__log { margin-left:auto;color:#cddedb;font-size:.77rem; }
+.campaign-scene__log summary,.campaign-scene__memories summary { cursor:pointer;width:fit-content;min-height:36px;align-content:center;color:var(--story-ink); }
+.campaign-scene__log summary:focus-visible,.campaign-scene__memories summary:focus-visible { outline:2px solid var(--story-ink); }
+.campaign-scene__log[open] { width:100%;padding-bottom:.4rem; }.campaign-scene__log .campaign-scene__story { font-size:.84rem; }
+.campaign-scene__resolution { align-content:center;justify-items:center;min-height:18rem;background:radial-gradient(ellipse at 82% 12%,var(--story-tint),#132128 72%);padding:clamp(.75rem,4vw,2.5rem); }
+.campaign-scene__letter,.campaign-scene__ending { width:min(100%,42rem);position:relative;border:1px solid var(--story-line);border-left:4px solid var(--story-line);background:linear-gradient(117deg,var(--story-tint),#16252c 75%);padding:clamp(.9rem,3vw,1.7rem);border-radius:.3rem; }
+.campaign-scene__seal { width:clamp(3rem,12vw,5.2rem);height:auto;float:right;margin:0 0 .45rem .65rem; }
+.campaign-scene__headline { margin:.45rem 0 .65rem;line-height:1.3;color:#fff2da;font:750 clamp(1.3rem,4.4vw,2.05rem)/1.3 'Songti SC',SimSun,serif;overflow-wrap:anywhere; }
+.campaign-scene__letter-text { color:#d7dfd9;line-height:1.7;margin:.55rem 0 1.1rem; }
+.campaign-scene__choices { clear:both; }.campaign-scene .campaign-command { width:100%;background:#263b3e;border:1px solid var(--story-line);padding:.65rem .8rem; }
+.campaign-scene .campaign-command strong { color:var(--story-ink);font-size:1rem; }.campaign-scene .campaign-command--go { width:auto;background:var(--story-ink);color:#162227; }
+.campaign-scene__keepsakes { display:flex;flex-wrap:wrap;gap:.45rem;margin:.6rem 0 0;padding:0;list-style:none; }.campaign-scene__keepsakes li { border:1px solid var(--story-line);border-radius:2px;padding:.25rem .55rem;color:var(--story-ink); }
+.campaign-scene__memories { clear:both;border-top:1px solid var(--story-line); }
+@media(max-width:480px){.campaign-scene__head{gap:.2rem .45rem;padding:.25rem .5rem;}.campaign-scene__resolution{align-content:start;}.campaign-scene__choices{grid-template-columns:1fr;}}

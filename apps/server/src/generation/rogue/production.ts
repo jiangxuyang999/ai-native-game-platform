@@ -1,3 +1,4 @@
+import { designDirection } from '../art-director.ts';
 import type { GamePreferences } from '@starport/contracts';
 import { rogueSchema, rogueWaveRange, rogueWeapons } from '../../../../../packages/runtime/src/rogue/spec.ts';
 import type { RogueField, RoguePressure, RogueSpec, RogueWave, Weapon } from '../../../../../packages/runtime/src/rogue/spec.ts';
@@ -90,7 +91,7 @@ export function buildRogue(plan: RoguePlan): RogueSpec {
 
 export function summarizeRoguePlan(plan: RoguePlan) {
   const from = (v: Source) => v === 'prompt' ? '你指定' : '系统补全';
-  return { family:'rogue', length:'campaign', provider:'bounded-demo', waves:plan.count, startWeapon:plan.start, repairs:plan.repairs, field:plan.field, pressure:plan.pressure,
+  return { ...designDirection('rogue'),family:'rogue', length:'campaign', provider:'bounded-demo', waves:plan.count, startWeapon:plan.start, repairs:plan.repairs, field:plan.field, pressure:plan.pressure,
     difficulty:plan.difficulty, style:plan.style, hasPlayerImage:plan.imageRef,
     beats: ['进入回收场', '走位拾荒', '波间工位', '第三波选核心', '终波首领与交班'],
     endCondition: '活到终波并击破回收监察机', artMode:'trusted-library',

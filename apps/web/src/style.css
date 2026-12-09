@@ -134,3 +134,9 @@ p { color: var(--muted); line-height: 1.65; }
 @media (max-width: 635px) {
   .home-catalog__filters { grid-template-columns: minmax(0, 1fr); }
 }
+
+.app-header--play .app-header-inner { min-height: 48px; }
+.app-header--play .brand-icon { width: 1.7rem; height: 1.7rem; border: 0; background: transparent; }
+.app-header--play .brand { font-size: .85rem; color: #c3bbcd; }
+.app-main--play { padding-block: .55rem 1.7rem; min-height: calc(100svh - 49px); }
+@media(max-width:42rem){.app-main--play{padding-inline:clamp(.5rem,2.5vw,1rem);}.app-header--play .app-header-inner{flex-wrap:wrap;gap:.25rem .7rem;padding-block:.2rem;}.app-header--play .account-nav{width:auto;margin-left:auto;}}

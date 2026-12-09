@@ -1,3 +1,4 @@
+import { cancelGameFrame, gameFrame, gameNow } from './frame-clock.ts';
 import { makeDefenseCheckpoint, restoreDefense } from '../../../../packages/runtime/src/stage/checkpoint.ts';
 import type { StageCheckpoint } from '../../../../packages/runtime/src/stage/checkpoint.ts';
 import { stageStep } from '../../../../packages/runtime/src/stage/adventure.ts';
@@ -171,12 +172,12 @@ export function startDefense(canvas:HTMLCanvasElement,ctx:CanvasRenderingContext
       if(state.tick>seen&&(input||!working||state.tick-seen>=3)){
         seen=state.tick;report('STATE',defenseStats(spec,state),makeDefenseCheckpoint(state)??undefined);
       }
-      if(working)raf=requestAnimationFrame(frame);
+      if(working)raf=gameFrame(frame);
     } catch {fail();}
   }
   function queue(action:DefenseAction){
     if(closed||state.result!=='playing'||actions.length>=6)return;
-    actions.push(action);if(!raf){last=performance.now();pending=0;raf=requestAnimationFrame(frame);}
+    actions.push(action);if(!raf){last=gameNow();pending=0;raf=gameFrame(frame);}
   }
   const relay=()=>({type:'relay',lane:(1-state.relay) as Lane} as const);
   function moveCursor(horizontal:number,vertical:Lane|undefined=undefined) {
@@ -237,5 +238,5 @@ export function startDefense(canvas:HTMLCanvasElement,ctx:CanvasRenderingContext
     for(const lane of lanes)for(const [bay,col] of room.bays[lane].entries())if(Math.hypot(x-bx(col),y-my(room,lane))<=25){queue({type:'cursor',lane,bay});return;}
   },option);
   draw(state);updateControls();report('READY',defenseStats(spec,state));
-  return ()=>{closed=true;abort.abort();cancelAnimationFrame(raf);controls.remove();document.body.classList.remove('defense-frame');};
+  return ()=>{closed=true;abort.abort();cancelGameFrame(raf);controls.remove();document.body.classList.remove('defense-frame');};
 }

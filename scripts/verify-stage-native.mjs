@@ -14,6 +14,9 @@ import { preview } from 'vite';
 const args=process.argv.slice(2);
 assert.ok(!args.length||args.length===1&&args[0]==='--play','This entry accepts only --play');
 const interactive=args[0]==='--play';
+const selected=interactive?'campaign-showcase':process.env.STAGE_VERIFY_SUITE;
+const legacyCatalog=selected==='showcase';
+const featuredCatalog=['campaign-showcase','submission','featured-catalog'].includes(selected);
 if (process.platform !== 'win32') throw new Error('Use verify:stage against a local Compose stack on Linux.');
 const root=await realpath(fileURLToPath(new URL('../',import.meta.url)));
 assert.equal(await realpath(process.cwd()),root,'Run from the project root');
@@ -99,20 +102,19 @@ try {
     `-volume.port=${volumePort}`,`-filer.port=${filerPort}`,`-s3.port=${s3Port}`,'-s3.port.iceberg=0','-s3.port.lance=0','-webdav=false',
     '-admin.ui=false','-s3.iam=false','-master.telemetry=false',`-s3.allowedOrigins=${web}`],{...env,AWS_ACCESS_KEY_ID:env.OBJECT_ACCESS_KEY,AWS_SECRET_ACCESS_KEY:env.OBJECT_SECRET_KEY},objDir);
   await waitHttp(object+'/',[200,403]);
-  assert.equal(await processAt('init',process.execPath,[join(root,'apps/server/src/bootstrap.ts')],env),0);
+  assert.equal(await processAt('init',process.execPath,[join(root,'apps/server/src/bootstrap.ts'),...(legacyCatalog?['--legacy-samples']:[])],env),0);
   const apiDone=processAt('api',process.execPath,[join(root,'apps/server/src/api.ts')],env);
   const workerDone=processAt('worker',process.execPath,[join(root,'apps/server/src/worker.ts')],env);
   await waitHttp(`http://127.0.0.1:${apiPort}/api/health`,[200]);
   server=await preview({root:join(root,'apps/web'),configFile:false,preview:{host:'127.0.0.1',port:webPort,strictPort:true,proxy:{'/api':{target:`http://127.0.0.1:${apiPort}`}}}});
   await waitHttp(`${web}/api/health`,[200]);
   await waitHttp(`http://127.0.0.1:${workerPort}/health`,[200]);
-  const suites={'rpg':'verify-stage.mjs','defense':'verify-defense.mjs','mystery':'verify-mystery.mjs','checkpoints':'verify-checkpoints.mjs','adventure-feel':'verify-adventure-feel.mjs','adventure-arc':'verify-adventure-arc.mjs','campaign':'verify-campaign.mjs','rogue':'verify-rogue.mjs'};
-  const selected=interactive?'campaign-showcase':process.env.STAGE_VERIFY_SUITE;
-  assert.ok(!selected||selected==='showcase'||selected==='campaign-showcase'||selected==='submission'||Object.hasOwn(suites,selected),'Unknown browser verification suite');
-  if(selected==='showcase'||selected==='campaign-showcase'||selected==='submission') {
+  const suites={'rpg':'verify-stage.mjs','defense':'verify-defense.mjs','mystery':'verify-mystery.mjs','checkpoints':'verify-checkpoints.mjs','adventure-feel':'verify-adventure-feel.mjs','adventure-arc':'verify-adventure-arc.mjs','campaign':'verify-campaign.mjs','rogue':'verify-rogue.mjs','job-stream':'check-job-stream.mjs'};
+  assert.ok(!selected||selected==='showcase'||selected==='campaign-showcase'||selected==='submission'||selected==='featured-catalog'||Object.hasOwn(suites,selected),'Unknown browser verification suite');
+  if(legacyCatalog||featuredCatalog) {
     const options={...env,SEED_API_ORIGIN:`http://127.0.0.1:${apiPort}`};
     for(const label of interactive||selected==='submission'?['showcase-seed-first']:['showcase-seed-first','showcase-seed-replay']) {
-      const code=await processAt(label,process.execPath,[join(root,'apps/server/src/seed-create.ts'),'--chapters',...(selected==='campaign-showcase'||selected==='submission'?['--campaigns']:[])],options,root);
+      const code=await processAt(label,process.execPath,[join(root,'apps/server/src/seed-create.ts'),legacyCatalog?'--chapters':'--default-catalog'],options,root);
       assert.equal(code,0,`${label} failed; see the isolated run folder`);
     }
   }
@@ -121,10 +123,10 @@ try {
     await waitForExit([['objects',objectsDone],['api',apiDone],['worker',workerDone]]);
     console.log(`已结束本轮试玩；不会清除项目里原有的数据。当前实机日志: ${folder}`);
   }else{
-    const runs=selected==='showcase'?['verify-showcase.mjs']:selected==='campaign-showcase'?['verify-campaign.mjs','verify-rogue.mjs']:selected==='submission'?['record-submission.mjs']:selected?[suites[selected]]:Object.values(suites);
+    const runs=selected==='showcase'?['verify-showcase.mjs']:selected==='campaign-showcase'?['verify-campaign.mjs','verify-rogue.mjs']:selected==='submission'?['record-submission.mjs']:selected==='featured-catalog'?['verify-m2-create.mjs']:selected?[suites[selected]]:Object.values(suites);
     if(selected==='campaign-showcase'){
       const cards=(await(await fetch(`${web}/api/games`)).json()).items;
-      assert.equal(cards.length,10,'Bootstrap replay must keep one version per sample.');
+      assert.equal(cards.length,4,'Bootstrap replay must keep exactly the four featured campaigns.');
       for(const [title,runtime] of [['雾海八夜','arcade.campaign/1'],['借道的雷','arcade.campaign/1'],['查无此街','arcade.campaign/1'],['余烬回收班','arcade.rogue/1']]){
         const matches=cards.filter(card=>card.title===title&&card.tags.includes('完整战役'));
         assert.equal(matches.length,1);
@@ -136,10 +138,10 @@ try {
       await writeFile(join(folder,'campaign-showcase-receipt.json'),JSON.stringify({replayed:true,published:cards.length,
         campaigns:cards.filter(card=>card.tags.includes('完整战役')).map(({title,gameId,publishedVersionId})=>({title,gameId,publishedVersionId}))},null,2)+'\n');
     }
-    if(process.env.STAGE_VERIFY_LEGACY==='1')runs.push('verify-m2-create.mjs');
+    if(process.env.STAGE_VERIFY_LEGACY==='1'&&!runs.includes('verify-m2-create.mjs'))runs.push('verify-m2-create.mjs');
     for(const script of runs) {
       const result=await processAt(script,process.execPath,[join(root,'scripts',script),...(selected==='campaign-showcase'&&['verify-campaign.mjs','verify-rogue.mjs'].includes(script)?['--showcase']:[])],{...env,TEST_WEB_ORIGIN:web,TEST_OBJECT_ORIGIN:object,
-        STAGE_EVIDENCE_DIR:folder,BROWSER_CHANNEL:process.env.BROWSER_CHANNEL??'msedge', BROWSER_EXECUTABLE:process.env.BROWSER_EXECUTABLE??''},root);
+        ...(selected==='featured-catalog'?{TEST_EXPECT_CLEAN_SEEDS:'1'}:{}), STAGE_EVIDENCE_DIR:folder,BROWSER_CHANNEL:process.env.BROWSER_CHANNEL??'msedge', BROWSER_EXECUTABLE:process.env.BROWSER_EXECUTABLE??''},root);
       assert.equal(result,0,`${script} failed; see the isolated run folder`);
     }
     console.log(`Verified with disposable native services. Evidence: ${folder}`);

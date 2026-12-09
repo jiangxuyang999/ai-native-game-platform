@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { createError, isActive, newSubmission, publishVersion, readJob, retryFailedSubmission, submitJob } from './create-api.ts';
-import type { CreateError, JobDetail, JobTicket, Submission } from './create-api.ts';
+import { createError, newSubmission, publishVersion, retryFailedSubmission, submitJob } from './create-api.ts';
+import type { CreateError, JobTicket, Submission } from './create-api.ts';
 import { readJournal, recordJob, writeJournal } from './journal.ts';
 import type { Journal } from './journal.ts';
+import { observeJob } from './job-feed.ts';
+import type { Observation } from './job-feed.ts';
 
-type Observation = { jobId: string; detail?: JobDetail; error?: CreateError };
 type WriteState = { kind: 'idle' | 'submitting' | 'publishing' } |
   { kind: 'submit-error' | 'unconfirmed' | 'conflict' | 'publish-error'; error: CreateError };
 
@@ -15,7 +16,7 @@ export function useCreateJobs(userId: string, onSessionExpired: () => void) {
   const [observation, setObservation] = useState<Observation>();
   const [readAttempt, setReadAttempt] = useState(0);
   const [write, setWrite] = useState<WriteState>({ kind: 'idle' });
-  const readRequest = useRef<AbortController | null>(null);
+  const feed = useRef<ReturnType<typeof observeJob> | null>(null);
   const writeRequest = useRef<AbortController | null>(null);
   const snapshots = useRef(new Map<string, Submission>());
   const unresolved = useRef<Submission | null>(null);
@@ -36,39 +37,26 @@ export function useCreateJobs(userId: string, onSessionExpired: () => void) {
   useEffect(() => () => writeRequest.current?.abort(), []);
   useEffect(() => {
     if (selected === null) return;
-    const op = new AbortController();
-    readRequest.current = op;
-    let timer: number | undefined;
-    let failures = 0;
-    const currentSelection = () => !op.signal.aborted && journalRef.current.selected === selected;
-    async function poll(jobId: string) {
-      if (!currentSelection()) return;
-      try {
-        const job = await readJob(jobId, op.signal);
-        if (!currentSelection()) return;
-        setObservation({ jobId, detail: job });
-        failures = 0;
-        if (isActive(job.status)) timer = window.setTimeout(() => void poll(jobId), 900);
-      } catch (cause) {
-        if (!currentSelection()) return;
-        const error = createError(cause);
-        const inaccessible = error.status === 401 || error.status === 403 || error.status === 404;
-        // A transient status read error does not change the last known job status.
-        setObservation(previous => ({ jobId, error, detail: !inaccessible && previous?.jobId === jobId ? previous.detail : undefined }));
-        if (error.status === 401) onSessionExpired();
-        if (!inaccessible) timer = window.setTimeout(() => void poll(jobId), Math.min(8_000, 1_000 * 2 ** Math.min(++failures, 3)));
+    // The app keys this workspace by userId. A fresh selection (including history)
+    // always authorizes and hydrates from a fresh snapshot, never another account's cache.
+    const observer = observeJob(selected, state => {
+      if (journalRef.current.selected !== selected) return;
+      setObservation(state);
+      if (state.phase === 'inaccessible') {
+        setAck(undefined);
+        if (state.error?.status === 401) onSessionExpired();
       }
-    }
-    void poll(selected);
-    return () => { op.abort(); window.clearTimeout(timer); };
-  }, [selected, readAttempt, onSessionExpired]);
+    });
+    feed.current = observer;
+    return () => { observer.close(); if (feed.current === observer) feed.current = null; };
+  }, [userId, selected, readAttempt, onSessionExpired]);
 
   function selectJob(jobId: string | null) {
     if (writeRequest.current || unresolved.current) return false;
     if (jobId !== null && !journalRef.current.entries.some(entry => entry.jobId === jobId)) return false;
     setWrite({ kind: 'idle' });
     if (journalRef.current.selected === jobId) return true;
-    readRequest.current?.abort();
+    feed.current?.close();
     setObservation(undefined);
     setAck(undefined);
     replaceJournal({ ...journalRef.current, selected: jobId });
@@ -76,12 +64,7 @@ export function useCreateJobs(userId: string, onSessionExpired: () => void) {
     return true;
   }
 
-  function refreshStatus() {
-    if (journalRef.current.selected === null) return;
-    readRequest.current?.abort();
-    setObservation(previous => previous && { ...previous, error: undefined });
-    setReadAttempt(attempt => attempt + 1);
-  }
+  function refreshStatus() { feed.current?.retry(); }
 
   async function send(snapshot: Submission) {
     if (writeRequest.current) return;
@@ -95,7 +78,7 @@ export function useCreateJobs(userId: string, onSessionExpired: () => void) {
       snapshots.current.set(job.jobId, snapshot);
       const next = recordJob(journalRef.current, job.jobId);
       for (const id of snapshots.current.keys()) if (!next.entries.some(entry => entry.jobId === id)) snapshots.current.delete(id);
-      readRequest.current?.abort();
+      feed.current?.close();
       setObservation(undefined);
       setAck(job);
       replaceJournal(next);
@@ -165,6 +148,6 @@ export function useCreateJobs(userId: string, onSessionExpired: () => void) {
     }
   }
 
-  return { journal, selected, ticket, detail, readError: current?.error, write, publication: matchingPublication,
+  return { journal, selected, ticket, detail, readError: current?.error, feedPhase: current?.phase, write, publication: matchingPublication,
     selectJob, refreshStatus, start, retryUnconfirmed, dismissSubmissionError, canRetryFailed, retryFailed, publish };
 }

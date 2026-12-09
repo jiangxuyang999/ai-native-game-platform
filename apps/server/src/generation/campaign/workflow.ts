@@ -1,3 +1,4 @@
+import { directArt } from '../art-director.ts';
 import type { GamePreferences } from '@starport/contracts';
 import { GenerationError } from '../model.ts';
 import type { AssetSlot } from '../model.ts';
@@ -24,7 +25,8 @@ export async function produceCampaign(input:{prompt:string;prefs:GamePreferences
   const plan=await execute({stage:'plan',role:'planner',outcome:'started',summary:'确定完整战役的玩法、章节和不可改条件。',
     input:{mode:'demo',promptChars:[...input.prompt].length,assetSlots:input.assetSlots,length:'campaign'}},
     async()=>workers.plan(input.prompt,input.prefs,input.assetSlots.includes('player')),campaignPlanSummary);
-  const candidate=await execute({stage:'build',role:'builder',outcome:'started',summary:'按照创作单组合各章和终局。',input:campaignPlanSummary(plan)},
+  const kit=await directArt({family:plan.family,full:true,player:plan.imageRef,style:plan.style,seed:plan.seed},runtime);
+  const candidate=await execute({stage:'build',role:'builder',outcome:'started',summary:'按照创作单组合各章和终局。',input:{...campaignPlanSummary(plan),kitLabel:kit.summary.kitLabel!}},
     async()=>workers.build(plan),artifactSummary);
   return qualityGate<CampaignSpec,CampaignIssue>(candidate,runtime,{
     review:(spec,signal)=>reviewCampaign(spec,plan,signal),

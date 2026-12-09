@@ -1,3 +1,4 @@
+import { enterPlayer } from '../tests/player-browser.mjs';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -32,7 +33,7 @@ try {
   ];
   for(let i=0;i<prompts.length;i++) {
     phase=`Create ${i+1}`;
-    await page.goto(`${web}/create`);
+    await page.goto(`${web}/create`);await page.getByTestId('create-workspace').waitFor();
     if(await page.getByTestId('create-new').isVisible())await page.getByTestId('create-new').click();
     await page.getByTestId('create-prompt').fill(prompts[i]);
     if(i===2){await page.getByTestId('genre-adventure').click();await page.getByTestId('create-options').click();await page.getByLabel('挑战',{exact:true}).selectOption('relaxed');}
@@ -61,7 +62,7 @@ try {
     const record={jobId:job.jobId,versionId:job.versionId,gameId:job.gameId,scene:spec.biome,goals:spec.rooms.map(r=>r.goal),rooms:spec.rooms.length,stageEvents:job.events.map(e=>[e.stage,e.outcome])};
     const frame=page.frameLocator('iframe[data-testid=play-runner]');
     const canvas=frame.locator('canvas');const status=page.getByTestId('play-state');
-    await page.waitForFunction(()=>document.querySelector('[data-testid=play-status]')?.getAttribute('data-state')==='ready',undefined,{timeout:32000});
+    await enterPlayer(page,{title:spec.title,timeout:32_000});
     assert.equal(await page.getByTestId('play-runner').getAttribute('sandbox'),'allow-scripts');
     phase=`Preview play ${i+1}`;
     async function walk(p) {
@@ -98,7 +99,7 @@ try {
     const observe=r=>{const u=new URL(r.url());if(u.origin===object&&r.status()===200) captures.push(u.pathname.split('/').at(-1));};
     anon.on('response',observe);
     await anon.goto(`${web}/games/${job.gameId}`);
-    await anon.waitForFunction(()=>document.querySelector('[data-testid=play-status]')?.getAttribute('data-state')==='ready',undefined,{timeout:32000});
+    await enterPlayer(anon,{title:spec.title,timeout:32_000});
     anon.off('response',observe);
     assert.equal(await anon.getByTestId('play-version').getAttribute('data-version-id'),job.versionId);
     assert.ok(['manifest.json','game.json','cover.png'].every(file=>captures.includes(file)));

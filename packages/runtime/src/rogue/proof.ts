@@ -1,4 +1,4 @@
-import { buyRogue, freshRogue, installRogueModule, repairRogue, rogueMaxHp, rogueMoveSpeed, rogueSurgeTicks, startRogueWave, tickRogue } from './engine.ts';
+import { chooseRogueUpgrade, rogueUpgradeChoices, buyRogue, freshRogue, installRogueModule, repairRogue, rogueMaxHp, rogueMoveSpeed, rogueSurgeTicks, startRogueWave, tickRogue } from './engine.ts';
 import type { Point, RogueInput, RogueModule, RogueState } from './engine.ts';
 import { rogueArena, rogueTickMs } from './spec.ts';
 import type { RogueSpec } from './spec.ts';
@@ -80,7 +80,7 @@ function control(s:RogueState, route:ProofRoute):RogueInput {
   return result;
 }
 
-export function proveRogue(spec:RogueSpec, route:ProofRoute | 'stationary', opts:{tape?:boolean; signal?:AbortSignal}={}) {
+export function proveRogue(spec:RogueSpec, route:ProofRoute | 'stationary', opts:{tape?:boolean; signal?:AbortSignal; upgrades?:boolean}={}) {
   const s=freshRogue(spec), tape:RogueTape={purchases:[],controls:[]};
   const perWave: { wave:number; hp:number; picked:number; kills:number }[]=[];
   const spent=new Set<string>();
@@ -88,6 +88,12 @@ export function proveRogue(spec:RogueSpec, route:ProofRoute | 'stationary', opts
     opts.signal?.throwIfAborted();
     if(s.phase==='lost'||s.phase==='won')break;
     const commands:string[]=[], controls:RogueInput[]=[];
+    if(opts.upgrades && s.phase==='shop') {
+      const choices=rogueUpgradeChoices(spec,s);
+      const priority=route==='bulwark'?['guard','salvage','scope','power','stride','haste']:['power','haste','stride','scope','salvage','guard'];
+      const chosen=priority.find(id=>choices.includes(id as typeof choices[number])) as typeof choices[number]|undefined;
+      if(chosen && chooseRogueUpgrade(spec,s,chosen)) commands.push(`upgrade:${chosen}`);
+    }
     buyFor(spec,s,route==='stationary'?'volley':route,commands);
     for(const id of commands)if(id!=='repair')spent.add(id);
     startRogueWave(spec,s);

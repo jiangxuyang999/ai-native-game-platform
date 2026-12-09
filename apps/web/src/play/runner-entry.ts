@@ -1,3 +1,6 @@
+import { frameControls } from './frame-controls.ts';
+import { cancelGameFrame, gameFrame, gameNow } from './frame-clock.ts';
+import { arcadeInput } from './arcade-input.ts';
 import { startRogue } from './rogue/runner.ts';
 import { isRogue } from '../../../../packages/runtime/src/rogue/spec.ts';
 import { parseCheckpoint } from '../../../../packages/runtime/src/stage/checkpoint.ts';
@@ -10,16 +13,16 @@ import { isCampaign } from '../../../../packages/runtime/src/campaign/spec.ts';
 import { parseCampaignCheckpoint } from '../../../../packages/runtime/src/campaign/journey.ts';
 import type { PlayStats } from './runner-protocol.ts';
 import { isDefense, isMystery, isStage, validatePlaySpec } from '../../../../packages/runtime/src/stage/spec.ts';
-import { arena, arrowKeys, createEngine, gameStats, stepMs } from '../../../../packages/runtime/src/index.ts';
+import { arena, createEngine, gameStats, stepMs } from '../../../../packages/runtime/src/index.ts';
 import type { ActiveEntity, ArrowKey, GameState } from '../../../../packages/runtime/src/index.ts';
 import { decodePng } from './png.ts';
 import { loadCampaignArt, loadRogueArt } from './art/sheets.ts';
 import { exact, maxImageBytes, noncePattern, publicId, runnerProtocol } from './runner-protocol.ts';
-import type { Report, RunnerFailure } from './runner-protocol.ts';
+import type { Cue, Report, RunnerFailure } from './runner-protocol.ts';
 
 const parentOrigin = document.documentElement.dataset.parentOrigin;
 const canvas = document.getElementById('arcade');
-const keys = new Set<string>(arrowKeys);
+
 
 function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
   ctx.beginPath();
@@ -94,11 +97,15 @@ function bind(event: MessageEvent<unknown>) {
   let fixedArt: {close:()=>void}|undefined;
   let stopped = false;
   let stopStage: (()=>void)|undefined;
+  let controls: ReturnType<typeof frameControls> | undefined;
+  let pad: ReturnType<typeof arcadeInput> | undefined;
   let frame = 0;
+  function post(message: Report) { port.postMessage(message); controls?.report(message.kind,message.stats); }
   function stop() {
     if (stopped) return;
     stopped = true;
-    cancelAnimationFrame(frame);
+    cancelGameFrame(frame);
+    pad?.dispose(); controls?.dispose();
     stopStage?.();
     bitmap?.close();
     fixedArt?.close();
@@ -133,6 +140,16 @@ function bind(event: MessageEvent<unknown>) {
       } else if (input.playerPng !== null) return fail();
       const ctx = canvas.getContext('2d', { alpha: false });
       if (!ctx) return fail();
+      controls = frameControls(spec, state => {
+        const cue: Cue = { kind: 'CUE', protocol: runnerProtocol, nonce, versionId, ...state };
+        port.postMessage(cue);
+      });
+      port.addEventListener('message', e => {
+        const d = e.data;
+        if (e.ports.length || !exact(d,['kind','protocol','nonce','versionId','paused']) || d.kind !== 'HOLD' || d.protocol !== runnerProtocol ||
+            d.nonce !== nonce || d.versionId !== versionId || typeof d.paused !== 'boolean') return fail();
+        controls?.setPaused(d.paused);
+      });
 
       if (isRogue(spec)) {
         if(input.checkpoint!==null)return fail();
@@ -141,7 +158,7 @@ function bind(event: MessageEvent<unknown>) {
         if(stopped){art.close();return;}
         fixedArt=art;
         stopStage=startRogue(canvas,ctx,spec,bitmap,art,(kind,stats)=>{
-          const data:Report={kind,protocol:runnerProtocol,nonce,versionId,seq:seq++,stats};port.postMessage(data);
+          const data:Report={kind,protocol:runnerProtocol,nonce,versionId,seq:seq++,stats};post(data);
         },fail);
         return;
       }
@@ -154,7 +171,7 @@ function bind(event: MessageEvent<unknown>) {
         fixedArt=art;
         stopStage=startCampaign(canvas,spec,checkpoint,bitmap,art,(kind,stats,save)=>{
           const report:Report={kind,protocol:runnerProtocol,nonce,versionId,seq:next++,stats,...(save?{checkpoint:save}:{})};
-          port.postMessage(report);
+          post(report);
         },fail);
         return;
       }
@@ -164,7 +181,7 @@ function bind(event: MessageEvent<unknown>) {
         let next=0;
         const stageReport=(kind:Report['kind'],stats:PlayStats,save?:StageCheckpoint)=>{
           const report:Report={kind,protocol:runnerProtocol,nonce,versionId,seq:next++,stats,...(save?{checkpoint:save}:{})};
-          port.postMessage(report);
+          post(report);
         };
         stopStage=isDefense(spec) ? startDefense(canvas,ctx,spec,bitmap,checkpoint,stageReport,fail)
           : isMystery(spec) ? startMystery(canvas,ctx,spec,bitmap,checkpoint,stageReport,fail) : startStage(canvas,ctx,spec,bitmap,checkpoint,stageReport,fail);
@@ -180,7 +197,7 @@ function bind(event: MessageEvent<unknown>) {
       let last = 0, pending = 0, reportedAt = 0;
       function report(kind: Report['kind']) {
         const message: Report = { kind, protocol: runnerProtocol, nonce, versionId, seq: seq++, stats: gameStats(state) };
-        port.postMessage(message);
+        post(message);
       }
       function loop(now: number) {
         if (stopped) return;
@@ -192,30 +209,16 @@ function bind(event: MessageEvent<unknown>) {
             pending -= stepMs;
           }
           draw(state);
-          if (state.result !== 'playing') { report('END'); pressed.clear(); return; }
+          if (state.result !== 'playing') { report('END'); pad?.finish(); return; }
           if (state.tick && now - reportedAt >= 110) { report('STATE'); reportedAt = now; }
-          frame = requestAnimationFrame(loop);
+          frame = gameFrame(loop);
         } catch { fail(); }
       }
-      function clear() { pressed.clear(); }
-      canvas.addEventListener('keydown', event => {
-        if (!keys.has(event.key) || event.altKey || event.metaKey || event.ctrlKey) return;
-        event.preventDefault();
-        if (state.result !== 'playing') return;
-        pressed.add(event.key as ArrowKey);
-        if (!started) {
-          started = true;
-          reportedAt = last = performance.now();
-          frame = requestAnimationFrame(loop);
+      pad = arcadeInput(canvas, pressed, () => {
+        if (!started && state.result === 'playing') {
+          started = true; reportedAt = last = gameNow(); frame = gameFrame(loop);
         }
       });
-      canvas.addEventListener('keyup', event => {
-        if (keys.has(event.key)) { event.preventDefault(); pressed.delete(event.key as ArrowKey); }
-      });
-      canvas.addEventListener('pointerdown', () => canvas.focus({ preventScroll: true }));
-      canvas.addEventListener('blur', clear);
-      window.addEventListener('blur', clear);
-      document.addEventListener('visibilitychange', clear);
       draw(state);
       report('READY');
     } catch { fail(); }

@@ -1,34 +1,25 @@
-// Record the production build against an already running, disposable demo stack.
-// No stack, downloads, mock UI, HAR or credentials file here.
-import { spawnSync } from 'node:child_process';
-import { createHash, randomBytes } from 'node:crypto';
-import { constants, createReadStream, existsSync, writeFileSync } from 'node:fs';
+// R3: record a fresh local production demo. No external footage, synthetic event feed, personal profile or worker pacing.
+import { randomUUID, randomBytes } from 'node:crypto';
+import { constants, createReadStream, existsSync } from 'node:fs';
 import { copyFile, mkdtemp, realpath, rm, stat, writeFile } from 'node:fs/promises';
-import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
-import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { chromium } from 'playwright-core';
 import { archiveActionTestId, proveArchive } from '../packages/runtime/src/campaign/archive.ts';
 import { validateCampaignSpec } from '../packages/runtime/src/campaign/spec.ts';
-
-const WIDTH = 1440, HEIGHT = 900, FPS = 24;
-const TITLE = '雨栈回邮案';
-const PROMPT = `「${TITLE}」：做一部雨水邮局推理游戏：机戳 02:17，夜船 02:16 离栈，分拣钟快四分钟。`;
-const FILES = ['cover.png', 'game.json', 'manifest.json'];
-const idPattern = /^[A-Za-z0-9_-]{1,80}$/u;
-const digestPattern = /^[0-9a-f]{64}$/u;
-const isoPattern = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/u;
-const isId = value => typeof value === 'string' && idPattern.test(value);
-const isIso = value => typeof value === 'string' && isoPattern.test(value);
-const say = text => console.log(`[submission] ${text}`);
-let phase = 'inputs';
-let browser, db, temp, tempParent;
-
-// Never echo Playwright/PG/FFmpeg exceptions: they may contain browser input, a URL or argv.
-class Check extends Error {}
-function check(ok, message) { if (!ok) throw new Check(message); }
+import { musicTitles } from '../apps/web/src/soundtrack/score.ts';
+import { validateRogueSpec } from '../packages/runtime/src/rogue/spec.ts';
+import { Check, FORMAT, DEFAULT_VIDEO, TITLE, PROMPT, FILES, FAMILIES, WIDTH, HEIGHT, check, inside, isId, isIso, isDigest,
+  runDirectory, plainFile, flagsFrom, childEnv, videoName, receiptName, sha } from './submission-common.mjs';
+import { Capture, encoder } from './submission-media.mjs';
+import { SpeakerCapture, clock, observeScore, muteScore } from './submission-audio.mjs';
+import { eventFact, observeCreatorStream } from './submission-sse.mjs';
+import { workingFingerprint } from './submission-source.mjs';
+import { verifyReceipt } from './submission-proof.mjs';
+const say = s => console.log(`[submission-r3] ${s}`);
+let phase = 'preflight', browser, db, temp, tempParent;
 function validateId(value) { check(isId(value), 'unexpected ID format'); return value; }
 function expectStatus(response, expected) {
   const status = response?.status();
@@ -41,160 +32,6 @@ function loopback(value) {
   check(url.origin === value, 'use a canonical 127.0.0.1 origin');
   return url.origin;
 }
-function inside(parent, child) {
-  const path = relative(parent, child);
-  return path !== '' && path !== '..' && !path.startsWith('../') && !path.startsWith('..\\') && !isAbsolute(path);
-}
-function argumentsFrom(argv) {
-  const flags = new Map();
-  for (let i = 0; i < argv.length; i += 2) {
-    const [flag, value] = argv.slice(i, i + 2);
-    check(['--web-url', '--object-url', '--out'].includes(flag) && value && !flags.has(flag), 'invalid arguments; try --help');
-    flags.set(flag, value);
-  }
-  return flags;
-}
-function childEnv(tmp) {
-  const allowed = /^(?:SYSTEMROOT|WINDIR|COMSPEC|PATH|PATHEXT|OS|USERPROFILE|APPDATA|LOCALAPPDATA|PROGRAMFILES(?:\(X86\))?|HOME|DISPLAY|LANG|LC_ALL|XDG_RUNTIME_DIR|FONTCONFIG_(?:FILE|PATH))$/iu;
-  return { ...Object.fromEntries(Object.entries(process.env).filter(([key]) => allowed.test(key))),
-    ...((process.platform === 'win32' && !process.env.APPDATA && process.env.USERPROFILE)
-      ? { APPDATA: join(process.env.USERPROFILE, 'AppData', 'Roaming') } : {}),
-    TEMP: tmp, TMP: tmp, TMPDIR: tmp, PYTHONDONTWRITEBYTECODE: '1' };
-}
-function encoder(env, cwd) {
-  const run = (cmd, args) => spawnSync(cmd, args, { env, cwd, windowsHide: true, encoding: 'utf8', timeout: 12_000 });
-  const usable = bin => typeof bin === 'string' && bin.length > 0 && run(bin, ['-hide_banner', '-encoders']).stdout?.includes('libx264');
-  if (process.env.FFMPEG_EXECUTABLE) {
-    check(usable(process.env.FFMPEG_EXECUTABLE), 'FFMPEG_EXECUTABLE does not provide libx264');
-    return process.env.FFMPEG_EXECUTABLE;
-  }
-  if (usable('ffmpeg')) return 'ffmpeg';
-  const pythons = process.platform === 'win32' ? [['python'], ['py', '-3']] : [['python3'], ['python']];
-  for (const [name, ...prefix] of pythons) {
-    const result = run(name, [...prefix, '-B', '-c', 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())']);
-    const bin = result.status === 0 ? result.stdout.trim() : '';
-    if (usable(bin)) return bin;
-  }
-  throw new Check('no local FFmpeg with libx264; set FFMPEG_EXECUTABLE or install imageio_ffmpeg ahead of the run');
-}
-
-// Ignore screencast frames of an intermediate compositor size. This avoids
-// resetting FFmpeg's frame-rate filter when a navigation briefly resizes a tab.
-function expectedViewport(jpeg) {
-  if (jpeg.length < 10 || jpeg.readUInt16BE(0) !== 0xffd8) return false;
-  for (let i = 2; i + 8 < jpeg.length && jpeg[i] === 0xff;) {
-    if (jpeg[i + 1] === 0xff) { i++; continue; }
-    const marker = jpeg[i + 1], length = jpeg.readUInt16BE(i + 2);
-    if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
-      return jpeg.readUInt16BE(i + 5) === HEIGHT && jpeg.readUInt16BE(i + 7) === WIDTH;
-    }
-    if (length < 2 || marker === 0xda) return false;
-    i += length + 2;
-  }
-  return false;
-}
-
-class Capture {
-  constructor(directory) { this.directory = directory; this.timeline = []; this.segments = []; this.files = 0; this.cdpFrames = 0; }
-  write(jpeg) {
-    const file = `frame-${String(++this.files).padStart(6, '0')}.jpg`;
-    writeFileSync(join(this.directory, file), jpeg, { flag: 'wx' });
-    return file;
-  }
-  screenshot(page) { return page.screenshot({ type: 'jpeg', quality: 87, scale: 'css', timeout: 5_000 }); }
-  async slate(page, label, seconds) {
-    this.timeline.push({ file: this.write(await this.screenshot(page)), seconds });
-    this.segments.push({ label, seconds, kind: 'evidence-card' });
-  }
-  async live(page, label, action) {
-    await page.bringToFront();
-    const clip = [], start = performance.now();
-    let previous, lastSample = -Infinity, captureError, client;
-    const capture = (jpeg, kind) => {
-      const at = (performance.now() - start) / 1000;
-      if (kind === 'cdp' && at - lastSample < .060) return;
-      lastSample = at;
-      if (previous?.equals(jpeg)) return;
-      clip.push({ at, file: this.write(jpeg) });
-      previous = jpeg;
-      if (kind === 'cdp') ++this.cdpFrames;
-    };
-    // Capture real viewport frames. Idle pages and Chromium builds that do not
-    // emit screencast events are supported with additional live screenshot samples.
-    capture(await this.screenshot(page), 'snapshot');
-    try {
-      client = await page.context().newCDPSession(page);
-      client.on('Page.screencastFrame', ({ data, sessionId }) => {
-        void client.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
-        try {
-          const jpeg = Buffer.from(data, 'base64');
-          if (expectedViewport(jpeg)) capture(jpeg, 'cdp');
-        } catch (error) { captureError ??= error; }
-      });
-      await client.send('Page.startScreencast', { format: 'jpeg', quality: 87, maxWidth: WIDTH, maxHeight: HEIGHT, everyNthFrame: 1 });
-    } catch {
-      await client?.detach().catch(() => {});
-      client = undefined;
-    }
-    let running = true;
-    const fallback = (async () => {
-      while (running && !captureError) {
-        await delay(client ? 300 : 100);
-        if (running && (performance.now() - start) / 1000 - lastSample > (client ? .50 : .09)) {
-          const jpeg = await this.screenshot(page).catch(() => null);
-          if (jpeg && running) capture(jpeg, 'snapshot');
-        }
-      }
-    })().catch(error => { captureError ??= error; });
-    try { await action(); } finally {
-      running = false;
-      if (client) {
-        await client.send('Page.stopScreencast').catch(() => {});
-        await client.detach().catch(() => {});
-      }
-      await fallback;
-    }
-    if (captureError) throw captureError;
-    capture(await this.screenshot(page), 'snapshot');
-    const end = (performance.now() - start) / 1000;
-    let total = 0;
-    for (const [index, frame] of clip.entries()) {
-      // Trim long holds on unchanged screens; never replace an app frame.
-      const seconds = index === clip.length - 1 ? Math.max(1.2, Math.min(7, end - frame.at)) :
-        Math.max(.042, Math.min(7, clip[index + 1].at - frame.at));
-      this.timeline.push({ file: frame.file, seconds });
-      total += seconds;
-    }
-    this.segments.push({ label, seconds: Number(total.toFixed(2)), kind: 'live-browser' });
-  }
-  async encode(ffmpeg, env) {
-    const duration = this.timeline.reduce((seconds, frame) => seconds + frame.seconds, 0);
-    check(this.files >= 20 && duration >= 35 && duration < 280, 'capture missing meaningful segments or exceeds the edit budget');
-    const concat = ['ffconcat version 1.0', ...this.timeline.flatMap(({ file, seconds }) => [`file '${file}'`, `duration ${seconds.toFixed(5)}`]),
-      `file '${this.timeline.at(-1).file}'`, ''];
-    await writeFile(join(this.directory, 'timeline.ffconcat'), concat.join('\n'), { flag: 'wx' });
-    const command = (args, timeout) => spawnSync(ffmpeg, args, { env, cwd: this.directory, windowsHide: true, encoding: 'utf8', timeout, maxBuffer: 2_000_000 });
-    const result = command(['-nostdin', '-hide_banner', '-loglevel', 'error', '-protocol_whitelist', 'file', '-f', 'concat', '-safe', '1',
-      '-i', 'timeline.ffconcat', '-vf', `scale=${WIDTH}:${HEIGHT}:force_original_aspect_ratio=decrease,pad=${WIDTH}:${HEIGHT}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=${FPS}`,
-      '-map', '0:v:0', '-map_metadata', '-1', '-map_chapters', '-1', '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18',
-      '-pix_fmt', 'yuv420p', '-threads', '4', '-movflags', '+faststart', '-n', 'capture.mp4'], 150_000);
-    check(result.status === 0, 'FFmpeg encoding failed or timed out (tool output withheld)');
-    const probe = command(['-hide_banner', '-i', 'capture.mp4'], 15_000).stderr ?? '';
-    const time = /Duration:\s*(\d+):(\d\d):(\d\d\.\d+)/u.exec(probe);
-    const seconds = time && Number(time[1]) * 3600 + Number(time[2]) * 60 + Number(time[3]);
-    const video = join(this.directory, 'capture.mp4');
-    check(seconds >= 35 && seconds <= 300 && /Video: h264[^\r\n]*1440x900/u.test(probe) && !/Audio:/u.test(probe) && (await stat(video)).size > 80_000,
-      'encoded video did not pass the real duration, stream and size checks');
-    return { video, seconds, frames: this.files, cdpFrames: this.cdpFrames, sha256: await hashFile(video) };
-  }
-}
-
-async function hashFile(path) {
-  const hash = createHash('sha256');
-  for await (const chunk of createReadStream(path)) hash.update(chunk);
-  return hash.digest('hex');
-}
-
 const esc = value => String(value).replace(/[&<>"']/gu, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const code = value => `<pre>${esc(value)}</pre>`;
 const panel = (title, content) => `<section><h2>${esc(title)}</h2>${content}</section>`;
@@ -225,7 +62,7 @@ async function databaseRow(db, jobId) {
   for (const id of [row.jobId, row.gameId, row.versionId]) validateId(id);
   if (row.publishedVersionId !== null) validateId(row.publishedVersionId);
   check(row.status === 'succeeded' && row.stage === 'done' && row.mode === 'demo' && row.sourceKind === 'create' &&
-    row.objectIds.join(',') === 'cover,manifest,spec' && digestPattern.test(row.manifestSha256) &&
+    row.objectIds.join(',') === 'cover,manifest,spec' && isDigest(row.manifestSha256) &&
     Number.isInteger(row.eventCount) && row.eventCount >= 8, 'database row is not the expected completed demo artifact');
   return { ...row, publishedAt: row.publishedAt?.toISOString() ?? null };
 }
@@ -284,30 +121,18 @@ function traceFor(rows, scope, job) {
   check(ready && request, 'actual browser Console lacked matching Play trace messages');
   return [request, ready];
 }
-async function realLog(stage, name, variable) {
-  const path = resolve(stage, process.env[variable] || name);
-  check(inside(stage, path) && await realpath(path) === path, `${name} must be a real file under STAGE_EVIDENCE_DIR`);
-  const info = await stat(path);
-  check(info.isFile() && info.size <= 32_000_000, `${name} is not a readable bounded service log file`);
-  return path;
-}
-
 async function record(flags) {
-  const root = await realpath(fileURLToPath(new URL('..', import.meta.url)));
-  const local = join(root, '.local');
   const web = loopback(flags.get('--web-url') ?? process.env.TEST_WEB_ORIGIN);
   const objects = loopback(flags.get('--object-url') ?? process.env.TEST_OBJECT_ORIGIN);
-  check(web !== objects && process.env.GENERATION_MODE === 'demo', 'give separate loopback Web/Object origins and use only the disposable GENERATION_MODE=demo stack');
-  check(Boolean(process.env.STAGE_EVIDENCE_DIR), 'STAGE_EVIDENCE_DIR is required');
-  const stage = resolve(root, process.env.STAGE_EVIDENCE_DIR);
-  check(inside(local, stage) && await realpath(local) === local && await realpath(stage) === stage,
-    'STAGE_EVIDENCE_DIR must be an existing real project .local subdirectory');
-  const mp4 = resolve(stage, flags.get('--out') ?? 'submission-demo.mp4');
-  check(inside(stage, mp4) && /^[A-Za-z0-9][A-Za-z0-9_.-]*\.mp4$/u.test(basename(mp4)) &&
-    await realpath(dirname(mp4)) === dirname(mp4), '--out must be an MP4 file under STAGE_EVIDENCE_DIR');
-  const receiptPath = mp4.slice(0, -4) + '-receipt.json';
-  check(!existsSync(mp4) && !existsSync(receiptPath), 'choose an unused output name; existing evidence is never overwritten');
-  const [apiFile, workerFile] = await Promise.all([realLog(stage, 'api.log', 'SUBMISSION_API_LOG'), realLog(stage, 'worker.log', 'SUBMISSION_WORKER_LOG')]);
+  check(web !== objects && process.env.GENERATION_MODE === 'demo', 'only use a disposable loopback demo stack');
+  const stage = await runDirectory(process.env.STAGE_EVIDENCE_DIR), families = !flags.has('--main-only');
+  const name = flags.get('--out') ?? DEFAULT_VIDEO;
+  check(videoName(name), '--out must be a simple, unused MP4 basename');
+  const mp4 = join(stage, name), receiptPath = join(stage, receiptName(name));
+  check(!existsSync(mp4) && !existsSync(receiptPath), 'output already exists; refusing to overwrite a previous recording');
+  const apiFile = resolve(stage, process.env.SUBMISSION_API_LOG || 'api.log'), workerFile = resolve(stage, process.env.SUBMISSION_WORKER_LOG || 'worker.log');
+  for (const path of [apiFile, workerFile]) await plainFile(stage, path, 32_000_000);
+  const sourceSha256 = await workingFingerprint();
   const pgPort = Number(process.env.PGPORT), timeout = Number(process.env.TEST_BROWSER_TIMEOUT_MS || 25_000);
   check(process.env.PGHOST === '127.0.0.1' && Number.isInteger(pgPort) && pgPort > 0 && pgPort < 65536 &&
     isId(process.env.PGUSER) && isId(process.env.PGDATABASE), 'give the disposable loopback PGHOST/PGPORT/PGUSER/PGDATABASE');
@@ -350,8 +175,11 @@ async function record(flags) {
   expectStatus(health, 200);
   const services = await health.json();
   check(services.ok && services.db && services.objects, 'API health does not confirm database and object store');
+  await checkSeedCatalog(db, families);
   const [owner, guest, card] = await Promise.all([maker.newPage(), visitor.newPage(), boards.newPage()]);
-  const ownerTrace = consoleFacts(owner), guestTrace = consoleFacts(guest), capture = new Capture(temp);
+  const speaker = new SpeakerCapture(temp);
+  await Promise.all([speaker.attach(owner), speaker.attach(guest)]);
+  const ownerTrace = consoleFacts(owner), guestTrace = consoleFacts(guest), capture = new Capture(temp, speaker);
   const response = (page, method, path) => page.waitForResponse(res => res.url() === web + path && res.request().method() === method, { timeout });
   async function clickResponse(page, path, button, expected, method = 'POST') {
     const [result] = await Promise.all([response(page, method, path), button.click()]);
@@ -360,251 +188,266 @@ async function record(flags) {
   }
   const center = loc => loc.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
   const inFrame = (page, id) => page.frameLocator('iframe[data-testid=play-runner]').getByTestId(id);
-  async function ready(page, version) {
-    await page.locator('[data-testid="play-status"][data-state="ready"]').waitFor();
-    check(await page.getByTestId('play-version').getAttribute('data-version-id') === version, 'Play is not running the recorded version');
-    check(await page.getByTestId('play-runner').getAttribute('sandbox') === 'allow-scripts', 'runner iframe permissions unexpectedly changed');
-    await inFrame(page, 'campaign-chapter').waitFor();
-    check(/01\s*\/\s*06/u.test(await inFrame(page, 'campaign-chapter').textContent()), 'this is not the six-case campaign');
-  }
-  const titleCard = (label, title, summary, sections, note, seconds) => evidenceCard(card, label, title, summary, sections, note)
-    .then(() => capture.slate(card, label, seconds));
-  await titleCard('STARPORT / LOCAL DEMO', '星港游戏工坊 · 从创意到发布',
-    '生产构建、本机回环访问。这段录制演示用一句话制作六案推理战役。',
-    panel('路线', '<p>邮箱注册与登录 → 生成时间线 → 私有试玩 → 显式发布 → 广场匿名游玩 → 数据库与日志</p>') +
-    panel('录制说明', '<p>由 Playwright 自动操作并捕获真实页面。静止等待可剪短；证据页只显示本次运行的脱敏字段。</p>'),
-    'Demo：策划和规则生成使用受限演示逻辑；校验、数据库、对象存储和浏览器执行都真实发生。', 6);
+  const titleCard = async (id, label, title, summary, sections, note, seconds) => {
+    await evidenceCard(card, label, title, summary, sections, note); await capture.slate(card, id, seconds);
+  };
+  await titleCard('intro', 'STARPORT / R3', '星港游戏工坊 · 一封退回的信', '写下雨栈邮局的谜面，追踪制作交接，再以玩家身份查出第一案的结论。',
+    panel('本次实录', '<p>一次性账号 → 创作台实际 SSE → 私有标题与试玩 → 发布 → 匿名广场挑选同一款游戏</p>') +
+    panel('怎么看', `<p>${families ? '另有四款既有广场作品的开局短切。' : ''}有声段来自游戏自己的扬声器输出；证据页无配乐。</p>`),
+    '自动操作真实浏览器。Demo 使用受限本地制作逻辑，不是在线模型或候选人亲测。快速完成的工序按实际记录回顾。', 6);
 
-  phase = 'email registration, logout, and login'; say(phase);
-  const email = `demo-${randomBytes(5).toString('hex')}@example.test`;
-  const password = randomBytes(22).toString('base64url');
-  const emailInput = owner.getByLabel('邮箱', { exact: true });
-  const passwordInput = owner.getByLabel('密码', { exact: true });
-  const signedIn = owner.getByTestId('current-user');
-  const button = name => owner.getByRole('button', { name, exact: true });
-  async function loginFields() {
-    await emailInput.fill(email);
-    check(await passwordInput.getAttribute('type') === 'password', 'Auth must use a masked password field');
-    await passwordInput.fill(password);
-    await delay(1100);
-  }
+  phase = 'disposable account: register/logout/login'; say(phase);
+  const email = `demo-${randomBytes(5).toString('hex')}@example.test`, password = randomBytes(22).toString('base64url');
+  const signed = owner.getByTestId('current-user'), button = name => owner.getByRole('button', { name, exact: true });
+  const credentials = async () => {
+    await owner.getByLabel('邮箱', { exact: true }).fill(email);
+    const field = owner.getByLabel('密码', { exact: true }); check(await field.getAttribute('type') === 'password', 'expected a masked password field'); await field.fill(password);
+  };
   expectStatus(await owner.goto(web + '/account', { waitUntil: 'domcontentloaded' }), 200);
-  await emailInput.waitFor();
-  await capture.live(owner, '邮箱注册、退出、重新登录', async () => {
-    await delay(850);
-    await button('没有账号？注册').click();
-    await delay(1100);
-    await loginFields();
-    await clickResponse(owner, '/api/auth/register', button('注册'), 201);
-    await signedIn.waitFor();
-    await delay(1700);
-    await clickResponse(owner, '/api/auth/logout', button('退出登录'), 204);
-    await owner.getByRole('heading', { name: '邮箱登录', exact: true }).waitFor();
-    await delay(900);
-    await loginFields();
-    await clickResponse(owner, '/api/auth/login', button('登录'), 200);
-    await signedIn.waitFor();
-    await delay(1700);
-    await owner.getByRole('link', { name: '打开创作台', exact: true }).click();
-    await owner.getByTestId('create-workspace').waitFor();
+  await capture.live(owner, 'auth', async mark => {
+    await button('没有账号？注册').click(); await credentials(); await delay(900);
+    await clickResponse(owner, '/api/auth/register', button('注册'), 201); await mark('registered', signed);
+    await clickResponse(owner, '/api/auth/logout', button('退出登录'), 204); await credentials(); await delay(850);
+    await clickResponse(owner, '/api/auth/login', button('登录'), 200); await mark('login', signed);
+    await owner.getByRole('link', { name: '打开创作台', exact: true }).click(); await owner.getByTestId('create-workspace').waitFor();
   });
-
-  phase = 'one prompt and genuine persisted creation stages'; say(phase);
-  let job, stages;
-  await capture.live(owner, '一句话 Create 与 Agent 时间线', async () => {
-    await owner.getByTestId('create-prompt').fill(PROMPT);
-    const recommendation = owner.getByTestId('create-recommendation');
-    check(await recommendation.getAttribute('data-genre') === 'mystery' && /完整战役/u.test(await recommendation.textContent()),
-      'ordinary no-length prompt did not recommend a complete mystery campaign');
-    await delay(2200);
-    const queued = await clickResponse(owner, '/api/jobs', owner.getByTestId('create-submit'), 202);
-    const jobId = validateId((await queued.json()).jobId);
-    await owner.locator('[data-testid="create-job"][data-status="succeeded"]').waitFor();
-    const details = await read(maker, `/api/jobs/${jobId}`);
-    expectStatus(details, 200);
-    const result = await details.json();
-    check(result.jobId === jobId && result.status === 'succeeded' && result.mode === 'demo' && result.stage === 'done', 'Create is not the expected successful demo job');
-    job = { jobId, gameId: validateId(result.gameId), versionId: validateId(result.versionId) };
-    stages = (result.events ?? []).map(({ seq, stage, role, outcome, elapsedMs }) => ({ seq, stage, role, outcome, elapsedMs }));
-    check(stages.every(event => Number.isInteger(event.seq) && ['plan', 'build', 'validate', 'repair', 'store', 'done'].includes(event.stage) &&
-      ['system', 'planner', 'builder', 'reviewer', 'worker'].includes(event.role) && ['queued', 'started', 'ok', 'rejected', 'repaired'].includes(event.outcome) &&
-      Number.isInteger(event.elapsedMs) && event.elapsedMs >= 0), 'unexpected Create event record');
-    await delay(1200);
-    for (const [stage, role] of [['plan', 'planner'], ['build', 'builder'], ['validate', 'reviewer'], ['store', 'worker']]) {
-      const item = owner.locator(`[data-testid="create-event"][data-stage="${stage}"][data-role="${role}"][data-outcome="ok"]`).last();
-      await item.waitFor();
-      const summary = item.locator('summary');
-      await center(item);
-      if (await summary.count()) {
-        await summary.click();
-        await center(item.getByTestId('create-event-output').or(item.getByTestId('create-event-input')).last());
-        await delay(2100);
-        await summary.click();
-      } else await delay(1500);
+  phase = 'ordinary Create input'; say(phase);
+  await capture.live(owner, 'input', async mark => {
+    const input = owner.getByTestId('create-prompt'); await input.fill(PROMPT);
+    const rec = owner.getByTestId('create-recommendation');
+    check(await input.inputValue() === PROMPT && await rec.getAttribute('data-genre') === 'mystery' && await rec.getAttribute('data-length') === 'campaign', 'ordinary input was not routed to a full mystery campaign');
+    await mark('prompt', input, 2300);
+  });
+  phase = 'UI EventSource, persisted rows and visible handoff'; say(phase);
+  let job, events, stream, handoff;
+  const observer = await observeCreatorStream(owner, web);
+  try { await capture.live(owner, 'stream', async mark => {
+    const post = await clickResponse(owner, '/api/jobs', owner.getByTestId('create-submit'), 202);
+    check(post.request().postDataJSON()?.prompt === PROMPT, 'browser submitted a different input');
+    const jobId = validateId((await post.json()).jobId);
+    const box = owner.locator(`[data-testid="create-job"][data-job-id="${jobId}"]`); await box.waitFor(); await center(owner.getByTestId('create-feed'));
+    await box.and(owner.locator('[data-status="succeeded"]')).waitFor();
+    job = { jobId, gameId: validateId(await box.getAttribute('data-game-id')), versionId: validateId(await box.getAttribute('data-version-id')) };
+    const result = await db.query(`SELECT seq, stage, role, outcome, elapsed_ms AS "elapsedMs", summary,
+      jsonb_strip_nulls(input_summary) AS "inputSummary", jsonb_strip_nulls(output_summary) AS "outputSummary" FROM job_events WHERE job_id=$1 ORDER BY seq`, [jobId]);
+    events = result.rows.map(eventFact); stream = await observer.evidence(job, events);
+    for (const id of ['plan', 'art', 'build', 'validate', 'store']) {
+      check(await owner.getByTestId(`create-station-${id}`).getAttribute('data-tone') === 'delivered', `no actual delivery at station ${id}`);
     }
-    await center(owner.getByTestId('create-preview'));
-  });
+    const uiRows = await owner.getByTestId('create-event').evaluateAll(nodes => nodes.map(n => [Number(n.dataset.seq), n.dataset.stage, n.dataset.role, n.dataset.outcome]));
+    check(JSON.stringify(uiRows) === JSON.stringify(events.map(e => [e.seq, e.stage, e.role, e.outcome])), 'UI timeline differs from persisted event order');
+    await mark('timeline', owner.getByTestId('create-production'), 2600);
+    // Show a real transition between two delivered wire roles, not a list of predicted stations.
+    const to = events.find((e, i) => i && stream.deliveredSeqs.includes(e.seq) && stream.deliveredSeqs.includes(events[i - 1].seq) &&
+      e.role.toLowerCase() === 'reviewer' && events[i - 1].role.toLowerCase() === 'builder');
+    check(to, 'SSE did not carry the Builder → Reviewer handoff'); const from = events[events.indexOf(to) - 1];
+    const row = seq => owner.locator(`[data-testid="create-event"][data-seq="${seq}"]`);
+    await row(from.seq).getByTestId('create-event-facts').waitFor(); await center(row(from.seq)); await delay(1700);
+    await row(to.seq).locator('[aria-label="交给"]').waitFor(); await mark('handoff', row(to.seq), 2400);
+    const art = result.rows.find(e => e.role === 'artdirector' && e.outcome === 'ok');
+    check(art?.outputSummary?.scoreCue === musicTitles.mystery, 'art director did not select the performed game score');
+    handoff = { fromSeq: from.seq, toSeq: to.seq, artSeq: art.seq, scoreCue: art.outputSummary.scoreCue };
+  }); } finally { await observer.close().catch(() => {}); }
 
-  phase = 'private preview and anonymous denial'; say(phase);
-  const previewPath = `/api/versions/${job.versionId}/preview`;
-  const publishPath = `/api/versions/${job.versionId}/publish`;
+  const previewPath = `/api/versions/${job.versionId}/preview`, publishPath = `/api/versions/${job.versionId}/publish`;
   const publicPath = `/games/${job.gameId}`, playPath = `/api${publicPath}/play`;
   const draft = await databaseRow(db, job.jobId);
-  check(draft.gameId === job.gameId && draft.versionId === job.versionId && draft.publishedVersionId === null && draft.publishedAt === null &&
-    draft.eventCount === stages.length, 'draft is already public or does not match Create');
-  const before = { account: expectStatus(await read(visitor, '/api/auth/me'), 401),
-    preview: expectStatus(await read(visitor, previewPath), 401), play: expectStatus(await read(visitor, playPath), 404) };
-  let specDigest;
-  await capture.live(owner, '创作者打开私有试玩', async () => {
-    await delay(800);
-    const ticket = await clickResponse(owner, previewPath, owner.getByTestId('create-preview'), 200, 'GET');
-    const descriptor = await ticket.json();
-    specDigest = descriptor.downloads?.spec?.sha256;
-    check(descriptor.versionId === job.versionId && typeof specDigest === 'string' && digestPattern.test(specDigest), 'preview descriptor did not match the stored game');
-    await ready(owner, job.versionId);
-    await delay(1800);
-    await center(inFrame(owner, 'archive'));
-    await delay(2400);
-    await owner.getByTestId('play-exit').click();
-    await owner.getByTestId('create-publish').waitFor();
+  check(draft.gameId === job.gameId && draft.versionId === job.versionId && draft.publishedVersionId === null && draft.publishedAt === null && draft.eventCount === events.length, 'draft is already public or does not match Create');
+  const before = { anonymous: expectStatus(await read(visitor, '/api/auth/me'), 401), preview: expectStatus(await read(visitor, previewPath), 401),
+    stream: expectStatus(await read(visitor, `/api/jobs/${job.jobId}/events?after=0`), 401), play: expectStatus(await read(visitor, playPath), 404) };
+  const scores = [];
+  async function titleStart(page, game, family, title, mark, key) {
+    const screen = page.getByTestId('play-title'), start = screen.getByTestId('play-start');
+    await screen.getByRole('heading', { name: title, exact: true }).waitFor(); await start.waitFor();
+    check(await page.getByTestId('play-runner').count() === 0 && await page.getByTestId('play-state').count() === 0 &&
+      await page.getByTestId('play-version').getAttribute('data-version-id') === game.versionId, 'title did not precede the matching runner');
+    await mark(key, screen, 1800); const observeMusic = await observeScore(page, web, family); speaker.decision(page); await start.click();
+    const runner = page.getByTestId('play-runner'); await runner.waitFor(); await page.getByTestId('play-state').waitFor({ state: 'attached' });
+    check(await runner.getAttribute('sandbox') === 'allow-scripts' && await page.getByRole('heading', { name: title, exact: true }).isVisible(), 'explicit Start did not enter the expected isolated game');
+    scores.push({ ...await observeMusic(), cue: musicTitles[family] });
+  }
+  function downloads(page, game) {
+    const prefix = `/starport-private/games/${game.gameId}/${game.versionId}/`;
+    const received = new Map();
+    let resolveAll;
+    const allObjects = new Promise(resolve => { resolveAll = resolve; });
+    const observed = response => {
+      const url = new URL(response.url());
+      const name = url.pathname.split('/').at(-1);
+      if (url.origin !== objects || !url.pathname.startsWith(prefix) || !FILES.includes(name) ||
+          response.request().method() !== 'GET' || response.status() !== 200 || received.has(name)) return;
+      received.set(name, name === 'game.json' ? response.body().catch(() => null) : Promise.resolve(null));
+      if (FILES.every(file => received.has(file))) resolveAll();
+    };
+    page.on('response', observed);
+    return async descriptor => {
+      let timer;
+      try {
+        await Promise.all([
+          page.getByTestId('play-title').waitFor(),
+          Promise.race([
+            allObjects,
+            new Promise((_, reject) => {
+              timer = setTimeout(() => reject(new Check('the title appeared before all three game objects arrived')), timeout);
+            }),
+          ]),
+        ]);
+        const bytes = await received.get('game.json');
+        const digest = descriptor?.downloads?.spec?.sha256;
+        check(descriptor.gameId === game.gameId && descriptor.versionId === game.versionId &&
+          FILES.every(file => received.has(file)) && bytes?.length <= 1_048_576 &&
+          isDigest(digest) && sha(bytes) === digest && isDigest(descriptor.manifest?.sha256),
+          'browser object reads do not prove this version and rules digest');
+        return { raw: JSON.parse(bytes.toString('utf8')), specSha256: digest, manifestSha256: descriptor.manifest.sha256 };
+      } finally {
+        clearTimeout(timer);
+        page.off('response', observed);
+      }
+    };
+  }
+  phase = 'private title, real start, game score and real mute'; say(phase);
+  let preview, rules;
+  await capture.live(owner, 'preview', async mark => {
+    const collect = downloads(owner, job), res = await clickResponse(owner, previewPath, owner.getByTestId('create-preview'), 200, 'GET');
+    const d = await collect(await res.json()); rules = validateCampaignSpec(d.raw);
+    check(rules.title === TITLE && rules.family === 'mystery' && rules.chapters.length === 6 && draft.manifestSha256 === d.manifestSha256, 'unexpected private game rules');
+    preview = { specSha256: d.specSha256, manifestSha256: d.manifestSha256 };
+    await titleStart(owner, job, 'mystery', TITLE, mark, 'private-title'); await mark('private-start', inFrame(owner, 'archive'), 3300);
+    const music = owner.getByTestId('play-music'); await muteScore(owner); await delay(1000); const quietAt = clock();
+    await mark('private-muted', music, 1250); speaker.quiet(owner, quietAt, clock());
+    await music.click(); await owner.locator('[data-testid="play-music"][data-muted="false"]').waitFor(); await delay(1350);
+    await owner.getByTestId('play-exit').click(); const back = owner.getByTestId('create-publish'); await back.waitFor(); await delay(150);
+    const exitedAt = clock(); await mark('back-to-draft', back, 1250); await speaker.returned(owner, exitedAt, clock());
   });
-
-  phase = 'explicit local publish'; say(phase);
+  phase = 'explicit local publication'; say(phase);
   let publishedAt;
-  await capture.live(owner, '显式单击发布并取得公开版本', async () => {
-    const publish = owner.getByTestId('create-publish');
-    await center(publish);
-    await delay(1400);
-    const result = await (await clickResponse(owner, publishPath, publish, 200)).json();
-    publishedAt = result.publishedAt;
-    check(result.gameId === job.gameId && result.versionId === job.versionId && isIso(publishedAt), 'publish receipt does not match the draft');
-    const link = owner.getByTestId('create-public-link');
-    await link.waitFor();
-    check(await link.getAttribute('href') === publicPath, 'published link is not this game’s safe relative URL');
-    await center(link);
-    await delay(2700);
+  await capture.live(owner, 'publish', async mark => {
+    const button = owner.getByTestId('create-publish'); await mark('publish-button', button);
+    const r = await (await clickResponse(owner, publishPath, button, 200)).json();
+    check(r.gameId === job.gameId && r.versionId === job.versionId && isIso(r.publishedAt), 'unexpected publication receipt'); publishedAt = r.publishedAt;
+    const link = owner.getByTestId('create-public-link'); await link.waitFor(); check(await link.getAttribute('href') === publicPath, 'public link is not the created game'); await mark('public-link', link);
   });
-
-  phase = 'anonymous Home, signed-object Play, and real case interactions'; say(phase);
-  const unauthenticated = expectStatus(await read(visitor, '/api/auth/me'), 401);
-  const downloaded = new Set();
-  let specResponse;
-  guest.on('response', res => {
-    const url = new URL(res.url());
-    if (url.origin !== objects || res.status() !== 200 || !url.pathname.startsWith(`/starport-private/games/${job.gameId}/${job.versionId}/`)) return;
-    const name = url.pathname.slice(url.pathname.lastIndexOf('/') + 1);
-    if (FILES.includes(name)) downloaded.add(name);
-    if (name === 'game.json') specResponse = res;
+  phase = 'anonymous catalog → exactly the new card'; say(phase);
+  const seeds = await checkSeedCatalog(db, families, job);
+  check(expectStatus(await read(visitor, '/api/auth/me'), 401) === before.anonymous, 'visitor is not anonymous');
+  async function homeCard(title, game) {
+    expectStatus(await guest.goto(web, { waitUntil: 'domcontentloaded' }), 200); await guest.getByTestId('game-count').waitFor();
+    check(await guest.getByTestId('current-user').count() === 0, 'authenticated visitor at Home');
+    const search = guest.getByRole('searchbox', { name: '搜索作品', exact: true }); await search.fill(title);
+    const link = guest.locator(`[data-testid="play-link"][href="/games/${game.gameId}"]`);
+    const card = guest.getByTestId('game-card').filter({ has: guest.getByRole('heading', { name: title, exact: true }) }).filter({ has: link });
+    await card.waitFor(); check(await card.count() === 1, 'no unique catalog card for the expected title and ID'); return { card, link: card.getByTestId('play-link') };
+  }
+  let playable, publicPlay;
+  await capture.live(guest, 'catalog', async mark => {
+    const own = await homeCard(TITLE, job); await mark('own-card', own.card, 2000);
+    const collect = downloads(guest, job); const r = await clickResponse(guest, playPath, own.link, 200, 'GET'); playable = await collect(await r.json());
+    check(playable.specSha256 === preview.specSha256 && playable.manifestSha256 === preview.manifestSha256, 'public and private versions differ');
   });
-  let publicPlayStatus, actions, version;
-  expectStatus(await guest.goto(web, { waitUntil: 'domcontentloaded' }), 200);
-  await guest.getByTestId('game-count').waitFor();
-  await capture.live(guest, '新会话从 Home 匿名游玩并通过第一案', async () => {
-    check(await guest.getByTestId('current-user').count() === 0, 'visitor unexpectedly has an authenticated UI session');
-    await delay(1650);
-    const search = guest.getByRole('searchbox', { name: '搜索作品', exact: true });
-    if (await search.count()) { await center(search); await search.fill(TITLE); await delay(1200); }
-    const link = guest.locator(`[data-testid="play-link"][href="${publicPath}"]`);
-    await center(link);
-    await delay(1850);
-    const ticket = await clickResponse(guest, playPath, link, 200, 'GET');
-    publicPlayStatus = ticket.status();
-    const descriptor = await ticket.json();
-    check(descriptor.versionId === job.versionId && descriptor.downloads?.spec?.sha256 === specDigest, 'anonymous Play received a different game version or rules digest');
-    await ready(guest, job.versionId);
-    version = await guest.getByTestId('play-version').getAttribute('data-version-id');
-    check(FILES.every(file => downloaded.has(file)) && specResponse, 'Play did not actually download the three checked objects');
-    let bytes;
-    try { bytes = await specResponse.body(); }
-    catch {
-      // Some Chromium builds evict a navigation's DevTools response body.
-      // The observed 200 browser request remains required. Read that exact
-      // loopback address in memory only, never a logged URL or a replacement ticket.
-      const retry = await visitor.request.get(specResponse.url(), { timeout, maxRedirects: 0 });
-      expectStatus(retry, 200);
-      bytes = await retry.body();
-    }
-    check(bytes.length <= 1_048_576 && createHash('sha256').update(bytes).digest('hex') === specDigest, 'actual browser game bytes do not match the preview digest');
-    const spec = validateCampaignSpec(JSON.parse(bytes.toString('utf8')));
-    check(spec.family === 'mystery' && spec.title === TITLE && spec.chapters.length === 6, 'browser loaded an unexpected game');
-    await delay(2300);
-    await center(inFrame(guest, 'archive'));
-    await delay(1650);
-    const route = proveArchive(spec, 0, []);
-    check(route?.length > 0 && route.length < 35, 'cannot derive the first-case walkthrough from the actual game rules');
+  phase = 'new public title, story and actual first-case controls'; say(phase);
+  await capture.live(guest, 'play', async mark => {
+    const spec = validateCampaignSpec(playable.raw); check(spec.family === 'mystery' && spec.title === TITLE, 'wrong public title');
+    await titleStart(guest, job, 'mystery', TITLE, mark, 'public-title'); await mark('public-start', inFrame(guest, 'campaign-chapter'));
+    const route = proveArchive(spec, 0, []); check(route?.length > 0 && route.length < 35, 'no bounded first-case path in the actual rules');
+    let collected = false;
     for (const action of route) {
       await inFrame(guest, archiveActionTestId(action)).click();
-      await delay(['examine', 'verify', 'submit'].includes(action.type) ? 930 : 370);
+      if (!collected && action.type === 'examine') { await mark('first-case', inFrame(guest, 'archive-reading'), 1900); collected = true; }
+      else await delay(['examine', 'verify', 'submit'].includes(action.type) ? 780 : 350);
     }
-    actions = route.length;
-    const interlude = inFrame(guest, 'campaign-interlude');
-    await interlude.waitFor(); await center(interlude); await delay(2600);
-    const choice = inFrame(guest, 'campaign-choice-0'), next = inFrame(guest, 'campaign-next');
-    await (await choice.isVisible() ? choice : next).click();
+    const interlude = inFrame(guest, 'campaign-interlude'); await interlude.waitFor(); await center(interlude); await delay(2100);
+    const choice = inFrame(guest, 'campaign-choice-0'); await (await choice.isVisible() ? choice : inFrame(guest, 'campaign-next')).click();
     await guest.frameLocator('iframe[data-testid=play-runner]').locator('[data-testid="campaign-runner"][data-part="2"][data-phase="chapter"]').waitFor();
-    await center(inFrame(guest, 'campaign-chapter'));
-    await delay(3300);
+    await mark('second-case', inFrame(guest, 'campaign-chapter'), 2000);
+    publicPlay = { specSha256: playable.specSha256, manifestSha256: playable.manifestSha256, files: FILES, actions: route.length, reachedCase: 2 };
   });
-
-  phase = 'match real PostgreSQL records, service logs and browser Console'; say(phase);
+  const showcases = [];
+  if (families) for (const [family, title] of Object.entries(FAMILIES)) {
+    phase = `actual catalog cut: ${family}`; say(phase);
+    const game = seeds.find(s => s.title === title), { link } = await homeCard(title, game);
+    const collect = downloads(guest, game), r = await clickResponse(guest, `/api/games/${game.gameId}/play`, link, 200, 'GET');
+    const d = await collect(await r.json()), spec = family === 'rogue' ? validateRogueSpec(d.raw) : validateCampaignSpec(d.raw);
+    check(spec.title === title && (family === 'rogue' || spec.family === family) && d.manifestSha256 === game.manifestSha256, 'seed cut did not load the matching published rules');
+    await capture.live(guest, family, async mark => {
+      await titleStart(guest, game, family, title, mark, 'title'); let target;
+      if (family === 'adventure') {
+        const runner = inFrame(guest, 'sail-runner'), before = Number(await runner.getAttribute('data-turn'));
+        await inFrame(guest, 'sail-scan').click();
+        const dial = inFrame(guest, 'sail-dial-plus');
+        if (!(await dial.isVisible())) await inFrame(guest, 'sail-tools').click();
+        await dial.click();
+        check(Number(await runner.getAttribute('data-turn')) >= before + 2, 'sail controls did not advance turns'); target = inFrame(guest, 'sail-chart');
+      } else if (family === 'defense') {
+        const slot = guest.frameLocator('iframe[data-testid=play-runner]').locator('[data-testid^="grid-slot-0-"][data-power="empty"]').first();
+        const id = await slot.getAttribute('data-testid'); check(/^grid-slot-0-\d+$/u.test(id), 'no actual empty grid slot'); await slot.click();
+        await inFrame(guest, 'grid-buy-piercer').click(); check(['on','off'].includes(await inFrame(guest, id).getAttribute('data-power')), 'tower was not installed');
+        await inFrame(guest, 'grid-start').click(); target = inFrame(guest, 'grid-runner'); check(await target.getAttribute('data-phase') === 'wave', 'wave did not start');
+      } else if (family === 'mystery') {
+        const route = proveArchive(spec, 0, []); check(route?.some(a => a.type === 'examine'), 'no case evidence in the sample');
+        for (const a of route) { await inFrame(guest, archiveActionTestId(a)).click(); if (a.type === 'examine') break; }
+        target = inFrame(guest, 'archive-reading');
+      } else {
+        target = inFrame(guest, 'rogue-canvas'); await target.waitFor();
+        check(await target.evaluate(el => el.ownerDocument.activeElement === el),
+          'Rogue entry did not focus the playable canvas');
+        const x = Number(await guest.getByTestId('play-state').getAttribute('data-x')); await guest.keyboard.down('KeyD');
+        try { await guest.keyboard.press('Space'); await guest.waitForFunction(old => Number(document.querySelector('[data-testid="play-state"]')?.dataset.x) > old + 10, x, { timeout: 5000 }); }
+        finally { await guest.keyboard.up('KeyD'); }
+      }
+      await mark('interaction', target, 2900);
+    });
+    showcases.push({ family, title, gameId: game.gameId, versionId: game.versionId, specSha256: d.specSha256 });
+  }
+  phase = 'same-run PostgreSQL and actual browser/API/worker logs'; say(phase);
   const published = await databaseRow(db, job.jobId);
-  check(published.publishedVersionId === job.versionId && published.publishedAt === publishedAt && published.eventCount === draft.eventCount &&
-    published.manifestSha256 === draft.manifestSha256 && published.versionId === version, 'database published pointer/timestamp does not match this browser run');
-  const logs = await serviceFacts(apiFile, workerFile, job);
-  const trace = [...traceFor(ownerTrace, 'preview', job), ...traceFor(guestTrace, 'play', job)];
-  await titleCard('EVIDENCE 01 / POSTGRESQL', '实际数据库 · 同一版本从私有变为发布', '用只读 PostgreSQL 连接按本次 job ID 查询；实际结果摘录：',
-    panel('jobs + job_events', code(`id = ${published.jobId}\nstatus = ${published.status}   stage = ${published.stage}   mode = ${published.mode}   event_count = ${published.eventCount}`)) +
-    panel('game_versions', code(`id = ${published.versionId}\nsource_kind = ${published.sourceKind}   object_index keys = ${published.objectIds.join(', ')}`)) +
-    panel('games', code(`id = ${published.gameId}\npublished_version_id: ${draft.publishedVersionId ?? 'NULL'} → ${published.publishedVersionId}\npublished_at (UTC): ${published.publishedAt}`)),
-    '来源：jobs JOIN game_versions JOIN games，并按同一 job 聚合 job_events。未读取人员、会话或存储签名字段。', 13);
-  const showTrace = row => `${row.event} / ${row.scope}  ·  ${row.elapsedMs} ms\n    attempt ${row.loadAttemptId}${row.versionId ? `\n    version ${row.versionId}` : ''}`;
-  await titleCard('EVIDENCE 02 / BROWSER CONSOLE', '前端日志 · 两次实际加载', '来自两个独立浏览器上下文中应用的 [starport.play] Console 记录：',
-    panel('创作者 · 私有试玩', code(trace.slice(0, 2).map(showTrace).join('\n'))) +
-    panel('访客 · 不登录 Play', code(trace.slice(2).map(showTrace).join('\n'))) +
-    panel('同版本、同规则摘要', code(`GET /api/auth/me  ${unauthenticated}    GET /api/versions/:versionId/preview  ${before.preview}（访客）\nGET /api/games/:gameId/play  ${before.play} → ${publicPlayStatus}\n浏览器成功读取：${FILES.join(' · ')}`)),
-    '会话与签名查询串不进入画面或回执；影片实际操作了第一案，画面已进入第二案。', 13);
-  const apiLine = row => `${row.ts.slice(11, 23)}Z  ${row.event}  (${row.requestId})\n    ${row.jobId ? 'job     ' + row.jobId : 'version ' + row.versionId}`;
-  const workerLine = row => `${row.ts.slice(11, 23)}Z  ${row.event}${row.attempt ? `  attempt=${row.attempt}` : ''}\n    job     ${row.jobId}`;
-  await titleCard('EVIDENCE 03 / BACKEND SERVICES', '后端日志 · API 与 Worker 同一任务', '从隔离服务正在写入的日志中筛选本次 job 和 version，只显示白名单字段：',
-    panel('API · api.log', code(logs.api.map(apiLine).join('\n'))) + panel('Worker · worker.log', code(logs.worker.map(workerLine).join('\n'))),
-    '未复制请求正文、Cookie、私密对象地址或签名。此处为实测记录的排版摘录，并非模拟终端。', 13);
-
-  phase = 'encode and validate MP4'; say(phase);
-  const browserVersion = browser.version();
-  await browser.close(); browser = undefined;
-  await db.end(); db = undefined;
-  const { video, seconds, frames, cdpFrames, sha256 } = await capture.encode(ffmpeg, env);
-  const receipt = { kind: 'automated-production-loopback-capture', scope: 'disposable demo stack; partial model simulation only',
-    browser: browserVersion, video: basename(mp4), seconds, sha256, width: WIDTH, height: HEIGHT, fps: FPS, frames, cdpFrames,
-    recording: 'actual Chromium viewport frames; static waits may be shortened; cards are labeled excerpts; no audio',
-    auth: { registered: 201, loggedOut: 204, loggedIn: 200 }, prompt: PROMPT, ...job, stages,
-    preview: { anonymousBeforePublish: before.preview, owner: 200 }, publicPlay: { anonymousAccount: unauthenticated,
-      beforePublish: before.play, afterPublish: publicPlayStatus, files: FILES, sameVersion: true, verifiedSpecSha256: specDigest,
-      firstCaseActions: actions, shownCase: 2, totalCases: 6 }, database: { draft, published }, console: trace, serviceLogs: logs, segments: capture.segments };
-  phase = 'write finished files';
-  await copyFile(video, mp4, constants.COPYFILE_EXCL);
-  await writeFile(receiptPath, JSON.stringify(receipt, null, 2) + '\n', { flag: 'wx' });
-  say(`Ready: ${basename(mp4)} (${seconds.toFixed(2)} sec) and ${basename(receiptPath)}`);
+  check(published.publishedVersionId === job.versionId && published.publishedAt === publishedAt && published.eventCount === draft.eventCount && published.manifestSha256 === preview.manifestSha256, 'DB publication does not match the explicit browser action');
+  const logs = await serviceFacts(apiFile, workerFile, job), trace = [...traceFor(ownerTrace, 'preview', job), ...traceFor(guestTrace, 'play', job)];
+  await titleCard('db', 'EVIDENCE 01 / POSTGRESQL', '同一次任务的草稿与发布指针', '以下是两次只读查询的字段摘录，不是终端录像。',
+    panel('jobs → job_events', code(`job ${job.jobId}\n${published.status} / ${published.stage} / ${published.mode} · 数据库 ${events.length} 行，浏览器 SSE 收到其中 ${stream.deliveredSeqs.length} 行`)) +
+    panel('game_versions → games', code(`game ${job.gameId}\nversion ${job.versionId}\nsource ${published.sourceKind} · published_version_id: NULL → ${published.publishedVersionId}`)),
+    `显式发布 UTC ${published.publishedAt}。预览前匿名鉴权 ${before.preview}，公开 Play 发布前 ${before.play}，发布后 200。`, 9);
+  const line = r => `${r.event}  ${r.elapsedMs} ms  |  ${r.loadAttemptId}${r.versionId ? `\n    version ${r.versionId}` : ''}`;
+  await titleCard('client', 'EVIDENCE 02 / CLIENT', '浏览器日志 · 不是两份不同游戏', '只投影产品 Console 的 [starport.play] 事件；未显示请求头、对象地址或签名。',
+    panel('创作者 · 私有标题后开始', code(trace.slice(0, 2).map(line).join('\n'))) + panel('匿名玩家 · 从自己刚发布的卡进入', code(trace.slice(2).map(line).join('\n'))),
+    `游戏内配乐《${handoff.scoreCue}》：两条谱轨由页面实际启动；作者段含关音乐、重新开启和退出回到草稿。非桌面采声或后期另配。`, 9);
+  const serviceLine = r => `${r.ts.slice(11, 23)}Z  ${r.event}${r.requestId ? `  (${r.requestId})` : ''}\n    ${r.versionId ? `version ${r.versionId}` : `job ${r.jobId}`}`;
+  await titleCard('api', 'EVIDENCE 03 / SERVICES', 'API 和 Worker · 同一任务的服务记录', '从这次隔离运行的 API、Worker 文件只选匹配 job/game/version 的记录。',
+    panel('API', code(logs.api.map(serviceLine).join('\n'))) + panel('Worker', code(logs.worker.map(serviceLine).join('\n'))), '这是实际日志的脱敏摘录。没有引用其他批次、用户终端、麦克风或系统音频。', 9);
+  phase = 'encode, decode every frame, check BGM and all landmarks'; say(phase);
+  await browser.close(); browser = undefined; await db.end(); db = undefined;
+  const media = await capture.encode(ffmpeg, env, families);
+  check(sourceSha256 === await workingFingerprint(), 'runtime/recording sources changed during the take; rebuild and record a fresh run');
+  const receipt = { format: FORMAT, runId: randomUUID(), sourceSha256, prompt: PROMPT, video: { ...media.video, file: name },
+    auth: { register: 201, logout: 204, login: 200 }, job, before, events, stream, handoff, preview, publicPlay, database: { draft, published },
+    client: trace, services: logs, showcases, scores, audio: media.audio, segments: media.segments };
+  verifyReceipt(receipt);
+  await copyFile(media.file, mp4, constants.COPYFILE_EXCL); await writeFile(receiptPath, JSON.stringify(receipt, null, 2) + '\n', { flag: 'wx' });
+  say(`Verified: ${name} (${receipt.video.seconds.toFixed(2)} s, stereo game audio) + ${receiptName(name)}`);
 }
 
-if (process.argv.slice(2).includes('--help')) {
-  say(`Usage: node scripts/record-submission.mjs [--web-url ORIGIN] [--object-url ORIGIN] [--out FILE.mp4]
-Run only against an already running isolated production demo (it registers a disposable account and publishes one local game).
-Pass TEST_WEB_ORIGIN, TEST_OBJECT_ORIGIN, GENERATION_MODE=demo, STAGE_EVIDENCE_DIR, and PGHOST/PGPORT/PGUSER/PGDATABASE/PGPASSWORD.
-Reads api.log and worker.log in STAGE_EVIDENCE_DIR (or project-local SUBMISSION_API_LOG / SUBMISSION_WORKER_LOG there).
-Optional: BROWSER_EXECUTABLE, BROWSER_CHANNEL, FFMPEG_EXECUTABLE, TEST_BROWSER_TIMEOUT_MS.
-Default output: STAGE_EVIDENCE_DIR/submission-demo.mp4 and submission-demo-receipt.json. No network downloads.`);
-} else {
-  try { await record(argumentsFrom(process.argv.slice(2))); }
-  catch (error) {
-    console.error(`[submission] Failed at ${phase}${error instanceof Check ? `: ${error.message}` : ` (${error?.name === 'TimeoutError' ? 'timed out' : 'details withheld'})`}`);
-    process.exitCode = 1;
-  } finally {
-    await browser?.close().catch(() => {});
-    await db?.end().catch(() => {});
-    // Remove only the temporary child directory created by this run.
-    if (temp && tempParent && inside(tempParent, temp) && await realpath(temp).catch(() => '') === temp && basename(temp).startsWith('recording-')) {
+async function checkSeedCatalog(db, families, own) {
+  const { rows } = await db.query(`SELECT v.title, g.id AS "gameId", v.id AS "versionId", v.source_kind AS kind, v.manifest_sha256 AS "manifestSha256",
+    g.owner_id IN ('65d40f74-04fc-48b7-b892-42a7702f09c1','8824309a-d250-4d58-b3d1-abd710c8ad7e') AS seed
+    FROM games g JOIN game_versions v ON (g.id,g.published_version_id)=(v.game_id,v.id)`);
+  const allowed = ['星港拾光','磁暴回廊','星环快递','雾海潮门','废电轨','末班夜邮', ...Object.values(FAMILIES)];
+  check(rows.length <= allowed.length + Number(Boolean(own)) && new Set(rows.map(g => g.title)).size === rows.length && rows.every(g =>
+    isId(g.gameId) && isId(g.versionId) && isDigest(g.manifestSha256) && (g.seed && allowed.includes(g.title) || own && g.title === TITLE && g.gameId === own.gameId && g.versionId === own.versionId)),
+    'not a clean demo catalog; refusing to film other authors or workstation data');
+  check(!families || Object.values(FAMILIES).every(title => rows.some(g => g.title === title && g.kind === 'create')), 'missing a real published four-family seed; use the native submission suite or explicitly --main-only'); return rows;
+}
+
+if (process.argv.slice(2).includes('--help')) say(`Usage: node scripts/record-submission.mjs [--main-only] [--out simple-name.mp4] [--web-url ORIGIN] [--object-url ORIGIN]
+Windows disposable stack (project root): npm run build; $env:STAGE_VERIFY_SUITE='submission'; npm run verify:stage-native
+Direct run requires an isolated, already running loopback production demo: GENERATION_MODE=demo, TEST_WEB_ORIGIN, TEST_OBJECT_ORIGIN,
+STAGE_EVIDENCE_DIR and PGHOST/PGPORT/PGDATABASE/PGUSER/PGPASSWORD. Reads api.log and worker.log only in that run.
+Optional: BROWSER_CHANNEL / BROWSER_EXECUTABLE / FFMPEG_EXECUTABLE. Native wrapper supplies its own disposable environment.
+Output: STAGE_EVIDENCE_DIR/${DEFAULT_VIDEO} and ${receiptName(DEFAULT_VIDEO)}. Requires actual R3 UI SSE, title CTA and game BGM. No downloads, push or commit.`);
+else {
+  try { await record(flagsFrom(process.argv.slice(2), ['--web-url', '--object-url', '--out'], ['--main-only'])); }
+  catch (e) { console.error(`[submission-r3] Failed at ${phase}: ${e instanceof Check ? e.message : e?.name === 'TimeoutError' ? 'UI timeout (check the R3 build/test IDs)' : 'details withheld'}`); process.exitCode = 1; }
+  finally {
+    await browser?.close().catch(() => {}); await db?.end().catch(() => {});
+    if (temp && tempParent && inside(tempParent, temp) && await realpath(temp).catch(() => '') === temp && basename(temp).startsWith('recording-'))
       await rm(temp, { recursive: true, force: true, maxRetries: 4, retryDelay: 150 }).catch(() => {});
-    }
   }
 }

@@ -6,6 +6,7 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
+import { enterPlayer } from '../tests/player-browser.mjs';
 
 // Default: actual anonymous Home → Play on loopback Compose, no request mocks.
 // --fixture: built frontend + two local HTTP servers for controlled bad artifacts.
@@ -51,25 +52,25 @@ const cases = {
   schema: 'SPEC', 'missing-image': 'SPEC', png: 'IMAGE', 'bad-path': 'MANIFEST',
   index: 'MANIFEST', 'wrong-origin': 'DESCRIPTOR', 'expired-changed': 'VERSION_CHANGED',
 };
-const modes = ['good', 'expired', ...Object.keys(cases)];
-function artifactFor(gameId, versionId, mode, web, objects, count) {
-  const title = '验证 <b>轨道</b>';
-  const spec = {
-    schema: 'arcade.game/1', title, instructions: '用方向键移动，拾取一颗星。', durationSec: 10,
+const modes = ['good', 'expired', 'checkpoint', ...Object.keys(cases)];
+function artifactFor(gameId, versionId, mode, web, objects, count, checkpointSpec) {
+  const spec = mode === 'checkpoint' ? checkpointSpec : {
+    schema: 'arcade.game/1', title: '验证 <b>轨道</b>', instructions: '用方向键移动，拾取一颗星。', durationSec: 10,
     player: { move: 'arrows', speed: 4, hp: 2, imageRef: 'player' },
     entities: [{ id: 'star', kind: 'pickup', motion: 'fall', everyMs: 500 }],
     onTouch: [{ entity: 'star', op: 'score', amount: 1, consume: true }],
     win: { when: 'scoreAtLeast', value: 1 }, lose: ['hpZero', 'timeout'],
   };
+  const { title } = spec;
   if (mode === 'schema') spec.unknownField = 'not part of the rules schema';
   const root = `/fixture/games/${gameId}/${versionId}/attempt-1`;
   const signed = name => `${objects}${root}/${name}?fixture=${count}`;
   const files = [
     { id: 'spec', path: 'game.json', kind: 'rules', mime: 'application/json', data: json(spec) },
     { id: 'cover', path: 'cover.png', kind: 'image', mime: 'image/png', data: mode === 'png' ? Buffer.from('not an image') : png(64, 32, [43, 60, 120]) },
-    ...(mode === 'missing-image' ? [] : [{ id: 'player', path: 'assets/player.png', kind: 'image', mime: 'image/png', data: png(16, 16, [25, 237, 87]) }]),
+    ...(!spec.player.imageRef || mode === 'missing-image' ? [] : [{ id: 'player', path: 'assets/player.png', kind: 'image', mime: 'image/png', data: png(16, 16, [25, 237, 87]) }]),
   ];
-  const manifest = json({ format: 'arcade.manifest/1', versionId, runtime: 'arcade.canvas/1', entry: 'spec',
+  const manifest = json({ format: 'arcade.manifest/1', versionId, runtime: mode === 'checkpoint' ? 'arcade.stage/1' : 'arcade.canvas/1', entry: 'spec',
     files: files.map(({ id, path, kind, mime, data }) => ({ id, path: mode === 'bad-path' && id === 'spec' ? '../game.json' : path,
       kind, mime, bytes: data.length, sha256: digest(data) })) });
   const downloads = Object.fromEntries(files.map(({ id, path, data }) => [id, { url: signed(path), bytes: data.length, sha256: digest(data) }]));
@@ -87,6 +88,8 @@ function artifactFor(gameId, versionId, mode, web, objects, count) {
 
 async function startFixture() {
   await readFile(join(dist, 'index.html'));
+  const { makeCheckpointSpec, checkSaveAcrossTabs } = await import('../tests/player-browser-fixture.mjs');
+  const checkpointSpec = makeCheckpointSpec();
   const servers = [];
   const counts = new Map(), files = new Map();
   const canaries = [];
@@ -108,7 +111,7 @@ async function startFixture() {
   function make(gameId, count) {
     const mode = gameId.slice('fixture-'.length);
     const versionId = `${gameId}-v${mode === 'expired-changed' && count > 1 ? 2 : 1}`;
-    const item = artifactFor(gameId, versionId, mode, web, objects, count);
+    const item = artifactFor(gameId, versionId, mode, web, objects, count, checkpointSpec);
     for (const file of item.served) files.set(file.pathname, file);
     return item;
   }
@@ -145,7 +148,7 @@ async function startFixture() {
       }
       send(res, 200, await readFile(join(dist, 'index.html')), 'text/html; charset=utf-8');
     });
-    return { web, objects, close, counts, canaries };
+    return { web, objects, close, counts, canaries, checkSaves: ctx => checkSaveAcrossTabs(ctx, web, checkpointSpec) };
   } catch (error) { await close(); throw error; }
 }
 
@@ -169,18 +172,24 @@ async function fromHome(page, web, objectOrigin) {
     const specified = process.env.TEST_PLAY_GAME_ID;
     if (specified && !idPattern.test(specified)) throw new Error('Invalid requested game ID');
     const links = page.getByTestId('game-card').getByTestId('play-link');
-    const link = specified ? links.and(page.locator(`[href="/games/${specified}"]`)) : links.first();
+    // M1's keyboard and timed outcome assertions are for arcade rules, not a campaign now listed first.
+    const link = specified ? links.and(page.locator(`[href="/games/${specified}"]`)) : page.getByTestId('catalog-short').getByTestId('play-link').first();
     const href = await link.getAttribute('href');
     const gameId = /^\/games\/([A-Za-z0-9_-]{1,80})$/u.exec(href)?.[1];
     assert.ok(gameId);
     const descriptor = page.waitForResponse(response => new URL(response.url()).pathname === `/api/games/${gameId}/play`);
     const catalog = await page.evaluate(async () => (await fetch('/api/games', { cache: 'no-store' })).json());
-    const versionId = catalog.items.find(item => item.gameId === gameId)?.publishedVersionId;
+    const { publishedVersionId: versionId, title } = catalog.items.find(item => item.gameId === gameId) ?? {};
     assert.match(versionId ?? '', idPattern);
-    await link.click();
-    step = 'verified remote assets and runner readiness';
-    await status(page, 'ready');
-    assert.equal(await page.getByTestId('play-version').getAttribute('data-version-id'), versionId);
+    step = 'anonymous verified title, idle input and real Start';
+    const titleScreen = await enterPlayer(page, { title, open: () => link.click(), observeIdle: true, timeout: actionTimeout });
+    step = 'version is available on demand, not in the player HUD';
+    const diagnostics = page.getByTestId('play-diagnostics'), version = diagnostics.getByTestId('play-version');
+    assert.equal(await version.isVisible(), false);
+    await diagnostics.getByTestId('play-diagnostics-toggle').click();
+    await version.waitFor();
+    assert.equal(await version.getAttribute('data-version-id'), versionId);
+    await diagnostics.getByTestId('play-diagnostics-toggle').click();
     const ticketResponse = await descriptor;
     assert.equal(ticketResponse.status(), 200);
     const ticket = await ticketResponse.json();
@@ -208,7 +217,8 @@ async function fromHome(page, web, objectOrigin) {
       proof.push({ id, path: url.pathname, status: response.status(), bytes: data.length });
     }
     assert.ok(spec);
-    return { gameId, versionId, proof, spec };
+    assert.equal(spec.title, title);
+    return { gameId, versionId, proof, spec, titleScreen };
   } finally { page.off('response', objectResponse); }
 }
 
@@ -287,12 +297,14 @@ try {
   browser = await chromium.launch({ executablePath: process.env.BROWSER_EXECUTABLE || undefined,
     channel: process.env.BROWSER_EXECUTABLE ? undefined : process.env.BROWSER_CHANNEL || (process.platform === 'win32' ? 'msedge' : undefined),
     headless: true, args: ['--disable-background-networking', '--no-first-run'] });
-  const context = await browser.newContext({ serviceWorkers: 'block' });
-  // Local proof only; even unexpected page requests cannot go to third-party hosts.
-  await context.route('**/*', route => {
-    const url = new URL(route.request().url());
-    return [web, objects].includes(url.origin) ? route.continue() : route.abort();
-  });
+  async function contextFor(options = {}) {
+    const ctx = await browser.newContext({ serviceWorkers: 'block', ...options });
+    // Local proof only; even unexpected page requests cannot go to third-party hosts.
+    await ctx.route('**/*', route => [web, objects].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort());
+    return ctx;
+  }
+  const context = await contextFor();
+  assert.equal((await context.request.get(`${web}/api/auth/me`)).status(), 401, 'M1 Play must work anonymously');
   if (fixtureMode) await context.addCookies([{ name: 'play_fixture_canary', value: 'not-a-secret', url: web }]);
   const page = await context.newPage();
   page.setDefaultTimeout(actionTimeout);
@@ -318,6 +330,7 @@ try {
   assert.equal(await page.getByTestId('play-state').getAttribute('data-elapsed-ms'), '0');
   await page.getByTestId('play-exit').click();
   await page.getByTestId('play-link').first().waitFor();
+  let narrowTitle, scopedSave;
   if (fixture) {
     for (const [mode, code] of Object.entries(cases)) {
       step = `fixture rejects ${mode}`;
@@ -326,18 +339,27 @@ try {
       assert.equal(await page.getByTestId('play-error').getAttribute('data-code'), code);
       assert.equal(await page.getByTestId('play-runner').count(), 0);
       assert.equal(await page.getByTestId('play-state').count(), 0);
+      assert.equal(await page.getByTestId('play-start').count(), 0);
+      assert.equal(await page.getByTestId('play-resume').count(), 0);
       assert.equal(await page.getByTestId('play-retry').isVisible(), true);
       assert.equal(fixture.counts.get(`fixture-${mode}`), mode === 'expired-changed' ? 2 : 1);
     }
-    step = 'expired ticket refreshes once for the same version';
-    await page.goto(`${web}/games/fixture-expired`);
-    await status(page, 'ready');
+    step = 'anonymous 390px title, expired ticket refreshes once for the same version';
+    const phone = await contextFor({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+    try {
+      const mobile = await phone.newPage();
+      await mobile.goto(`${web}/games/fixture-expired`);
+      narrowTitle = await enterPlayer(mobile, { title: spec.title, touch: true, observeIdle: true, timeout: actionTimeout });
+      assert.equal(await mobile.getByTestId('play-state').getAttribute('data-elapsed-ms'), '0');
+    } finally { await phone.close(); }
     assert.equal(fixture.counts.get('fixture-expired'), 2);
+    step = 'two tabs: earn, continue and replace a real checkpoint';
+    scopedSave = await fixture.checkSaves(context);
     assert.equal(fixture.canaries.length, 0);
   }
   console.log(JSON.stringify({ mode: fixtureMode ? 'loopback HTTP fixture' : 'real deployed loopback', browser: browser.version(),
     ...evidence, isolation: 'opaque origin + enforced CSP', keyboard: outcome,
-    ...(fixture ? { refused: cases, expiredSameVersion: true } : {}) }, null, 2));
+    ...(fixture ? { refused: cases, expiredSameVersion: true, narrowTitle, scopedSave } : {}) }, null, 2));
 } catch (error) {
   // Do not print Playwright error stacks, request objects, or any signed query values.
   console.error(`M1 Play check failed at ${step} (${error?.name ?? 'Error'}). URLs and headers omitted.`);

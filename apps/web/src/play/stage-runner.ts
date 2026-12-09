@@ -1,3 +1,4 @@
+import { cancelGameFrame, gameFrame, gameNow } from './frame-clock.ts';
 import { adventureStats, noInput, stageStep, stepAdventure } from '../../../../packages/runtime/src/stage/adventure.ts';
 import { restoreAdventure } from '../../../../packages/runtime/src/stage/checkpoint.ts';
 import type { AdventureCheckpoint, StageCheckpoint } from '../../../../packages/runtime/src/stage/checkpoint.ts';
@@ -153,7 +154,7 @@ function adventurePainter(ctx:CanvasRenderingContext2D,spec:AdventureSpec,bitmap
     text(ctx,open?'条件已满足':'出口尚未开放',795,573,14,open?accent:warm,true,116);
     if(s.clearTicks || s.result!=='playing') {
       fill(ctx,265,234,430,107,'#0b1326f2',13);text(ctx,s.result==='won'?'任务完成':s.result==='lost'?eventLabels[s.event]:'这处已通过',300,279,29,s.result==='lost'?'#fbb3ad':accent,true);
-      text(ctx,s.result==='playing'?'正在前往首章的下一处…':s.result==='won'?'本章的行动已改变终点状态。':s.part>0?'从检查点重试，或从头重开。':'从头重开，再试一次。',300,314,16,'#dce7f3');
+      text(ctx,s.result==='playing'?'正在前往首章的下一处…':s.result==='won'?'这一程走完了。':s.part>0?'从上次存档处再试一次。':'从头重开，再试一次。',300,314,16,'#dce7f3');
     }
   };
 }
@@ -198,10 +199,10 @@ export function startStage(canvas:HTMLCanvasElement,ctx:CanvasRenderingContext2D
       draw(state);updateControls();
       if(state.result!=='playing'){ report('END',adventureStats(state));return; }
       if(state.tick>seen&&(save||state.tick-seen>=3)){ seen=state.tick;report('STATE',adventureStats(state),save);save=undefined; }
-      raf=requestAnimationFrame(tick);
+      raf=gameFrame(tick);
     } catch { fail(); }
   }
-  function play(){if(!started&&state.result==='playing'){started=true;last=performance.now();raf=requestAnimationFrame(tick);}}
+  function play(){if(!started&&state.result==='playing'){started=true;last=gameNow();raf=gameFrame(tick);}}
   function clear(){keys.clear();action=noInput;}
   canvas.addEventListener('keydown',event=>{
     const k=event.key.toLowerCase();if (!allowed.has(k)||event.ctrlKey||event.metaKey||event.altKey) return;
@@ -218,5 +219,5 @@ export function startStage(canvas:HTMLCanvasElement,ctx:CanvasRenderingContext2D
   },opt);
   window.addEventListener('blur',clear,opt);canvas.addEventListener('blur',clear,opt);document.addEventListener('visibilitychange',clear,opt);
   draw(state);updateControls();report('READY',adventureStats(state));
-  return ()=>{closed=true;handlers.abort();cancelAnimationFrame(raf);controls.remove();document.body.classList.remove('adventure-frame');};
+  return ()=>{closed=true;handlers.abort();cancelGameFrame(raf);controls.remove();document.body.classList.remove('adventure-frame');};
 }

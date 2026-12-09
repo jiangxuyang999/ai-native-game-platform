@@ -1,3 +1,4 @@
+import { enterPlayer } from '../tests/player-browser.mjs';
 import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -57,12 +58,12 @@ try {
     await h.goto(web);
     const shownRemote=new Set(),observe=r=>{const u=new URL(r.url());if(u.origin===objects&&r.status()===200)shownRemote.add(u.pathname.split('/').at(-1));};
     h.on('response',observe);
-    await h.getByTestId('catalog-chapters').locator(`[href="/games/${seed.gameId}"]`).click();
-    await h.locator('[data-testid="play-status"][data-state="ready"]').waitFor();
+    const card=h.getByTestId('catalog-chapters').locator(`[href="/games/${seed.gameId}"]`);
+    const publicTitle=await enterPlayer(h,{title:shown.title,open:()=>card.click(),observeIdle:true});
     h.off('response',observe);
     assert.equal(await h.getByTestId('play-version').getAttribute('data-version-id'),seed.versionId);
     assert.deepEqual([...shownRemote].filter(f=>['cover.png','game.json','manifest.json'].includes(f)).sort(),['cover.png','game.json','manifest.json']);
-    await w.goto(`${web}/create`);
+    await w.goto(`${web}/create`);await w.getByTestId('create-workspace').waitFor();
     if(await w.getByTestId('create-new').isVisible())await w.getByTestId('create-new').click();
     await w.getByTestId('create-prompt').fill(sample.input.prompt);
     await w.getByTestId('create-options').click();
@@ -80,7 +81,9 @@ try {
     const {spec:ordinary}=await checkSpec(author,`${web}/api/versions/${job.versionId}/preview`);
     assert.deepEqual(shown,ordinary,'ordinary Create and showcase use the same rules for the exact prompt');
     assert.equal((await guest.request.get(`${web}/api/games/${job.gameId}/play`)).status(),404);
-    proof.chapters.push({title:shown.title,genre:sample.genre,seed:{jobId:seed.jobId,versionId:seed.versionId,gameId:seed.gameId},
+    const previewTitle=await enterPlayer(w,{title:ordinary.title,open:()=>w.getByTestId('create-preview').click(),observeIdle:true});
+    assert.equal(await w.getByTestId('play-version').getAttribute('data-version-id'),job.versionId);
+    proof.chapters.push({publicTitle,previewTitle,title:shown.title,genre:sample.genre,seed:{jobId:seed.jobId,versionId:seed.versionId,gameId:seed.gameId},
       ordinary:{jobId,versionId:job.versionId,gameId:job.gameId},sameRuleData:true,anonymousPlay:true,ordinaryStillPrivate:true});
   }
   assert.equal((await checkResponse(await guest.request.get(`${web}/api/games`)).json()).items.length,6);

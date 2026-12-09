@@ -10,7 +10,7 @@ function expeditions(): GridChapter[] {
   return [
     {
       name: '分线口', location: '河背巷外 · 三岔电轨', speaker: '学徒禾灯',
-      opening: '档案舱响了三遍，佟师傅却盯着另一头的病房灯。她把两截电线递给我：「先看哪条线有波。两边都响就分开布，下一拨全挤一边，再想想是加塔，还是花同样的电荷强化一座塔。强化了也得多供电。」',
+      opening: '病房那盏灯亮着。来波了，别让它熄。',
       closing: '档案回执都齐了。可病房那边的窗一格格亮过来，我才知道，舱里的护壳不是表上画的方块。配电柜里只够带走一箱东西。',
       slots: [[3, 8, 14], [4, 9, 15]], credits: 7, hull: [3, 3], losses: [1, 1], watts: 5,
       waves: [
@@ -26,7 +26,7 @@ function expeditions(): GridChapter[] {
     },
     {
       name: '断桥诊所', location: '悬桥东堤 · 临时病房', speaker: '值夜护士周檐',
-      opening: '桥断了，备用线路从病房窗下经过。「下轨接的是呼吸泵，不能闪一下。」护士把手伸出窗外，指的是出口，不是暴雨扑来的那一头。',
+      opening: '窗底那根细线连着呼吸泵。一闪也不行。',
       closing: '呼吸泵没停。周檐在车尾挂上一枚铜铃：「有时候先听见铃，才知道有人等电。」她给了我夜市的旧线图。',
       slots: [[2, 7, 11, 16], [3, 6, 12, 16]], credits: 11, hull: [5, 4], losses: [2, 0], watts: 7,
       waves: [
@@ -39,7 +39,7 @@ function expeditions(): GridChapter[] {
     },
     {
       name: '铜铃夜市', location: '铃棚底下 · 沿街电槽', speaker: '卖铃的阿绫',
-      opening: '七号摊把铜铃敲了两遍，轨上就多了一个紫环。那不像浪涌。试试用应答台先验码；穿甲塔不会打未验码的紫环，吸波塔可认不出谁是自己人。',
+      opening: '七号摊连敲两遍铜铃。轨上的紫环，是她，不是雷。',
       closing: '每过一波，末尾都回同一句「借个道」。阿绫说那是对面棚子的台呼。井里还压着能读更远的镜芯，原图却没画井里的反接线。',
       slots: [[2, 5, 10, 13, 17], [1, 6, 9, 13, 16]], credits: 13, hull: [5, 5], losses: [1, 2], watts: 8,
       waves: [
@@ -56,7 +56,7 @@ function expeditions(): GridChapter[] {
     },
     {
       name: '折返线', location: '回声井口 · 双头折返闸', speaker: '检修员石榫',
-      opening: '石榫指着轨道两端：「闸后没有固定的左入口。你少给一瓦，先断的塔也会随着入口换边。每波开闸前抄一遍箭头。」',
+      opening: '听，闸背后也响了。今天的雷会折回来。',
       closing: '来波倒着走，呼号还是河背巷七号。把方向抄进手册之后，我把「干扰」两个字圈了起来：旧工单从没让我们去验过那个频道。',
       slots: [[2, 6, 9, 12, 16], [2, 5, 10, 14, 17]], credits: 14, hull: [6, 6], losses: [2, 2], watts: 9,
       waves: [
@@ -70,7 +70,7 @@ function expeditions(): GridChapter[] {
     },
     {
       name: '承认那是呼救', location: '废中继所 · 七号窗旁线', speaker: '七号窗报话员',
-      opening: '「这里不在地图上。风暴盖住了门，要借你们的轨道喊一声。」紫环要原样到应答台再出站。可别为了送呼号就放装甲波进去。',
+      opening: '这里是七号窗。地图上没有我们，能借你的线说一句吗？',
       closing: '七号窗的人听见我们答话了。港务会愿意专设一个频道；邻站想自己接线。两边都让我签字。该由谁来认出下一声敲门？',
       slots: [[1, 5, 8, 12, 16], [3, 6, 10, 14, 17]], credits: 16, hull: [6, 6], losses: [0, 2], watts: 10,
       waves: [
@@ -88,7 +88,7 @@ function expeditions(): GridChapter[] {
     },
     {
       name: '双站交班', location: '潮门末站 · 两窗一厅', speaker: '老值守佟辛',
-      opening: '佟师傅把以前误记作浪涌的三份工单翻过来，背面写着回信的办法。「看看你一路带来的布线和两窗的约定。末波过完，听一听谁来替你值班。」',
+      opening: '我把总闸交给你了。听见谁，就让谁的声音穿过去。',
       closing: '最后一串呼号穿出风暴。佟师傅没去关窗，她把夜班表上自己的名字擦掉，把笔搁到了灯下。',
       slots: [[2, 5, 9, 13, 16], [1, 5, 8, 12, 16]], credits: 17, hull: [6, 6], losses: [1, 1], watts: 11,
       waves: [
@@ -112,7 +112,7 @@ export function buildGridCampaign(base: GridBase, flavor: Flavor): GridSpec {
     const main = flavor.feature, spare = main === 0 ? 1 : 0;
     chapter.losses[main] = 0;
     chapter.losses[spare] = Math.max(1, chapter.losses[spare]);
-    if (part === 1 && main === 0) chapter.opening = chapter.opening.replace('下轨接的是呼吸泵', '上轨接的是呼吸泵');
+    if (part === 1) chapter.opening = chapter.opening.replace('窗底那根细线连着呼吸泵', main === 0 ? '上轨接的是呼吸泵' : '下轨接的是呼吸泵');
     if (setting) chapter.location = `${setting} · ${chapter.name}`;
     chapter.opening = `调度单：${main === 0 ? '上轨' : '下轨'}护舱须零损。${chapter.opening}`;
     return chapter;

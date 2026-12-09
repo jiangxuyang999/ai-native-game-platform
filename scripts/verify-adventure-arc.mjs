@@ -1,3 +1,4 @@
+import { enterPlayer } from '../tests/player-browser.mjs';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { mkdir, realpath, writeFile } from 'node:fs/promises';
@@ -16,7 +17,6 @@ const browser=await chromium.launch({headless:true,...(process.env.BROWSER_EXECU
 const idea='「逆流水塔」遗迹深处的铜泵间，桥断了，无战斗。\n先把货箱送到前哨，再';
 const proof={mode:'demo',scope:'automated real browser and local services; synthetic no-attachment A/B',run:[]};
 let phase='setup';
-const ready=p=>p.locator('[data-testid="play-status"][data-state="ready"]').waitFor({timeout:18_000});
 const frame=p=>p.frameLocator('iframe[data-testid="play-runner"]');
 const wait=(page,expected)=>page.waitForFunction(want=>{
   const state=document.querySelector('[data-testid="play-state"]')?.dataset;
@@ -65,12 +65,12 @@ try {
     const spec=await(await owner.request.get(descriptor.downloads.spec.url)).json();const [room,next]=spec.rooms;
     assert.equal(spec.biome,'ruins');assert.deepEqual([room.goal,next.goal],['deliver',entry.goal]);rules.push(spec);
     phase=`private preview ${entry.goal}`;
-    await page.getByTestId('create-preview').click();await ready(page);await collect(page,room);await wait(page,{chapter:2});
+    await page.getByTestId('create-preview').click();await enterPlayer(page,{title:spec.title});await collect(page,room);await wait(page,{chapter:2});
     await page.getByTestId('play-exit').click();await page.getByTestId('create-publish').click();await page.getByTestId('create-public-link').waitFor();
     phase=`anonymous outcome ${entry.goal}`;
     const files=new Set();const observe=r=>{const url=new URL(r.url());if(url.origin===object&&r.status()===200)files.add(url.pathname.split('/').at(-1));};
     publicPage.on('response',observe);
-    await publicPage.goto(`${web}/games/${job.gameId}`);await ready(publicPage);publicPage.off('response',observe);
+    await publicPage.goto(`${web}/games/${job.gameId}`);await enterPlayer(publicPage,{title:spec.title});publicPage.off('response',observe);
     assert.deepEqual([...files].sort(),['cover.png','game.json','manifest.json']);
     assert.equal(await publicPage.getByTestId('play-version').getAttribute('data-version-id'),job.versionId);
     await wait(publicPage,{chapter:1});await collect(publicPage,room);await wait(publicPage,{chapter:2});

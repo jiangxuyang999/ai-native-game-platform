@@ -24,7 +24,7 @@ export function buildArchiveCampaign(
   const chapters: ArchiveChapter[] = [
     {
       name: '邮戳和两只钟', location: `${district} · 死信科`, speaker: '值夜员 许砚',
-      opening: '退回来的是一封没拆开的信。地址写着「河背巷七号窗」，退件栏却盖了「查无此街」。多年前同一地址由带你上夜班的师傅签收。先查当夜蓝袋的封条：邮戳时刻能直接与离船栏比较吗？',
+      opening: '退件上盖着「查无此街」。可七号窗的信，我师傅亲手签收过。',
       closing: !stampedBefore
         ? '封袋确实晚于挂牌离栈，却不能据此认定信走丢在谁手里。转接票 B-17 把卷宗带到下一潮的七号窗。'
         : '封袋实际早于离栈。误班指控撤下，空着的登船格仍不填；下一卷用 B-17 追查七号窗。',
@@ -43,7 +43,7 @@ export function buildArchiveCampaign(
     },
     {
       name: '两个七号窗', location: `${district} · 河背水道`, speaker: '绘图员 唐禾',
-      opening: 'B-17 的转接票只写「七号窗」。低潮素描画着一扇留窗的旧楼；满潮描片的栈桥上，也有一块写七号的木牌。两张图不是用同一枚岸钉起笔。',
+      opening: '这两张都是七号窗。一个在岸上，一个跟着潮水走。',
       closing: '七号是随潮挪动的窗口，不是门牌。你圈出浮窗的落点，却没有替空白的街册填上住户。路线图下角留下 B-17 的背巷滑轨。',
       places: ['低图测绘室', '浮桥图架', '镇册窗口'], instrument: 'overlay', readings: overlay,
       clues: [
@@ -64,7 +64,7 @@ export function buildArchiveCampaign(
     },
     {
       name: '蓝邮袋没有上岸', location: `${district} · 背巷滑轨`, speaker: '取袋员 罗生',
-      opening: '岸柜说没见过蓝袋，吊槽却保留了 B-17 的磅单。蓝色邮袋不止一个。先认内胆，再用取袋条拼回蓝袋经过的三个交接点。',
+      opening: '我没把蓝袋送去岸柜。不信的话，吊槽下还夹着那张磅单。',
       closing: '蓝袋从船边吊槽转进背巷滑轨，没有经过岸柜。你没给袋中那封信补写签收，带走的是滑轨岗三份去处不明的抄件。',
       places: ['秤房证物台', '船边吊槽', '背巷取袋点'], instrument: 'weight', readings: weight,
       clues: [
@@ -81,7 +81,7 @@ export function buildArchiveCampaign(
     },
     {
       name: '三个目击人，只有一个消息来源', location: `${district} · 走件底账`, speaker: '夜簿员 岑婆婆',
-      opening: '报社、护桥人和船务摘要都称船去「七号仓」。三个不同的抬头，未必是三次目击。沿卷边编号找源件，再取一份不靠转发的底账。',
+      opening: '写七号仓的有三个人。问谁亲眼见过，他们却都把手指向报纸。',
       closing: '三份「七号仓」折回同一通知；独立底账支持浮桥卸袋。岑婆婆同意你核对原退件章，但看原模不等于获准公开姓名。',
       places: ['抄件室', '船务房', '旧渡口'], instrument: 'lineage', readings: lineage,
       clues: [
@@ -104,7 +104,7 @@ export function buildArchiveCampaign(
     },
     {
       name: '谁改了退件章', location: `${district} · 退件用章室`, speaker: '保管员 程沅',
-      opening: '封套上「查无此街」四字正中有一线没着墨。刻刀登记跟着师傅的名字，可那人刻过的不止一枚。把印痕合上，再查哪一枚实际启用、那天谁有权用。',
+      opening: '刻章的是我。盖在那封信上的，可未必是我刻的第一枚。',
       closing: '盖章依据的是窗口退出夜间营业名录，并非全街搬空。你把刻章、启用、实际盖章分开入卷，可以据潮位找回能用的邮路。',
       places: ['印蜡证物台', '用章馆藏', '夜班登记窗'], instrument: 'imprint', readings: imprint,
       clues: [
@@ -127,7 +127,7 @@ export function buildArchiveCampaign(
     },
     {
       name: '给不存在的街投一次信', location: `${district} · 末班夜邮`, speaker: '七号窗的收件人',
-      opening: '原信仍在死信科。沿上卷证实的路线，还有三趟能申请的发班；浮桥开过一次便收。把潮窗、航时、交接点对齐，亲手把信送到会移动的七号窗。',
+      opening: '信留到现在，里头的人怕是睡了。别把它再退回去。',
       closing: '七号窗收了原信，纸背留下日期、时刻和确认的公开范围。把回执放入柜格，这才算一次送达。',
       places: ['死信科', '浮桥岗', '七号窗'], instrument: 'dispatch', readings: dispatch,
       clues: [

@@ -132,20 +132,26 @@ function parseEvent(value: unknown): JobEvent {
     role: shortText(item.role, 64), inputSummary: summaryText(item.inputSummary), outputSummary: summaryText(item.outputSummary) };
 }
 
-export async function readJob(jobId: string, signal: AbortSignal): Promise<JobDetail> {
-  if (!isId(jobId)) invalidResponse();
-  const data = record(await jsonRequest(`/api/jobs/${jobId}`, signal, [200]));
-  if (!data || data.jobId !== jobId || !oneOf(statusValues, data.status) || !oneOf(stageValues, data.stage) ||
+/** Snapshots may be unordered (legacy); a stream batch must already be in wire order. */
+export function parseJobDetail(jobId: string, value: unknown, kind: 'snapshot' | 'delta' = 'snapshot'): JobDetail {
+  const data = record(value);
+  if (!isId(jobId) || !data || data.jobId !== jobId || !oneOf(statusValues, data.status) || !oneOf(stageValues, data.stage) ||
       (data.mode !== 'demo' && data.mode !== 'live') || !Array.isArray(data.events)) invalidResponse();
-  const events = data.events.map(parseEvent).sort((a, b) => a.seq - b.seq);
-  if (events.some((event, index) => event.seq === events[index - 1]?.seq)) invalidResponse();
+  const events = data.events.map(parseEvent);
+  if (kind === 'snapshot') events.sort((a, b) => a.seq - b.seq);
+  if (events.some((event, index) => index > 0 && event.seq <= events[index - 1]!.seq)) invalidResponse();
   const error = record(data.error);
   const message = shortText(error?.message, 480);
+  const failure = isTag(error?.code) && message ? { code: error.code, message } : undefined;
   const versionId = isId(data.versionId) ? data.versionId : undefined;
-  if (data.status === 'succeeded' && !versionId) invalidResponse();
+  if ((data.status === 'succeeded' && !versionId) || (kind === 'delta' && data.status === 'failed' && !failure)) invalidResponse();
   return { jobId, status: data.status, stage: data.stage, mode: data.mode, events,
-    gameId: isId(data.gameId) ? data.gameId : undefined, versionId,
-    error: isTag(error?.code) && message ? { code: error.code, message } : undefined };
+    gameId: isId(data.gameId) ? data.gameId : undefined, versionId, error: failure };
+}
+
+export async function readJob(jobId: string, signal: AbortSignal): Promise<JobDetail> {
+  if (!isId(jobId)) invalidResponse();
+  return parseJobDetail(jobId, await jsonRequest(`/api/jobs/${jobId}`, signal, [200]));
 }
 
 export function parsePublication(value: unknown): PublishReceipt | undefined {

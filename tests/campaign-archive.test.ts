@@ -248,9 +248,52 @@ test('browser click replay clears all six cases and a second receipt path under 
     const run = async (spec: ArchiveSpec, part: number, votes: readonly Vote[]) => {
       await frame.evaluate(({ spec, part, votes }) => (window as unknown as Controls).mountCase(spec, part, votes), { spec, part, votes });
       assert.equal(await target.getAttribute('data-instrument'), archiveOps[part]);
+      if (part === 0) {
+        const original = frame.getByTestId('archive-examine-0');
+        const inspection = frame.getByTestId('archive-inspection-mat');
+        await original.scrollIntoViewIfNeeded();
+        await inspection.scrollIntoViewIfNeeded();
+        assert.equal(await frame.getByTestId('archive-count').textContent(), '入卷 0/6');
+        assert.equal(await inspection.getByTestId('archive-reading').count(), 0);
+        const from = await original.boundingBox(), to = await inspection.boundingBox();
+        assert.ok(from && to);
+        await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+        await page.mouse.up();
+        assert.equal(await frame.getByTestId('archive-count').textContent(), '入卷 1/6');
+        assert.equal(await frame.getByTestId('archive-examine-0').getAttribute('data-filed'), 'true');
+        assert.match((await inspection.getByTestId('archive-reading').innerText()), /港钟 02:09，分拣钟 02:13/u);
+      }
       const w = getWitness(spec, part, votes), { verify, submit } = split(w);
       for (const [i, a] of w.entries()) {
         if (part === 0 && i === verify) {
+          const dial = frame.getByTestId('archive-clock-dial');
+          const readout = frame.getByTestId('archive-clock-read');
+          const baseOffset = Number(await dial.getAttribute('aria-valuenow'));
+          const direction = baseOffset < 7 ? 1 : -1;
+          const initialReading = await readout.textContent();
+          await dial.press(direction > 0 ? 'ArrowRight' : 'ArrowLeft');
+          assert.equal(await dial.getAttribute('aria-valuenow'), String(baseOffset + direction));
+          const keyboardReading = await readout.textContent();
+          assert.notEqual(keyboardReading, initialReading);
+          const bounds = await dial.boundingBox();
+          assert.ok(bounds);
+          const centerX = bounds.x + bounds.width / 2;
+          const centerY = bounds.y + bounds.height * 54 / 128;
+          const radius = Math.min(bounds.width, bounds.height) * 0.24;
+          const angle = -direction * 12 * Math.PI / 180;
+          const startX = centerX, startY = centerY - radius;
+          const endX = centerX + Math.sin(angle) * radius, endY = centerY - Math.cos(angle) * radius;
+          await page.mouse.move(startX, startY);
+          await page.mouse.down();
+          await page.mouse.move(endX, endY, { steps: 5 });
+          await page.mouse.up();
+          assert.equal(await dial.getAttribute('aria-valuenow'), String(baseOffset + direction * 3));
+          assert.notEqual(await readout.textContent(), keyboardReading);
+          for (let step = 0; step < 3; step++) await dial.press(direction > 0 ? 'ArrowLeft' : 'ArrowRight');
+          assert.equal(await dial.getAttribute('aria-valuenow'), String(baseOffset));
+          assert.equal(await readout.textContent(), initialReading);
           await click({ type: 'clock-turn', delta: 1 });
           await click({ type: 'verify' });
           assert.equal(await frame.getByTestId('archive-feedback').getAttribute('data-kind'), 'contradiction');

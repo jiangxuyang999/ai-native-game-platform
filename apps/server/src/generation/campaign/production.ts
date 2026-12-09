@@ -1,3 +1,4 @@
+import { designDirection } from '../art-director.ts';
 import { artifactBudget } from '@starport/contracts';
 import type { GameDifficulty, GamePreferences, GameStyle } from '@starport/contracts';
 import { campaignForks, campaignSchema, chapterCount, validateCampaignSpec } from '../../../../../packages/runtime/src/campaign/spec.ts';
@@ -82,7 +83,7 @@ export function planCampaign(prompt:string,prefs:GamePreferences,imageRef:boolea
 }
 
 export function campaignPlanSummary(plan:CampaignPlan) {
-  return { family:plan.family, length:'campaign', source:plan.source, chapters:plan.beats.length, beats:plan.beats,
+  return { ...designDirection(plan.family),family:plan.family, length:'campaign', source:plan.source, chapters:plan.beats.length, beats:plan.beats,
     difficulty:plan.difficulty, style:plan.style, hasPlayerImage:plan.imageRef, provider:'bounded-demo',
     endCondition:familyInstructions[plan.family], artKit:artKits[plan.family], artMode:'trusted-library',
     ...(plan.family==='mystery'?{clockDelta:plan.clock[1]-plan.clock[0],stamp:plan.clock[2],departure:plan.clock[3]}:

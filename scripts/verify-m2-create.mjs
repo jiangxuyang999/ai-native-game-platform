@@ -4,6 +4,8 @@ import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
+import { enterPlayer } from '../tests/player-browser.mjs';
+import { assertArtHandoff } from './verify-role-order.mjs';
 import { canvasRuntime, campaignRuntime, rogueRuntime } from '@starport/contracts';
 import { fullShowcase } from '../apps/server/src/showcase-inputs.ts';
 import { archiveActionTestId, proveArchive } from '../packages/runtime/src/campaign/archive.ts';
@@ -68,12 +70,15 @@ async function register(ctx) {
 }
 
 async function jobTerminal(page, jobId) {
-  const terminal = await page.waitForResponse(async response => {
-    if (!at(response, `/api/jobs/${jobId}`) || response.status() !== 200) return false;
-    const data = await response.json().catch(() => null);
-    return ['succeeded', 'failed'].includes(data?.status);
-  }, { timeout: Math.max(100_000, timeout) });
-  const job = await terminal.json();
+  // R3 may finish through the live feed, without making a final polling GET. Wait on this job's UI,
+  // then independently corroborate the persisted detail through the same creator's read-only API.
+  const terminal = page.getByTestId('create-job').and(page.locator(`[data-job-id="${jobId}"]`))
+    .and(page.locator('[data-status="succeeded"], [data-status="failed"]'));
+  await terminal.waitFor({ timeout: Math.max(100_000, timeout) });
+  const detail = await page.request.get(`${web}/api/jobs/${jobId}`, { timeout, maxRedirects: 0 });
+  assert.equal(detail.status(), 200);
+  const job = await detail.json();
+  assert.equal(await terminal.getAttribute('data-status'), job.status);
   if (job.status === 'failed' && /^[A-Z][A-Z0-9_]{0,63}$/u.test(job.error?.code ?? '')) phase += ` (${job.error.code})`;
   assert.equal(job.status, 'succeeded');
   assert.equal(job.jobId, jobId);
@@ -82,6 +87,7 @@ async function jobTerminal(page, jobId) {
   assert.match(job.gameId, id);
   assert.match(job.versionId, id);
   assert.ok(job.events.length >= 5);
+  assertArtHandoff(job.events);
   const stages = new Set(job.events.map(event => event.stage));
   for (const stage of ['plan', 'build', 'validate', 'store', 'done']) assert.ok(stages.has(stage));
   assert.ok(job.events.some(event => event.stage === 'plan' && event.role === 'planner' && typeof event.outputSummary === 'object'));
@@ -95,17 +101,11 @@ async function jobTerminal(page, jobId) {
   return job;
 }
 
-async function ready(page, versionId) {
-  await page.waitForFunction(() => ['ready', 'error'].includes(document.querySelector('[data-testid="play-status"]')?.getAttribute('data-state')),
-    undefined, { polling: 120, timeout });
-  const value = await page.getByTestId('play-status').getAttribute('data-state');
-  if (value === 'error') {
-    const code = await page.getByTestId('play-error').getAttribute('data-code');
-    if (/^[A-Z_]{1,30}$/u.test(code ?? '')) phase += ` (${code})`;
-  }
-  assert.equal(value, 'ready');
+async function startVersion(page, versionId, title) {
+  const menu = await enterPlayer(page, { title, observeIdle: true, timeout });
   assert.equal(await page.getByTestId('play-version').getAttribute('data-version-id'), versionId);
   assert.equal(await page.getByTestId('play-runner').getAttribute('sandbox'), 'allow-scripts');
+  return menu;
 }
 
 // Chromium under heavy emulation may discard a response body from the DevTools
@@ -272,11 +272,11 @@ try {
   const getCatalog = async ctx => (await (await read(ctx, '/api/games')).json()).items;
   const baseline = await getCatalog(anonymous);
   const coldTitle = new Map(fullShowcase.map(sample => [sample.input.prompt.match(/^「([^」]+)」/u)?.[1],sample.genre]));
-  assert.ok(baseline.length >= 3);
   proof.initialPublic = baseline.map(({ gameId, publishedVersionId }) => ({ gameId, versionId: publishedVersionId }));
   if (process.env.TEST_EXPECT_CLEAN_SEEDS === '1') {
     phase = 'cold public seed count';
-    assert.equal(baseline.length, 3 + fullShowcase.length);
+    assert.equal(baseline.length, fullShowcase.length);
+    assert.deepEqual(baseline.map(seed => seed.title).sort(), [...coldTitle.keys()].sort());
     assert.equal(baseline.filter(row => row.tags.includes('完整战役')).length, fullShowcase.length);
     await visitor.goto(web);
     const search = visitor.getByRole('searchbox', { name: '搜索作品' });
@@ -303,7 +303,8 @@ try {
       assert.equal(await card.locator('h3').textContent(), seed.title);
       assert.equal(await card.locator('.card-body > p').textContent(), seed.summary);
       assert.equal(await card.locator('.card-meta > span').textContent(), seed.author);
-      assert.deepEqual(await card.locator('.card-tags > span').allTextContents(), seed.tags);
+      assert.deepEqual(await card.locator('.card-tags > span').allTextContents(), seed.tags.filter(tag => !['完整战役', '本地演示'].includes(tag)));
+      assert.match(await card.locator('.card-badge').innerText(), /完整战役/u);
       assert.equal(await card.locator('time').getAttribute('datetime'), seed.publishedAt);
       phase = `${label}: decode the catalog cover`;
       const cover = card.locator('img');
@@ -314,12 +315,13 @@ try {
       const [ticket] = await Promise.all([visitor.waitForResponse(r => at(r, path)), link.click()]);
       const versionId = seed.publishedVersionId;
       phase = `${label}: load and start the isolated runner`;
-      await ready(visitor, versionId);
+      const titleScreen = await startVersion(visitor, versionId, seed.title);
       phase = `${label}: prove Play response, CORS and content digests`;
       const family = coldTitle.get(seed.title);
       const runtime = family === 'rogue' ? rogueRuntime : family ? campaignRuntime : canvasRuntime;
       const files = await checkObjects(trace, ticket, { gameId: seed.gameId, versionId }, { runtime });
       trace.end();
+      assert.equal(files.spec.title, seed.title);
       let interaction;
       if (runtime === canvasRuntime) {
         const hud = visitor.getByTestId('play-state');
@@ -339,9 +341,8 @@ try {
         phase = `${label}: exercise the real ${family} controls`;
         const frame = visitor.getByTestId('play-runner').contentFrame();
         if (runtime === rogueRuntime) {
-          await frame.getByTestId('rogue-begin').click();
           await frame.locator('[data-testid="rogue-run"][data-phase="fight"][data-wave="1"]').waitFor();
-          interaction = { waves: files.spec.waves.length, firstAction: 'begin real combat' };
+          interaction = { waves: files.spec.waves.length, firstAction: 'start directly from the title' };
         } else {
           assert.equal(files.spec.family, family);
           if (family === 'adventure') {
@@ -361,9 +362,14 @@ try {
       phase = `${label}: exit back to the public game card`;
       await visitor.getByTestId('play-exit').click();
       await link.waitFor();
-      proof.seedPlay.push({ gameId: seed.gameId, versionId, title: seed.title, runtime, coverDecoded: true, ...interaction,
+      proof.seedPlay.push({ gameId: seed.gameId, versionId, title: seed.title, titleScreen, runtime, coverDecoded: true, ...interaction,
         ticketRead: files.ticketRead, publishedObjectPaths: files.objectProof });
     }
+    phase = 'featured covers are distinct';
+    const coverHashes = proof.seedPlay.map(item => item.publishedObjectPaths.find(file => file.id === 'cover')?.hash);
+    assert.ok(coverHashes.every(Boolean));
+    assert.equal(new Set(coverHashes).size, fullShowcase.length);
+    proof.catalogFilter.distinctCovers = true;
   }
   assert.equal((await request(anonymous, '/api/jobs', randomUUID(), { prompt: '30 秒坚持', assets: [] })).status(), 401);
   phase = 'asset upload rejects wrong format and oversized files';
@@ -427,7 +433,7 @@ try {
     await page.locator('[data-testid="create-job"][data-status="succeeded"]').waitFor();
     const timeline = page.getByTestId('create-event');
     assert.equal(await timeline.count(), job.events.length);
-    for (const role of ['planner', 'builder']) {
+    for (const role of ['planner', 'artdirector', 'builder']) {
       const event = page.locator(`[data-testid="create-event"][data-role="${role}"][data-outcome="ok"]`).first();
       await event.locator('summary').click();
       const rendered = event.getByTestId('create-event-output');
@@ -452,8 +458,9 @@ try {
     phase = 'creator preview loads and draws the same remote version';
     const preview = observe(page);
     const [previewTicket] = await Promise.all([page.waitForResponse(r => at(r, previewUrl)), page.getByTestId('create-preview').click()]);
-    await ready(page, job.versionId);
+    await page.getByTestId('play-title').waitFor({ timeout }); // Verified files have arrived; no runner yet.
     const before = await checkObjects(preview, previewTicket, job, { wantsAsset: item.wantsAsset, durationSec: 30 });
+    const previewTitle = await startVersion(page, job.versionId, before.spec.title);
     preview.end();
     assert.deepEqual(before.spec.win, item.win);
     if (item.wantsAsset) assert.deepEqual(await canvasColor(page), color);
@@ -476,7 +483,7 @@ try {
     assert.equal((await visitor.goto(web))?.status(), 200);
     const link = visitor.getByTestId('play-link').and(visitor.locator(`[href="/games/${job.gameId}"]`));
     const [playTicket] = await Promise.all([visitor.waitForResponse(r => at(r, playUrl)), link.click()]);
-    await ready(visitor, job.versionId);
+    const publicTitle = await startVersion(visitor, job.versionId, before.spec.title);
     const after = await checkObjects(publicProof, playTicket, job, { wantsAsset: item.wantsAsset, durationSec: 30 });
     publicProof.end();
     assert.deepEqual(after.spec, before.spec);
@@ -489,7 +496,7 @@ try {
     }
     phase = `play the real ${item.win.when} predicate to its game result`;
     const outcome = await playToEnd(visitor, item.reason);
-    proof.runs.push({ jobId: job.jobId, gameId: job.gameId, versionId: job.versionId, publishedAt: receipt.publishedAt,
+    proof.runs.push({ previewTitle, publicTitle, jobId: job.jobId, gameId: job.gameId, versionId: job.versionId, publishedAt: receipt.publishedAt,
       ...(assetId ? { assetId, playerCanvasRgb: color } : {}), rules: item.win, durationSec: before.spec.durationSec,
       previewTicketRead: before.ticketRead, publishedTicketRead: after.ticketRead, previewObjectPaths: before.objectProof,
       publishedObjectPaths: after.objectProof, unsignedStatus: 403, outcome,
@@ -511,7 +518,7 @@ try {
   ];
   const hint = hints.find(([pattern]) => pattern.test(message))?.[1];
   console.error(`M2 Create check failed at ${phase} (${error?.name ?? 'Error'}${hint ? `; ${hint}` : ''}).`);
-  if (Array.isArray(proof.seedPlay)) console.error(`Completed public sample checks: ${proof.seedPlay.length}/${3 + fullShowcase.length}.`);
+  if (Array.isArray(proof.seedPlay)) console.error(`Completed public sample checks: ${proof.seedPlay.length}/${fullShowcase.length}.`);
   for (const done of proof.runs) console.error(`Completed prior scenario (${done.rules.when}, job ${done.jobId}, version ${done.versionId}).`);
   process.exitCode = 1;
 } finally { await browser?.close(); }

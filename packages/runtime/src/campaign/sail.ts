@@ -6,12 +6,13 @@ export const headings=[[0,-1],[1,0],[0,1],[-1,0]] as const;
 export type Heading=0|1|2|3;
 const directions=[0,1,2,3] as const;
 export type SailInput={type:'move';dir:Heading}|{type:'dial';delta:-1|1}|{type:'scan'|'action'|'rope'|'shoot'|'wait'};
+export type Flotsam=Position & {kind:'flare'|'patch'};
 type SeaFoe=Position & {kind:'m'|'p'|'Z';hp:number;flash:number};
 // Local to the current voyage; campaign artifacts and checkpoints do not store combat state.
 type BossBeats=1|2;
 export type SailBoss={phase:'wired'}|{phase:'guard'}|{phase:'tell';at:Position;beats:BossBeats}|{phase:'exposed';beats:BossBeats};
 export type SailState={x:number;y:number;heading:Heading;hp:number;maxHp:number;task:number;turn:number;lit:number;dial:number;open:number;
-  tow:Position|null;trail:Position[];rope:'long'|'short';foes:SeaFoe[];boss:SailBoss|null;recovered:string[];shots:number;cleared:boolean;last:string};
+  tow:Position|null;trail:Position[];rope:'long'|'short';foes:SeaFoe[];boss:SailBoss|null;loot:Flotsam[];flares:number;taken:number;recovered:string[];shots:number;cleared:boolean;last:string};
 export const distance=(a:Position,b:Position)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 const vectors:Partial<Record<string,Heading>>={'^':0,'>':1,'v':2,'<':3};
 export const sailPerks=(votes:readonly Vote[])=>({sounder:votes[0]===1,winch:votes[0]===0,amplified:votes[1]===0,rest:votes[1]===1,houses:votes[2]===0});
@@ -24,7 +25,7 @@ export function startSail(spec:SailSpec,part:number,votes:readonly Vote[]):SailS
   const foes=chartFoes(room.map).map(f=>({...f,hp:f.kind==='Z'?9:f.kind==='m'?2:3,flash:0}));
   return {...spots['@']!,heading:1,hp,maxHp:hp,task:0,turn:0,lit:0,dial:0,open:0,tow:null,trail:[],rope:'long',foes,
     boss:foes.some(f=>f.kind==='Z')?{phase:room.tasks[0]?.op==='clear'?'guard':'wired'}:null,
-    recovered:[],shots:0,cleared:false,last:'从发光的航标开始；按 Q 探测，E 与近处目标交互。'};
+    loot:[],flares:0,taken:0,recovered:[],shots:0,cleared:false,last:'从发光的航标开始；按 Q 探测，E 与近处目标交互。'};
 }
 export function sailCell(room:SailChapter,p:Position):string{return room.map[p.y]?.[p.x]??'#';}
 function canEnter(room:SailChapter,s:SailState,p:Position){
@@ -110,9 +111,10 @@ export function sailStep(spec:SailSpec,part:number,votes:readonly Vote[],previou
   }else if(input.type==='dial'){
     s.dial=(s.dial+input.delta+6)%6;s.last=`潮尺转到 ${s.dial} 格。到刻尺旁按 E 确认。`;
   }else if(input.type==='scan'){
-    s.lit=perks.sounder?18:12;
+    const boosted=s.flares>0; if(boosted)s.flares--;
+    s.lit=(perks.sounder?18:12)+(boosted?8:0);
     if(task?.op==='scan'&&near){s.task++;s.last=`收到回声：${task.title}。`;}
-    else s.last='探灯脉冲已发出。接近航图上发光的标记，再扫一次。';
+    else s.last=boosted?'备用灯芯燃起，远水多亮八拍。':'远处航标回了一道微光。';
   }else if(input.type==='shoot'){
     s.shots=2;const hit=attackable(s,votes);
     if(!hit)s.last='波束外没有目标；靠近再试。';
@@ -120,6 +122,7 @@ export function sailStep(spec:SailSpec,part:number,votes:readonly Vote[],previou
     else {
       const damage=(perks.amplified?2:1)+Number(hit.kind==='Z');
       hit.hp-=damage;hit.flash=3;s.foes=s.foes.filter(f=>f.hp>0);
+      if(hit.hp<=0&&hit.kind!=='Z')s.loot=[...s.loot,{x:hit.x,y:hit.y,kind:hit.kind==='p'?'flare':'patch'}];
       s.last=hit.kind==='Z'?(hit.hp<=0?'潮核已击退。':`波束命中裸露潮核，削减 ${damage} 格。`):hit.hp<=0?'目标已击退。':'命中并打断预警。';
     }
   }else if(input.type==='action'){
@@ -135,6 +138,12 @@ export function sailStep(spec:SailSpec,part:number,votes:readonly Vote[],previou
     }else if(sailCell(room,s)==='+'&&!s.recovered.includes(`${s.x}/${s.y}`)){
       s.recovered=[...s.recovered,`${s.x}/${s.y}`];s.hp=Math.min(s.maxHp,s.hp+3);s.last='捡到维修物资，恢复最多三格船壳。';
     }else s.last=task?.op==='scan'&&near?'这是无线电回声，请按 Q 探测。':'还不在交互点。看航图上标记的位置和航向。';
+  }
+  if(input.type==='move' && (s.x!==previous.x||s.y!==previous.y) && s.loot.some(item=>distance(item,s)<=1)){
+    const caught=s.loot.filter(item=>distance(item,s)<=1);s.loot=s.loot.filter(item=>distance(item,s)>1);
+    const patches=caught.filter(item=>item.kind==='patch').length; const lamps=caught.length-patches;
+    s.hp=Math.min(s.maxHp,s.hp+2*patches);s.flares+=lamps;s.taken+=caught.length;
+    s.last=lamps?'捞起备用灯芯。下一束探灯会照得更久。':'捞起铆片，补好了船壳。';
   }
   if(task?.op==='clear'&&!s.foes.length){s.task++;s.last=previous.boss?'潮核已击退，航道安静下来了。继续下一个目标。':'航道安静下来了，继续下一个目标。';}
   if(!s.cleared)for(const f of s.foes){

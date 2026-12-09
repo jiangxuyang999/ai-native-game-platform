@@ -1,5 +1,6 @@
 // The product path: browser Create/Play, real local objects, no test-only save API.
 import assert from 'node:assert/strict';
+import { enterPlayer, waitForPlayerState } from '../tests/player-browser.mjs';
 import { randomBytes } from 'node:crypto';
 import { mkdir, realpath, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
@@ -22,7 +23,6 @@ const browser=await chromium.launch({headless:true,...(process.env.BROWSER_EXECU
 const proof={mode:'demo',scope:'automated browser, real local API/PostgreSQL/object storage, synthetic prompts'};
 let phase='setup';
 const hud=p=>p.getByTestId('play-state').evaluate(node=>({...node.dataset}));
-const status=(p,state)=>p.locator(`[data-testid="play-status"][data-state="${state}"]`).waitFor();
 const saved=(p,kind)=>p.locator(`[data-testid="play-progress"][data-save="${kind}"]`).waitFor();
 const wait=(page,fields)=>page.waitForFunction(expected=>{
   const actual=document.querySelector('[data-testid="play-state"]')?.dataset;
@@ -41,10 +41,10 @@ try {
     operation==='register'?201:200);
   await auth(ctx,'register',author);
   const page=await ctx.newPage(),guest=await anon.newPage();
-  const preview=async()=>{await page.getByTestId('create-preview').click();await status(page,'ready');};
-  const reloadPreview=async()=>{await page.reload();await preview();};
-  const publicPlay=async(p,title)=>{await p.goto(`${web}/games/${title.gameId}`);await status(p,'ready');
-    assert.equal(await p.getByTestId('play-version').getAttribute('data-version-id'),title.versionId);};
+  const preview=async(title,options)=>{await page.getByTestId('create-preview').click();await enterPlayer(page,{title,...options});};
+  const reloadPreview=async(game)=>{await page.reload();await preview(game.spec.title,{action:'continue',titleSave:'available'});};
+  const publicPlay=async(p,game,options)=>{await p.goto(`${web}/games/${game.gameId}`);await enterPlayer(p,{title:game.spec.title,...options});
+    assert.equal(await p.getByTestId('play-version').getAttribute('data-version-id'),game.versionId);};
   const publish=async()=>{await page.getByTestId('play-exit').click();await page.getByTestId('create-publish').click();await page.getByTestId('create-public-link').waitFor();};
   async function create(text,genre) {
     await page.goto(`${web}/create`);await page.getByTestId('create-workspace').waitFor();
@@ -63,7 +63,7 @@ try {
     const res=await ctx.request.get(endpoint);assert.equal(res.status(),200);const ticket=await res.json();
     assert.equal(new URL(ticket.downloads.spec.url).origin,object);assert.ok(!ticket.downloads.player);
     const rules=await ctx.request.get(ticket.downloads.spec.url);assert.equal(rules.status(),200);
-    await preview();return {gameId,versionId,spec:await rules.json()};
+    const spec=await rules.json();await preview(spec.title,{titleSave:'none'});return {gameId,versionId,spec};
   }
   async function walk(point) {
     const canvas=frame(page).locator('canvas');await canvas.scrollIntoViewIfNeeded();const box=await canvas.boundingBox();assert.ok(box);
@@ -82,17 +82,24 @@ try {
   phase='RPG checkpoint in a private draft';
   const rpg=await create('「林场夜班」森林小站的夜班，不要战斗。\n把货箱独自送到山顶的车站。','adventure');
   const [first,next]=rpg.spec.rooms;assert.equal(first.goal,'deliver');
-  await deliver(first);await reloadPreview();await saved(page,'resumed');
+  await deliver(first);await reloadPreview(rpg);await saved(page,'resumed');
   await wait(page,{chapter:2,x:next.start.x+.5,y:next.start.y+.5,event:'start'});
   phase='published, anonymous and second-account scopes';
-  await publish();await publicPlay(page,rpg);await noProgress(page,{chapter:1});
+  await publish();await publicPlay(page,rpg,{titleSave:'none'});await noProgress(page,{chapter:1});
   await deliver(first);
   await page.getByRole('button',{name:'退出登录',exact:true}).click();
-  await noProgress(page,{chapter:1});assert.equal((await ctx.request.get(`${web}/api/versions/${rpg.versionId}/preview`)).status(),401);
-  await deliver(first);await page.reload();await status(page,'ready');await saved(page,'resumed');
+  const title=rpg.spec.title, resume={title,action:'continue',titleSave:'available'};
+  await enterPlayer(page,{title,titleSave:'none'});await noProgress(page,{chapter:1});
+  assert.equal((await ctx.request.get(`${web}/api/versions/${rpg.versionId}/preview`)).status(),401);
+  await deliver(first);await page.reload();await enterPlayer(page,resume);await saved(page,'resumed');await wait(page,{chapter:2});
+  // Same browser storage, same game and version. BOTH the author and anonymous now have real saves.
+  await auth(ctx,'register',account('other'));await publicPlay(page,rpg,{titleSave:'none'});await noProgress(page,{chapter:1});
+  assert.equal((await ctx.request.get(`${web}/api/versions/${rpg.versionId}/preview`)).status(),404);
+  await page.getByRole('button',{name:'退出登录',exact:true}).click();await page.getByRole('link',{name:'登录 / 注册',exact:true}).waitFor();
+  await enterPlayer(page,resume);await wait(page,{chapter:2});
   const downloads=new Set();const observe=r=>{const u=new URL(r.url());if(r.status()===200&&u.origin===object)downloads.add(u.pathname.split('/').at(-1));};
   page.on('response',observe);
-  await page.reload();await status(page,'ready');await saved(page,'resumed');page.off('response',observe);
+  await page.reload();await enterPlayer(page,resume);await saved(page,'resumed');page.off('response',observe);
   assert.deepEqual([...downloads].sort(),['cover.png','game.json','manifest.json']);
   await page.screenshot({path:join(out,'checkpoints-rpg.png')});
   phase='unavailable object and damaged local data';
@@ -101,21 +108,43 @@ try {
   await page.locator('[data-testid="play-error"][data-code="OBJECT"]').waitFor();
   assert.equal(await page.getByTestId('play-runner').count(),0);
   assert.equal(await page.getByTestId('play-progress').count(),0);
-  await page.unroute(matcher);await page.getByTestId('play-retry').click();await saved(page,'resumed');
-  assert.equal(await page.evaluate(gameId=>{
-    const candidates=Object.keys(localStorage).filter(k=>k.startsWith('starport.checkpoint/1:public:anonymous:')&&k.split(':')[3]===gameId);
-    for(const key of candidates)localStorage.setItem(key,'{ damaged local save');return candidates.length;
-  },rpg.gameId),1);
-  await page.reload();await status(page,'ready');await saved(page,'damaged');await wait(page,{chapter:1});
-  await page.getByTestId('play-restart').click();await status(page,'ready');await saved(page,'none');
-  await page.reload();await status(page,'ready');await noProgress(page,{chapter:1});
-  await auth(ctx,'register',account('other'));await publicPlay(page,rpg);await noProgress(page,{chapter:1});
-  assert.equal((await ctx.request.get(`${web}/api/versions/${rpg.versionId}/preview`)).status(),404);
-  await page.getByRole('button',{name:'退出登录',exact:true}).click();await page.getByRole('link',{name:'登录 / 注册',exact:true}).waitFor();
-  await auth(ctx,'login',author);await publicPlay(page,rpg);await saved(page,'resumed');await wait(page,{chapter:2});
+  assert.equal(await page.getByTestId('play-title').count(),0);
+  assert.equal(await page.getByTestId('play-start').count(),0);
+  assert.equal(await page.getByTestId('play-resume').count(),0);
+  await page.unroute(matcher);await page.getByTestId('play-retry').click();await enterPlayer(page,resume);await saved(page,'resumed');
+
+  // The real anonymous save was earned above. Damage only that exact record, not other games, views or owners.
+  const saveKey=await page.evaluate(({gameId,versionId})=>{
+    const prefix=`starport.checkpoint/1:public:anonymous:${gameId}:${versionId}:`;
+    const matches=Object.keys(localStorage).filter(k=>k.startsWith(prefix));return matches.length===1?matches[0]:null;
+  },{gameId:rpg.gameId,versionId:rpg.versionId});assert.ok(saveKey);
+  // A once-valid save can be replaced between painting the title and clicking Continue.
+  await page.reload();await saved(page,'available');
+  const titleScreen=page.getByTestId('play-title');await titleScreen.getByTestId('play-resume').waitFor();
+  await page.evaluate(({key,rooms})=>{
+    const envelope=JSON.parse(localStorage.getItem(key));envelope.state.part=rooms; // valid JSON, impossible room index
+    localStorage.setItem(key,JSON.stringify(envelope));
+  },{key:saveKey,rooms:rpg.spec.rooms.length});
+  await titleScreen.getByTestId('play-resume').click();await saved(page,'damaged');
+  assert.equal(await page.locator('iframe').count(),0);assert.equal(await titleScreen.getByTestId('play-resume').isVisible(),false);
+  await page.evaluate(key=>localStorage.setItem(key,'{ damaged local save'),saveKey);
+  await page.reload();await enterPlayer(page,{title,titleSave:'damaged'});await saved(page,'damaged');await wait(page,{chapter:1});
+  await page.getByTestId('play-restart').click();await waitForPlayerState(page);await saved(page,'none');
+  await page.reload();await enterPlayer(page,{title,titleSave:'none'});await noProgress(page,{chapter:1});
+  // Start (not Continue) on a legitimate save is a new game and replaces only the anonymous progress.
+  await deliver(first);await page.reload();await enterPlayer(page,{title,canContinue:true,titleSave:'available'});await noProgress(page,{chapter:1});
+  await page.reload();await enterPlayer(page,{title,titleSave:'none'});await noProgress(page,{chapter:1});
+  await auth(ctx,'login',author);await publicPlay(page,rpg,{action:'continue',titleSave:'available'});await saved(page,'resumed');await wait(page,{chapter:2});
+  // Public resets do not consume the private save; logging out of the owner preview must unmount it.
+  await page.goto(`${web}/create`);await page.locator(`[data-testid="create-job"][data-version-id="${rpg.versionId}"]`).waitFor();
+  await preview(title,{action:'continue',titleSave:'available'});await wait(page,{chapter:2});await saved(page,'resumed');
+  await page.getByRole('button',{name:'退出登录',exact:true}).click();await page.getByLabel('邮箱',{exact:true}).waitFor();
+  assert.equal(await page.locator('iframe, [data-testid="play-title"], [data-testid="play-state"]').count(),0);
+  assert.equal((await ctx.request.get(`${web}/api/versions/${rpg.versionId}/preview`)).status(),401);
+  await auth(ctx,'login',author);
   proof.rpg={privateReloadRoom:2,ownerPublicStartsAt:1,logoutStartsAt:1,anonymousReloadRoom:2,secondAccountStartsAt:1,
-    ownerProgressRetained:true,previewDenied:[401,404],downloadedOnResume:[...downloads].sort(),blockedObjectCode:'OBJECT',
-    damagedFallsBack:true,resetPersists:true};
+    ownerProgressRetained:true,privateProgressRetained:true,privateUnmountedOnLogout:true,previewDenied:[401,404],downloadedOnResume:[...downloads].sort(),blockedObjectCode:'OBJECT',
+    damagedFallsBack:true,invalidRoomAtContinueRefused:true,resetPersists:true,freshStartReplacesOwnSave:true};
 
   phase='defense preparation and wave checkpoint';
   const tower=await create('「防区测试」雪站进站口。\n双轨布塔保护能源箱，两路都不能漏，连续两波。','defense');
@@ -135,14 +164,14 @@ try {
     }
   }
   if(strategy.relay!==Number((await hud(page)).defenseRelay)){await attack('relay');await wait(page,{defenseRelay:strategy.relay});}
-  await placeLayout(true);await reloadPreview();await saved(page,'resumed');await wait(page,{defenseTowers:strategy.placed.length});
+  await placeLayout(true);await reloadPreview(tower);await saved(page,'resumed');await wait(page,{defenseTowers:strategy.placed.length});
   await attack('start');await wait(page,{defensePhase:'wave'});await wait(page,{defensePhase:'setup',defenseWave:2});await saved(page,'saved');
   const boundary=details(await hud(page),['defensePhase','defenseWave','defenseTowers','defenseCredits','defenseLeaks','defenseShields','defenseRelay','score','elapsedMs']);
-  await attack('start');await wait(page,{defensePhase:'wave'});await reloadPreview();await saved(page,'resumed');await wait(page,boundary);
+  await attack('start');await wait(page,{defensePhase:'wave'});await reloadPreview(tower);await saved(page,'resumed');await wait(page,boundary);
   await page.screenshot({path:join(out,'checkpoints-defense.png')});
   phase='defense failure, retry and successful recovery';
   await placeLayout(false);await attack('start');await wait(page,{result:'lost',reason:'hpZero'});
-  await page.getByTestId('play-resume').click();await status(page,'ready');await saved(page,'resumed');
+  await page.getByTestId('play-resume').click();await waitForPlayerState(page);await saved(page,'resumed');
   await wait(page,{defenseWave:2,defensePhase:'setup',defenseTowers:0});
   await placeLayout(true);await attack('start');await wait(page,{result:'won'});
   await publish();await publicPlay(guest,tower);await noProgress(guest,{defenseWave:1,defenseTowers:0});
@@ -154,11 +183,11 @@ try {
   await use('flip');await wait(page,{event:'calibration-note'});
   for(let i=0;i<Math.abs(record.clockDelta);i++)await use(record.clockDelta<0?'minus':'plus');
   await use('pin');await wait(page,{score:1,event:'clock-recorded'});await saved(page,'saved');
-  await reloadPreview();await saved(page,'resumed');await wait(page,{score:1,mysteryDial:record.clockDelta});
+  await reloadPreview(mystery);await saved(page,'resumed');await wait(page,{score:1,mysteryDial:record.clockDelta});
   await use('stamp');await use('flip');await use('pin');await wait(page,{score:2});
   await use('archive');await use('handover');await wait(page,{mysteryDrawer:true});
   await use(record.order===0?'minus':'plus');await use('pin');await wait(page,{score:3});
-  await reloadPreview();await saved(page,'resumed');
+  await reloadPreview(mystery);await saved(page,'resumed');
   await wait(page,{score:3,mysteryRow:record.order,mysteryPlace:'archive',mysteryDrawer:true});
   await page.screenshot({path:join(out,'checkpoints-mystery.png')});
   const correct=trueClaim(record);
