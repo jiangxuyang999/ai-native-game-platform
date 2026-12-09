@@ -89,6 +89,8 @@ async function snapshot() {
         v.source_kind AS "sourceKind", v.mode, v.title, v.source_job_id AS "jobId", j.status AS "jobStatus",
         j.mode AS "jobMode", j.attempts, j.call_budget AS "callBudget", j.input_asset_ids AS "inputAssets",
         (SELECT count(*) FROM job_events WHERE job_id=j.id) AS "eventCount",
+        (SELECT count(*) FROM job_events WHERE job_id=j.id AND role='worker' AND outcome='error'
+          AND output_summary->>'code'='LEASE_EXPIRED') AS "leaseRecoveries",
         (SELECT json_agg(json_build_object('id', id, 'path', '/starport-private/' || (entry->>'key'), 'bytes', (entry->>'bytes')::int,
            'hash', entry->>'sha256') ORDER BY id) FROM jsonb_each(v.object_index) AS files(id,entry)) AS objects
       FROM games g JOIN game_versions v ON (v.game_id,v.id)=(g.id,g.published_version_id)
@@ -128,7 +130,11 @@ try {
   assert.deepEqual(before.items.map(row=>row.title).sort(), fullShowcase.map(seed=>seed.input.prompt.match(/^「([^」]+)」/u)?.[1]).sort());
   for (const row of before.items) {
     assert.ok(row.jobId && row.eventCount >= 5);
-    assert.deepEqual([row.sourceKind, row.mode, row.jobMode, row.jobStatus, row.attempts, row.callBudget], ['create', 'demo', 'demo', 'succeeded', 1, 3]);
+    assert.deepEqual([row.sourceKind, row.mode, row.jobMode, row.jobStatus, row.callBudget], ['create', 'demo', 'demo', 'succeeded', 3]);
+    // A delayed local Worker may reclaim demo work once. Require the durable
+    // event that proves the recovery; never accept unbounded or silent retries.
+    assert.ok(row.attempts === 1 || row.attempts === 2, 'seed exceeded the bounded demo claim count');
+    assert.equal(Number(row.leaseRecoveries), row.attempts - 1, 'seed claim count must match persisted lease recovery events');
   }
   const init2 = lines(await compose('init-replay', 'run', '--rm', '-T', '--no-deps', 'init'));
   const seed2 = lines(await compose('seed-replay', 'run', '--rm', '-T', '--no-deps', 'seed'));

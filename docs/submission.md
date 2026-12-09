@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 1 | 源码仓库与 Git 历史 | 已有超过 3 次本地实质提交；以 R3 同版本导出的 ZIP 和 Git bundle 为本地备份。外部需填写 GitHub 链接，目前未推送。 |
 | 2 | Demo | [本地运行](../README.md#启动和复验)；没有公网演示地址。Windows 原生试玩是另一条入口，不替代 Compose。 |
-| 3 | 一键启动 | `node scripts/setup.mjs && docker compose up --build -d`；每个服务、两个一次性任务的健康预期见 README。 |
+| 3 | 一键启动 | `node scripts/setup.mjs && docker compose up --build -d`；R3 已核对服务健康、迁移、4 款种子与邮箱认证。Linux 浏览器 Play 未通过完整验收；见 [R3 结果与限制](evidence/r3.md#linux-compose启动通过完整验收仍待复跑)。 |
 | 4 | 测试数据 | 空数据 `demo` 默认只装四款完整作品；四款均有普通 Create 的任务与发布版本。历史街机、首章与验收副本不进入新试玩首页。 |
 | 5 | 环境变量 | [`.env.example`](../.env.example)；`setup` 产生本地随机配置，不要求文本模型 Key。 |
 | 6 | 系统设计 | [架构/数据模型/接口](architecture.md) · [契约](contracts.md) · [安全、失败恢复与日志](design-review.md) · [制作工作流](release-workplan.md)。 |
